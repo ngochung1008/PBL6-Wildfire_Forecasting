@@ -1,0 +1,63 @@
+# Python cache and tooling
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Environment files and local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Jupyter local state
+.ipynb_checkpoints/
+
+# Generated datasets and pipeline outputs
+storage/raw/**
+storage/processed/**
+storage/checkpoints/**
+storage/exports/**
+
+# Trained models and other large generated artifacts
+*.joblib
+*.pt
+*.pth
+*.pkl
+*.h5
+*.hdf5
+*.onnx
+*.parquet
+*.feather
+*.sqlite
+*.sqlite3
+*.db
+*.csv
+
+# Keep project metadata files that may be intentionally committed
+!storage/**/.gitkeep
+
+# IDE and operating-system files
+.vscode/
+.idea/
+*.code-workspace
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
