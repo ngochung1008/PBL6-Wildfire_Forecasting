@@ -1,0 +1,98 @@
+Trang Thanh Pham et al.
+
+(e.g., regional scale) (Pfeifer et al., 2018; Xu
+et al., 2020). The result may be because of the
+coarse spatial resolution and the relatively
+simple spatial composition of N.W. forests,
+leading to a failure to provide sufficient or
+correct information on fuel conditions. The
+results agree with Renard et al. (2012) in the
+Western Ghats of India and Guo et al. (2016b)
+in Fujian, China. These studies found that
+vegetation variables were less important in
+explaining forest fire occurrence as they
+depended on climate, and it was simple
+in forest type classification. Although
+vegetation-related variables within the model
+were not negligible, the results of MaxEnt
+indicated that forest fire seemed to occur in
+Savannas areas with 10-60% tree cover and
+Evergreen broadleaf forests with 60% or
+higher tree cover (Fig. A.2 & A.4).
+
+4.2. Spatial modeling of probability of
+occurrence
+
+The forest fire probability map in the N.W.
+region of Vietnam was generated from the
+final MaxEnt model by considering a
+combination of four main influencing factors,
+including climatic, fuel conditions,
+topography, and human activities. The high
+probability of forest fire mainly occurred
+throughout the southwestern and northwestern
+areas and constituted a total area of
+15,374 km* representing 65%. These areas
+were average above 900 m of elevation (Fig.
+5, Table A.1), where most natural forests with
+high species diversity were located
+(Averyanov et al., 2003; Phuong et al., 2012).
+The forested areas were likely to experience
+an increased risk of fire because these
+vegetation types were more open, which led to
+a reduction of understory humidity and an
+increase in the load and dryness of dead fuels
+(Cochrane, 2003; Cochrane and Schulze,
+1999; Enright, 2011). Additionally, these areas
+were characterized by lower annual
+precipitation and were more directly affected
+
+by Foehn winds, resulting in hotter and drier
+compared to other areas (Nguyen and Reiter,
+2014; Van, 2015). Thus, forest fire probability
+may be higher in these areas. The results are
+coherent with previous studies (Le et al., 2014;
+Trang et al., 2022) and agree with the MODIS
+observed fires (MODIS dataset) (Fig. 1).
+
+Nevertheless, most areas with a very low
+probability of forest fires were concentrated in
+southeastern areas. In the areas, most forests
+(including natural, bamboo, and plantation
+forests) were located at low elevations
+(<800m) (Table A.1) and close to villagers
+(Food and Agricultural Organization of The
+United Nations, 2009; Cochard et al., 2016).
+These forested areas were often actively
+protected against fire by villagers through
+weeding twice annually and collecting
+fuelwood (Trang and Hoi, 2009; Nambiar et
+al., 2015), resulting in fuel load reduction and
+a low probability of forest fire. Also, the
+southeastern areas may be partly affected by a
+tropical cyclone from the East Sea (Schmidt-
+Thomé et al., 2014), bringing heavy rains
+(Pham and Vu, 2020), resulting in high fuel
+moisture content, and then leading to low
+probability of forest fire.
+
+5. Limitation and further research
+
+The high level of impact from climate
+factors (especially climatic seasonality) within
+the model is a hint for future impacts of
+climate change on forest fire probability.
+Thus, more in-depth studies on the future
+impacts of climate change on forest fire
+occurrence should be paid attention. Although
+we used a limited set of factors influencing
+forest fire occurrence at coarse resolution
+because of the availability of these reliable
+data, the MaxEnt model provided an
+acceptable accuracy in modeling forest fire
+probability within this region. However,
+further studies should consider other factors
+related to fuel condition (i.e, Normal
+difference water index (NDWJ), Enhanced
+
+295

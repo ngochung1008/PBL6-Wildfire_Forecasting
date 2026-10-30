@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Khám phá dữ liệu thật GFS, VIIRS, WorldCover và ranh giới Việt Nam trong 10 ngày.">
+  <title>Wildfire · Khám phá dữ liệu Việt Nam</title>
+  <link rel="stylesheet" href="assets/leaflet.css">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">W</span><div><span class="eyebrow">WILDFIRE / DATA ATLAS</span><h1>Khám phá từng lớp dữ liệu</h1></div></div>
+    <div class="header-meta"><span class="period">20 — 29.10.2026</span><span class="verified">Dữ liệu đã tải về máy</span></div>
+  </header>
+  <main class="workspace">
+    <aside class="sidebar" aria-label="Điều khiển lớp dữ liệu">
+      <div class="section-heading"><h2>Nguồn dữ liệu</h2><button id="reset" class="text-button">Đặt lại</button></div>
+      <p class="intro">Bật từng lớp hoặc chọn “Chỉ xem” để nhận biết hình dạng dữ liệu.</p>
+      <section class="forest-explorer" aria-label="Tìm khu rừng có tên">
+        <div class="section-heading"><h3>Tìm rừng / khu bảo tồn</h3><button id="forest-mode" class="text-button">Khám phá rừng</button></div>
+        <label class="sr-only" for="forest-search">Tên rừng hoặc tỉnh</label><input id="forest-search" type="search" placeholder="Tên rừng hoặc tỉnh…" autocomplete="off">
+        <label class="sr-only" for="forest-province">Lọc theo tỉnh thành</label><select id="forest-province"><option value="">Tất cả tỉnh / thành</option></select>
+        <div id="forest-results" class="forest-results" aria-label="Kết quả tìm khu rừng"></div><p id="forest-search-status" class="forest-search-status" role="status"></p>
+        <p class="coverage-note">Chỉ các khu có ranh giới và tên trong nguồn. Chưa bao phủ toàn bộ rừng Việt Nam. Mốc ranh giới: 2016.</p>
+      </section>
+      <div class="dataset-list">
+        <article class="dataset-card" data-card="forests"><div class="card-top"><span class="symbol forest-symbol" aria-hidden="true"></span><div><h3>Rừng &amp; khu bảo tồn</h3><span class="sub">Ranh giới có tên · Nguồn 2016</span></div><input id="layer-forests" type="checkbox" checked aria-label="Bật ranh giới rừng có tên"></div><p>Rê chuột để làm nổi vùng, xem tên và tỉnh. Bấm để chọn và phóng tới.</p><div class="card-bottom"><span id="count-forests" class="mono">Đang đọc…</span><button class="solo" data-solo="forests">Chỉ xem ranh rừng</button></div></article>
+        <article class="dataset-card" data-card="gfs"><div class="card-top"><span class="symbol grid-symbol" aria-hidden="true"></span><div><h3>GFS · Khí tượng</h3><span class="sub">Ô lưới 0,25° · Dự báo</span></div><input id="layer-gfs" type="checkbox" aria-label="Bật lớp GFS"></div><p>Nhiệt độ, độ ẩm, gió và mưa trên từng ô.</p><div class="card-bottom"><span id="count-gfs" class="mono">Đang đọc…</span><button class="solo" data-solo="gfs">Chỉ xem GFS</button></div></article>
+        <article class="dataset-card" data-card="snpp"><div class="card-top"><span class="symbol snpp-symbol" aria-hidden="true"></span><div><h3>VIIRS · S-NPP</h3><span class="sub">Điểm nhiệt · Quan sát</span></div><input id="layer-snpp" type="checkbox" aria-label="Bật lớp S-NPP"></div><p>Mỗi chấm là một lần vệ tinh ghi nhận điểm nhiệt.</p><div class="card-bottom"><span id="count-snpp" class="mono">Đang đọc…</span><button class="solo" data-solo="snpp">Chỉ xem S-NPP</button></div></article>
+        <article class="dataset-card" data-card="noaa20"><div class="card-top"><span class="symbol noaa-symbol" aria-hidden="true"></span><div><h3>VIIRS · NOAA-20</h3><span class="sub">Điểm nhiệt · Quan sát</span></div><input id="layer-noaa20" type="checkbox" aria-label="Bật lớp NOAA-20"></div><p>Nguồn quan sát thứ hai, có thể trùng khu vực S-NPP.</p><div class="card-bottom"><span id="count-noaa20" class="mono">Đang đọc…</span><button class="solo" data-solo="noaa20">Chỉ xem NOAA-20</button></div></article>
+        <article class="dataset-card" data-card="worldcover"><div class="card-top"><span class="symbol land-symbol" aria-hidden="true"></span><div><h3>WorldCover · Lớp phủ</h3><span class="sub">Ảnh phân loại · Năm 2021</span></div><input id="layer-worldcover" type="checkbox" checked aria-label="Bật lớp WorldCover"></div><p>Màu biểu thị cây gỗ, ruộng, mặt nước, đô thị…</p><div class="card-bottom"><span id="count-worldcover" class="mono">10 m · 14 tile gốc</span><button class="solo" data-solo="worldcover">Chỉ xem lớp phủ</button></div></article>
+        <article class="dataset-card" data-card="boundary"><div class="card-top"><span class="symbol border-symbol" aria-hidden="true"></span><div><h3>geoBoundaries · Việt Nam</h3><span class="sub">Đa giác ranh giới · ADM0</span></div><input id="layer-boundary" type="checkbox" checked aria-label="Bật lớp ranh giới"></div><p>Đường bao quốc gia dùng cắt và giới hạn dữ liệu.</p><div class="card-bottom"><span class="mono">GeoJSON · Dữ liệu tĩnh</span><button class="solo" data-solo="boundary">Chỉ xem ranh giới</button></div></article>
+      </div>
+      <div class="sources-note"><strong>Đọc đúng dữ liệu</strong><p>GFS là dự báo thời tiết. VIIRS là điểm nhiệt, chưa phải vụ cháy rừng đã xác minh. Lớp phủ và các ranh giới không đổi theo ngày.</p></div>
+    </aside>
+    <section class="map-workspace" aria-label="Bản đồ dữ liệu Việt Nam">
+      <div class="map-toolbar"><div class="variable-group"><label for="variable">Biến GFS</label><select id="variable"><option value="temp">Nhiệt độ trung bình</option><option value="rh">Độ ẩm tương đối</option><option value="wind">Tốc độ gió</option><option value="rain">Mưa tích lũy 24 giờ</option></select></div><div class="map-actions"><label class="basemap-label"><input id="basemap" type="checkbox"> Nền đường phố</label><button id="fit-map" class="small-button">Về Việt Nam</button></div></div>
+      <div class="map-area"><div id="map" aria-label="Bản đồ tương tác" role="region"></div><div id="forest-hint" class="forest-hint">Rê chuột vào vùng có viền để xem tên · Bấm để phóng tới</div><div id="legend" class="legend" aria-live="polite"></div><div id="map-caption" class="map-caption">Ranh giới khu bảo tồn không phải đường bao cây gỗ. Nền đường phố cần internet.</div></div>
+      <div class="timeline"><div class="timeline-heading"><div><span class="eyebrow">NGÀY DỮ LIỆU</span><div id="selected-date" class="selected-date"></div></div><div class="timeline-buttons"><button id="previous" class="small-button" aria-label="Ngày trước">←</button><button id="play" class="small-button" aria-label="Phát dòng thời gian">Phát</button><button id="next" class="small-button" aria-label="Ngày tiếp theo">→</button></div></div><input id="day-slider" type="range" min="0" max="9" value="9" aria-label="Chọn ngày dữ liệu"><div class="range-labels"><span>20/10</span><span>29/10/2026</span></div><label class="all-fires"><input id="all-fires" type="checkbox"> Xem điểm nhiệt của cả 10 ngày</label><p id="time-description" class="time-description"></p></div>
+    </section>
+    <aside class="details" aria-label="Thông tin dữ liệu">
+      <span class="eyebrow">HIỂU DỮ LIỆU</span><h2 id="explain-title">Ô lưới khí tượng</h2><p id="explain-text"></p>
+      <div id="day-summary" class="day-summary"></div>
+      <div class="inspector-heading"><h3>Thông tin khu vực / bản ghi</h3><span id="record-kind" class="record-kind">Chưa chọn</span></div><div id="inspector" class="inspector"><div class="empty-state"><span class="crosshair" aria-hidden="true">＋</span><p>Rê chuột vào vùng có viền hoặc tìm tên khu rừng bên trái. Bấm để phóng tới và giữ thông tin.</p></div></div>
+      <div class="metadata-box"><h3>Tệp dữ liệu và nguồn</h3><p>GFS: 10 run 00 UTC, mỗi run 9 mốc +9…+33 giờ. VIIRS: ngày quan sát UTC 20–29/10.</p><p>WorldCover gốc 10 m; ảnh xem trước được giảm mẫu 0,005° (~550 m), không làm tăng độ phân giải GFS.</p><a href="processed/forests.json" target="_blank" rel="noopener">GeoJSON các khu có tên và metadata ↗</a><a href="https://data.vietnam.opendevelopmentmekong.net/vi/dataset/national-protected-areas-in-vietnam" target="_blank" rel="noopener">Nguồn ranh giới khu bảo tồn ↗</a><a href="https://tinhthanhpho.com/en/api-docs" target="_blank" rel="noopener">Nguồn vị trí tỉnh / thành ↗</a><a href="manifest.json" target="_blank" rel="noopener">Xem manifest &amp; checksum ↗</a><a href="README.md" target="_blank" rel="noopener">Cách tải lại và cấu trúc thư mục ↗</a><a href="raw/firms/snpp/vietnam_10days.csv" target="_blank" rel="noopener">CSV S-NPP ↗</a><a href="raw/firms/noaa20/vietnam_10days.csv" target="_blank" rel="noopener">CSV NOAA-20 ↗</a></div>
+    </aside>
+  </main>
+  <footer><span id="status-line" role="status">Đang đọc dữ liệu cục bộ…</span><span>VIỆT NAM · TỌA ĐỘ WGS84</span></footer>
+  <script src="assets/leaflet.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body>
+</html>

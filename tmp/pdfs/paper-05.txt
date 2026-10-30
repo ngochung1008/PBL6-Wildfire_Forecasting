@@ -1,0 +1,77 @@
+Vietnam Journal of Earth Sciences, 46(2), 282-302
+
+2.3. Independent variables
+
+Environmental variables used in this study
+are shown in Table 1. Nineteen bioclimatic
+variables were obtained from the Worldclim
+dataset (version 2.1;
+http://www.worldclim.org) at approximately 1
+km spatial resolution (Fick and Hijmans,
+2017). The elevation layer was extracted from
+the Global Digital Elevation Map (GDEM)
+generated from the Consultative Group on
+International Agricultural Research
+Consortium for Spatial Information (CGIAR-
+CSI) with a resolution of approx.90m (Jarvis et
+al., 2008). Slope and aspect were generated
+from the elevation layer by using the Surface
+Analysis toolbox in ArcGIS Pro (ESRI, 2019).
+The MODIS 500-m Land Cover Type Product
+(MCD12Q1) in 2016 was downloaded from the
+Land Processes Distributed Active Archive
+
+Center (LPDAAC) of the United States
+Geological Survey (USGS) and the National
+Aeronautics and Space Administration
+(NASA)
+
+(https://Ipdaac.usgs.gov/products/mced12q1v0
+06/). This product was used as a source of fuel
+condition, which was identified into 12
+classes by Sulla-Menashe and Friedl (2018).
+Population density data at 30 arc-second
+resolution (approximately 1km) during the
+period 2000-2020 was obtained from the
+Socioeconomic Data and Applications Center
+(SEDAC) (https://sedac.ciesin.columbia.edu)
+(Center for International Earth Science
+Information Network Columbia University,
+2018). Finally, all variables were resampled to
+the preferred resolution (90 x 90 m) using the
+nearest neighbor method by the Resample tool
+
+in ArcGIS Pro (ESRI, 2019).
+
+0 50000 0 3000 0 500 0 250 70 200 5 20 5 20 16 26 20 35 30 (55 10 25
+Luu m in Lut LiL Taree ren Lit mm im Luu a
+pet TS a a a = af Fi cd ES
+- Ey re ee Els -0 64-098] -0
+ie oat
+ei ‘Ee
+| ocr] ~]0.98|0.57| oer] oe
+ie elo] o6t | on] one
+R as a A
+8 E [0.94] oe] 08
+ial as
+© oe
+©
+g
+8
+2
+06 © 50 0 300 500 500 0 60 — 1000 18 30 15 0 15 300 6 12
+
+Figure A.1. Correlation matrix of variables. r values and *, **, and *** indicate p < 0.05, p < 0.01,
+and p <0.001, respectively, in cells. The full names for variables are provided in Table 1
+
+To avoid autocorrelation between
+environmental variable pairs, we randomly
+created 17,000 points with a minimum distance
+of 2 km between these points in the region,
+
+286
+
+which found a balance between the resolution
+of environmental variables. Then, each point
+was assigned environmental variable values.
+The Pearson correlation coefficient was used to

@@ -1,0 +1,90 @@
+{
+  "research_date": "2026-10-30",
+  "scope": "Public source access samples only; not a full archive completeness audit",
+  "gfs_index_checks": [
+    {
+      "url": "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20230101/00/atmos/gfs.t00z.pgrb2.0p25.f009.idx",
+      "http_status": 200,
+      "weather_records": [
+        "581:410121483:d=2023010100:TMP:2 m above ground:9 hour fcst:",
+        "584:413071153:d=2023010100:RH:2 m above ground:9 hour fcst:",
+        "588:416092451:d=2023010100:UGRD:10 m above ground:9 hour fcst:",
+        "589:417051963:d=2023010100:VGRD:10 m above ground:9 hour fcst:",
+        "596:421176536:d=2023010100:APCP:surface:6-9 hour acc fcst:",
+        "597:421472357:d=2023010100:APCP:surface:0-9 hour acc fcst:"
+      ],
+      "required_weather_found": true
+    },
+    {
+      "url": "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20230101/00/atmos/gfs.t00z.pgrb2.0p25.f024.idx",
+      "http_status": 200,
+      "weather_records": [
+        "581:412055111:d=2023010100:TMP:2 m above ground:24 hour fcst:",
+        "584:415012672:d=2023010100:RH:2 m above ground:24 hour fcst:",
+        "588:418045955:d=2023010100:UGRD:10 m above ground:24 hour fcst:",
+        "589:419003937:d=2023010100:VGRD:10 m above ground:24 hour fcst:",
+        "596:423182542:d=2023010100:APCP:surface:18-24 hour acc fcst:",
+        "597:423528651:d=2023010100:APCP:surface:0-1 day acc fcst:"
+      ],
+      "required_weather_found": true
+    },
+    {
+      "url": "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20230101/00/atmos/gfs.t00z.pgrb2.0p25.f033.idx",
+      "http_status": 200,
+      "weather_records": [
+        "581:415504096:d=2023010100:TMP:2 m above ground:33 hour fcst:",
+        "584:418080270:d=2023010100:RH:2 m above ground:33 hour fcst:",
+        "588:420754362:d=2023010100:UGRD:10 m above ground:33 hour fcst:",
+        "589:421716066:d=2023010100:VGRD:10 m above ground:33 hour fcst:",
+        "596:425931283:d=2023010100:APCP:surface:30-33 hour acc fcst:",
+        "597:426228117:d=2023010100:APCP:surface:0-33 hour acc fcst:"
+      ],
+      "required_weather_found": true
+    },
+    {
+      "url": "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20240101/00/atmos/gfs.t00z.pgrb2.0p25.f024.idx",
+      "http_status": 200,
+      "weather_records": [
+        "581:412746629:d=2024010100:TMP:2 m above ground:24 hour fcst:",
+        "584:415711942:d=2024010100:RH:2 m above ground:24 hour fcst:",
+        "588:418766026:d=2024010100:UGRD:10 m above ground:24 hour fcst:",
+        "589:419722091:d=2024010100:VGRD:10 m above ground:24 hour fcst:",
+        "596:423695173:d=2024010100:APCP:surface:18-24 hour acc fcst:",
+        "597:424039893:d=2024010100:APCP:surface:0-1 day acc fcst:"
+      ],
+      "required_weather_found": true
+    },
+    {
+      "url": "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20250101/00/atmos/gfs.t00z.pgrb2.0p25.f024.idx",
+      "http_status": 200,
+      "weather_records": [
+        "581:416577769:d=2025010100:TMP:2 m above ground:24 hour fcst:",
+        "584:419654894:d=2025010100:RH:2 m above ground:24 hour fcst:",
+        "588:422693013:d=2025010100:UGRD:10 m above ground:24 hour fcst:",
+        "589:423652215:d=2025010100:VGRD:10 m above ground:24 hour fcst:",
+        "596:427789741:d=2025010100:APCP:surface:18-24 hour acc fcst:",
+        "597:428131086:d=2025010100:APCP:surface:0-1 day acc fcst:"
+      ],
+      "required_weather_found": true
+    },
+    {
+      "url": "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20261029/00/atmos/gfs.t00z.pgrb2.0p25.f024.idx",
+      "http_status": 200,
+      "weather_records": [
+        "581:415436622:d=2026102900:TMP:2 m above ground:24 hour fcst:",
+        "584:418413265:d=2026102900:RH:2 m above ground:24 hour fcst:",
+        "588:421461055:d=2026102900:UGRD:10 m above ground:24 hour fcst:",
+        "589:422425203:d=2026102900:VGRD:10 m above ground:24 hour fcst:",
+        "596:426747274:d=2026102900:APCP:surface:18-24 hour acc fcst:",
+        "597:427113250:d=2026102900:APCP:surface:0-1 day acc fcst:"
+      ],
+      "required_weather_found": true
+    }
+  ],
+  "grib_range_check": {
+    "http_status": 206,
+    "url": "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20230101/00/atmos/gfs.t00z.pgrb2.0p25.f024",
+    "content_range": "bytes 0-15/534412062",
+    "signature": "GRIB"
+  }
+}

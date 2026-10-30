@@ -1,0 +1,49 @@
+Vietnam Journal of Earth Sciences, 46(2), 282-302
+
+Walther G.R., BeiBner S., Burga C.A., 2005. Trends in
+the upward shift of alpine plants. Journal of
+Vegetation Science, 16(5), 541-548.
+https://doi-org/10.1111/j.1654-1103.2005.tb02394.x.
+
+Xu X., Jia G., Zhang X., Riley W.J., Xue Y., 2020.
+Climate regime shift and forest loss amplify fire in
+Amazonian forests. Global Change Biology, 26(10),
+5874-5885. https://doi.org/10.1111/geb.15279.
+
+Xuan T.T., Nam P.D.T., Le Thanh N., Vict-Ha N.,
+2023. A novel HHO-RSCDT ensemble learning
+approach for forest fire danger mapping using
+GIS. Vietnam J. Earth Sci. 45(3), 338-356.
+https://doi.org/10.15625/2615-9783/18500.
+
+Yakubu 1, Mireku-Gyimah D., Duker A., 2015.
+Review of methods for modelling forest fire risk and
+hazard. Journal of
+
+African Environmental
+
+302
+
+Science and Technology, 155-165.
+Doi: 10.5897/AJEST2014.1820.
+
+Zhang Y., Lim S., 2019. Drivers of Wildfire Occurrence
+Patterns in the Inland Riverine Environment of New
+South Wales, Australia. Forests, 10(6), 524.
+https://doi.org/10.3390/f10060524.
+
+Zhang Y., Lim S., Sharples J.J., 2016. Modelling
+
+9(3),
+
+spatial patterns of wildfire = occurrence
+in southeastern Australia. Geomatics, Natural
+Hazards and Risk, 7(6), 1800-1815.
+
+Doi: 10.1080/19475705.2016.1155501.
+
+Zhang G., Wang M., Liu K., 2019. Forest fire
+susceptibility modeling using a convolutional neural
+network for Yunnan province of China. International
+Journal of Disaster Risk Science, 10, 386-403.
+https://doi.org/10.1007/s13753-019-00233-1.

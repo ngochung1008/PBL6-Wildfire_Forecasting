@@ -1,0 +1,96 @@
+Trang Thanh Pham et al.
+
+calculate the correlation between pairs of
+variables. We did not include variables with a
+high correlation coefficient of greater than 0.8
+
+in the same model (Fig. A.1). As a result, 12
+variables were eventually selected for this
+study (Table 1).
+
+Table 1. Environmental predictors used for forest fire occurrence modelling
+
+Variable Unit Code Source/Reference
+
+[Annual mean temperature °C bio 01
+
+fAnnual mean diurnal range (Mean of monthly| °C bio 02
+
+max temp - min temp) =
+
+Hsothermality (BIO2/BIO7) (* 100) = bio_03
+
+boo seasonality (standard deviation] Cofv bio 04
+
+[Max temperature of warmest month °C bio_05
+
+Min temperature of coldest month °c bio_06
+
+Annual temperature range (BIOS-BIO6) °C bio_07
+
+Mean temperature of wettest quarter °C bio 08
+
+[Mean temperature of driest quarter me} bio _09 . .
+
+ean tempera ture of emwnt quarter °C bio 10 |Worldclim (http://www.worldclim.org)
+
+(Mean temperature of coldest quarter °C bio 11
+
+Annual precipitation mm bio_12
+
+Precipitation of wettest month mm bio 13
+
+Precipitation of driest month mm bio_14
+
+[Precipitation seasonality (Coefficient of, bio 15
+
+variation) >
+
+Precipitation of wettest quarter mm bio_16
+
+[Precipitation of driest quarter mn bio_17
+
+Precipitation of warmest quarter mm bio_18
+
+Precipitation of coldest quarter mm bio 19
+
+Topograph’
+[The CGIAR Consortium for Spatia
+
+[Elevation m elevation Information (CGIAR-CSI) (Jarvis et al.,}
+2008); https://srtm.csi.cgiar.org
+
+[Slope degree slope (Calculated from digital elevation model
+
+Aspect degree aspect _|Calculated from digital elevation model
+
+[Fuel variables
+\Land Cover Type Product
+
+. ‘Sulla-Menashe and Friedl, 2018,
+Land cover ype ‘ype lai [ntipes/ipdawe ‘aru poupeuduetemedl2
+1v006/).
+
+[Human activity
+‘Socioeconomic Data and Applications)
+\Center (SEDAC)
+
+population density personviim’) pop [Center fr International Earth Scienc
+(https://sedac. ciesin.columbia.edu/data/s
+et/gpw-v4-population-density-rev11)
+
+Note: The highlighted variables (in bold and italic), selected through multi-collinearity test, were used in modelling
+
+2.4, MaxEnt modelling
+
+The MaxEnt software version 3.4.4
+(downloaded from
+https://biodiversityinformatics.amnh.org/open
+
+_source/maxent/) (Phillips et al., 2022) was
+used for this study. The dataset of forest fire
+occurrence was described in section 2.2. 75%
+of the data were selected for training and the
+remaining (25%) for testing. The dataset was
+
+287

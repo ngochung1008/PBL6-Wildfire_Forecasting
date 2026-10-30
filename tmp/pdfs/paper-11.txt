@@ -1,0 +1,68 @@
+Vietnam Journal of Earth Sciences, 46(2), 282-302
+
+in the N.W. region, in particular, the annual
+temperature range (bio_07), isothermality
+(bio_03), and precipitation of the warmest
+quarter (bio_ 18). Temperature and
+precipitation affect the distribution and
+growth of plants by maintaining plant
+physiological and biochemical activities and
+ecological processes (Barker et al., 2006;
+Walther et al., 2005), thereby influencing fuel
+conditions. Our results are consistent with
+previous studies that found climatic factors
+were more important than other factors in
+modeling forest fire on a regional scale (Guo
+et al., 2016b; Mishra et al., 2023; Renard et
+al., 2012; Su et al., 2021). For instance, forest
+fires were more likely to occur in areas
+associated with annual temperature range
+(bio_07) from 18 to 19°C and isothermality
+(bio_03) from 45 to 50, indicating an
+
+coldest quart
+CC)
+
+Precipitation of driest
+quarter (mm)
+
+increased forest fire probability in areas with a
+moderate and high annual temperature range
+and an increasing isothermality (Fig. 4 &
+A.3), which agrees with previous studies in
+other regions (Hoyos et al., 2017; Verma et
+al., 2018). In terms of precipitation, forest fire
+seemed to prefer to occur in areas with low to
+moderate precipitation in the warmest quarter,
+low precipitation in driest quarter and
+precipitation seasonality (Fig. 4, A.2 & A.3).
+Accordingly, forest fire occurrence was higher
+in seasonally dry areas, which is consistent
+with previous studies that showed increasing
+fire probability with increase in precipitation
+seasonality (Chuvieco et al., 2008; van der
+Werf et al., 2006). The influence of
+temperature and precipitation on forest fires is
+a hint of the effect of climate change on forest
+fires in the future.
+
+Annual
+pkecipitation (mm
+
+Aspect
+
+Slope
+
+Probability of presence
+
+Land cover
+type
+
+uh
+
+Figure A.2. Relationship between environmental variables with average percent contribution < 8% in
+MaxEnt models and fire occurrence in northwestern region of Vietnam. Land cover type: 0: Water
+bodies; 1: Grassland; 3: Broadleaf croplands; 4: Savannas; 5: Evergreen broadleaf forests; 6: Deciduous
+broadleaf forests; 7: Evergreen needleleaf forests; 9: Non-Vegetated lands; 10: Urban and build-up lands
+
+292

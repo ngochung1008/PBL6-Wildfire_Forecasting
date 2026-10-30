@@ -1,0 +1,58 @@
+Vietnam Journal of Earth Sciences, 46(2), 282-302, https://doi.org/10.15625/2615-9783/20366
+
+2 = Vietnam Journal of Earth Sciences
+Cc > https://vjs.ac.vn/index.php/jse
+
+Modelling spatial patterns of forest fire occurrence in the
+Northwestern region of Vietnam
+Trang Thanh Pham”, Thuan Chu?2, Bao Quang Tran3
+
+‘Faculty of Forest Resources Environmental Management, Vietnam National University of Forestry,
+Xuan Mai, Chuong My, Hanoi, 100000 Vietnam
+
+?Department of Geography and Planning, University of Saskatchewan, Saskatoon, SK S7N5C8, Canada
+’Department of Forestry, Ministry of Agriculture and Rural Development, Hanoi, 100000 Vietnam
+
+Received 23 June 2023; Received in revised form 20 February 2024; Accepted 18 March 2024
+
+ABSTRACT
+
+Forest fires present a significant threat to the tropical forest ecosystem in the northwestern region of Vietnam.
+Our study aimed to assess the impacts of environmental factors on forest fire occurrence and to map forest fire
+probability for the whole region. The forest fire occurrence data over the period 2003-2016, environmental factors
+(climate, fuel condition, topography, and human activity), and the MaxEnt approach were used for this study. The
+MaxEnt model performed better than the random model (AUC>0.88). Climatic factors (especially climatic
+seasonality: annual temperature range (bio_07), isothermality (bio_03), and precipitation of warmest quarter
+(bio_18)) had the highest contribution to the model, followed by population density and elevation. In contrast, fuel
+condition (Land cover type) had a small contribution to the model. While medium, high, and very high probabilities
+of forest fire occurred at medium to high elevations (e.g., Dien Bien, Son La, and Lai Chau provinces) throughout
+southern to northern and western areas, very low and low probability concentrated southeastern areas at lower
+elevations (mainly in Hoa Binh province). Our results may be helpful references for fire managers and policymakers
+to establish more effective fire management strategies for the region's forest.
+
+Keywords: Forest fire, machine learning, MaxEnt, remote sensing, Southeast Asia, tropical forest.
+
+1. Introduction ecosystems. This trend represents a growing
+threat to the remaining tropical forests in
+Southeast Asia (SEA) (Langner and Siegert,
+2009; Syaufina and Ainuddin, 2011). Fire is
+projected to increase in SEA as climate
+changes and the human population continues
+to grow in the future (Judrez-Orozco et al.,
+2017; Robinne and _ Secretariat, 2021).
+Conservationists are increasingly concerned
+that the impacts of fire in continental SEA
+degradation of these tropical forest seduce the forest area and biodiversity, alter
+forest structure and composition, increase soil
+*Corresponding author, Email: phamtrang.botanydep@gmailcom | erosion and greenhouse gas emissions, and
+
+Fires represent one of the main types of
+disturbance in terrestrial ecosystems globally
+(Flannigan et al., 2013). While fires have
+rarely occurred in wet tropical forests
+(Cochrane 2003; Enright 2011), over the past
+few decades, increased fire occurrence (a
+likely ongoing consequence of global
+environmental change drivers) has caused the
+
+282

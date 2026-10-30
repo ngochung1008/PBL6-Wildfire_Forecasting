@@ -1,0 +1,87 @@
+Vietnam Journal of Earth Sciences, 46(2), 282-302
+
+in Excel files in CSV format to run MaxEnt in
+"samples with data" mode. The regularization
+multiplier value was set at 4 to limit model
+complexity. The selection was selected to
+compare model performance across training
+and test datasets. A reduction in AUC from
+training to test indicates that the model may
+be too complex and overfit the training data.
+Maximum iterations were 5,000. The
+maximum number of background (pseudo-
+absence) points was 10,000. Thirty replicates
+were kept for model building. The other
+values in the model were kept as default
+(Phillips, 2005).
+
+The area under the curve (AUC) was used
+to determine the accuracy of the model
+(ranging from 0 to 1) (Fielding and Bell,
+1997; Phillips et al., 2006). The AUC values
+above 0.7 are considered reasonable
+performance (Elith, 2000; Phillips et al.,
+2006). The jackknife procedure was used to
+assess the importance of variables.
+
+Finally, the result of the MaxEnt models
+was a map layer representing forest fire
+probability values (with values ranging from 0
+(no fire probability) to 1 (high fire
+probability)). Then, ArcGIS 10.1 was used to
+transform this map layer into a raster (.tif) file.
+We used the "10" percentile training presence
+logistic threshold" to determine the cut-off
+value. Five classes were classified based on
+the suggestion of Nhongo et al. (2019): Very
+low (< 0.25), Low (0.25-0.36), Moderate
+(0.36-0.47), High (0.47—-0.58), and Very High
+(> 0.58).
+
+3. Results
+
+The results of the MaxEnt model showed
+that the mean training AUC was 0.88594
+0.003, and the mean testing AUC was 0.8856
++0.003, indicating good model performance.
+That means that forest fire occurrence data
+and environmental variable data used in the
+modeling can effectively predict the potential
+distribution of forest fires in this region
+(Fig. 2).
+
+Average Sensitivity vs. 1 - Specificity for forestfire
+
+Mean (AUC = 0.886) *
+
+°
+
+oo
+a @
+
+°
+=
+
+Sensitivity (1 - Omission Rate)
+
+oo
+
+°
+
+°
+o
+
+Mean +/- one stddev ®
+Random Prediction
+
+0.2 0.3 04 05
+
+06
+
+07 08 0.9 1.0
+
+1 - Specificity (Fractional Predicted Area)
+
+Figure 2. The AUC curves (created for the MaxEnt model) in the developing forest fire probability model
+
+288

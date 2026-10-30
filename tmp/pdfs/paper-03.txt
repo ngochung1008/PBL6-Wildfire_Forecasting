@@ -1,0 +1,99 @@
+Vietnam Journal of Earth Sciences, 46(2), 282-302
+
+performed reliable predictions of forest fire
+distribution and assessments of relationships
+between forest fire and environmental factors.
+The Northwestern (N.W.) region of
+Vietnam has been ranked the fourth highest in
+forest coverage within the country (Ministry
+of Agriculture and Rural Development,
+2022a). This region has also experienced the
+highest number of forest fires (Le et al., 2014;
+Ministry of Agriculture and Rural
+Development, 2022b) and is prone to an
+increasing number of fires, with fire
+occurrence facilitated by strong Foehn winds
+(Mau et al., 2018; Nguyen and Reiter, 2014).
+Most forest fire incidents occur in the dry
+season, especially between November and
+April (Le et al., 2014; Trang et al., 2022).
+Approximately 10,000ha of forest area was
+burned within the northwestern region in
+2005-2020 (Forest Protection Department,
+2020). Besides, forest fires caused economic
+and environmental issues (Le et al., 2014).
+However, current studies on forest fire
+drivers and modeling in this region focused on
+some specific areas (local scale) and years
+(Thach et al., 2018; Thanh-Van et al., 2020).
+For example, (Thach et al., 2018) applied
+machine learning algorithms based on weather
+conditions, fuel conditions, topography, and
+distance to the road to analyze the spatial
+pattern of fire danger in Thuan Chau district,
+Son La province, in 2016. In recent years,
+Trang et al. (2022) utilized the MaxEnt
+approach to assess the importance of some
+key drivers of forest fire occurrence in Lao
+Cai, Dien Bien, and Son La provinces and
+model spatial distribution of forest fire
+occurrence in these provinces on days with
+low, medium, and high Modified Nesterov
+indexes. In general, the results of these studies
+are not entirely similar. This may be because
+of differences in topography, climatic and fuel
+conditions, and other socioeconomic factors.
+The results of these studies are localized and
+limited, remaining insufficient to provide
+adequate information for effective forest fire
+management on a regional scale. This
+
+284
+
+limitation may pose challenges in generalizing
+within this region. Therefore, assessing the
+relationship between forest fire occurrence
+and environmental factors and modeling the
+fire distribution for the entire northwestern
+region is necessary for the forest management
+authorities and policymakers to develop
+effective forest fire prevention plans. The
+study, therefore, was conducted to analyze the
+effects of environmental and socioeconomic
+factors on forest fire occurrence and model
+the potential spatial distribution of forest fire
+during the 2003-2016 period in N.W. of
+Vietnam.
+
+2. Materials and methods
+2.1. Study area
+
+The northwestern region of Vietnam,
+including Hoa Binh, Son La, Dien Bien, and
+Lai Chau provinces, is located at 20°00'—
+23°23'N and 102°8'—106°00’E, with an area of
+approximately 37,324 km? (General statistics
+office of Vietnam, 2011; Ministry of
+Agriculture and Rural Development, 2022a)
+(Fig. 1). This region bordered by the
+Northeast and Red-river regions to the east,
+Laos to the west, Central region to the south,
+and China to the north. A monsoon tropical
+climate characterizes the region. Annual
+average temperature is 20-23°C. Annual
+precipitation is 1,100-2,400 mm, mainly
+concentrated in Jun-August. This region has
+experienced decreased annual rainfall (Ngo-
+Duc, 2023). The drought period in this region
+is from November to March. Winter is cold
+and dry, with mean temperatures from 12 to
+17°C, and the minimal temperature may fall to
+4°C. Summer is the warm rainy season with
+temperatures between 25 and 27°C;
+sometimes, the temperature reaches 42°C.
+Total hours of sunshine per year are 1,700—
+2,100. The region experiences 40 days of dry
+and hot winds from the west (Foehn winds)
+annually (Van, 2015). Some parts of the
+region have a montane monsoon tropical
+climate associated with areas above 1,400 m

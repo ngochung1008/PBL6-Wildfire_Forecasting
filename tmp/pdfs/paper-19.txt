@@ -1,0 +1,138 @@
+Vietnam Journal of Earth Sciences, 46(2), 282-302
+
+occurrence based on _ logistic regression,
+Niassa Reserve, Mozambique. Geomatics,
+Natural Hazards and Risk, 10(1), 1772-1792.
+Doi: 10.1080/19475705.2019.1615559.
+
+Nurdiana A., Risdiyanto I. 2015. Indicator
+
+determination of forest and land fires vulnerability
+using Landsat-5 TM data (case study: Jambi
+Province. Procedia Environmental Sciences, 24,
+141-151.
+https://doi.org/10.1016/j._proenv.2015.03.019.
+
+Nyman P., Metzen D., Noske P.J., Lane P.N.J., Sheridan
+G.J., 2015. Quantifying the effects of topographic
+aspect on water content and temperature in fine
+surface fuel. International journal of wildland fire,
+24(8), 1129-1142. Doi: 10.1071/WF14195.
+
+Oliveira S., Oehler F., San-Miguel-Ayanz J., Camia A.,
+and Pereira, J.M.C., 2012. Modeling spatial patterns
+of fire occurrence in Mediterranean Europe using
+Multiple Regression and Random Forest. Forest
+Ecology and Management, 275, 117-129.
+https://doi.org/10.1016/j.foreco.2012.03.003.
+
+Parisien M.A., Moritz M.A., 2009. Environmental
+controls on the distribution of wildfire at multiple
+
+spatial scales. Ecological Monographs, 79(1), 127-
+154. Doi: 10.1890/07-1289.
+
+Parisien M.A., Snetsinger S., Greenberg J.A., Nelson
+C.R., Schoennagel T., Dobrowski S.Z., Moritz M.A.,
+2012. Spatial variability in wildfire probability
+across the western United States. International
+Journal of Wildland Fire, 21(4), 313-327.
+https://doi.org/10.1071/WF11044.
+
+Pausas J.G., Keeley J.E., 2009. A burning story: the role
+of fire in the history of life. Bioscience, 59(7), 593—
+601. Doi:10.1525/bi0.2009.59.7.10.
+
+Pfeifer M., Gonsamo A., Woodgate W., Cayuela L.,
+Marshall A.R., Ledo A., Paine T. Marchant R.,
+Burt A., Calders K., Courtney-Mustaphi C., Cuni-
+Sanchez A., Deere N.J., Denu D., de Tanago J.G.,
+Hayward R., Lau A., Macia M.J., Olivier P.L,
+Pellikka P., Seki H., Shirima D., Trevithick R.,
+Wedeux B., Wheeler C., Munishi P.K.T., Martin T.,
+
+Mustari A., Platts P.J., 2018. Tropical forest
+canopies and their relationships with climate and
+disturbance: results from a global dataset of
+consistent field-based measurements.
+Forest Ecosystems, 5(1), 1-14.
+
+https://doi.org/10.1186/s40663-017-0118-7.
+Pham N.T.T., Vu H.H., 2020. Characteristics of tropical
+cyclone precipitating system along central coastal
+
+300
+
+region of Vietnam by TRMM and GSMAP data.
+Paper presented at the APAC 2019: Proceedings of
+the 10th International Conference on Asian and
+Pacific Coasts, 2019, Hanoi, Vietnam.
+
+Phan D.C., Trung T.H., Truong V.T., Sasagawa T., Vu
+T.P.T., Bui D.T., Hayashi M., Tadono T., Nasahara
+KN., 2021. First comprehensive quantification of
+annual land use/cover from 1990 to 2020 across
+mainland Vietnam. Scientific reports, 11(1), 1-20.
+https://doi.org/10.1038/s4 1598-02 1-89034-5.
+
+Phillips S.J., 2005. A brief tutorial on Maxent. AT&T
+Research, 190(4), 231-259.
+
+Phillips S.J., Anderson R.P., Schapire R.E., 2006.
+Maximum entropy modeling of species geographic
+distributions. Ecological modelling, 190(3-4), 231-
+259. Doi: 10.1016/j.ecolmodel.2005.03.026
+
+Phillips S.J., Miroslav D., Robert E.S., 2022. Maxent
+software for modeling species niches and
+
+(Version 3.4.4. Available at:
+
+http://biodiversityinformatics.amnh.org/open_source
+
+distributions
+
+/maxent/. Accessed on 7 December, 2022.
+
+Phuong V.T., Anh H.V., Lung N.N., Sam D.D., Ky
+N.D., T.V., 2012.
+stratification in Vietnam. Techniques and Science
+Publishing House, Hanoi, Vietnam, 139.
+
+Renard Q., Pélissier R., Ramesh B.R., Kodandapani
+N., 2012.
+for predicting forest fire occurrence in the
+
+Ghats of India. International
+Journal of Wildland Fire, 21(4), 368-379.
+https://doi.org/10.1071/WF 10109.
+
+Robinne F.N., Secretariat F., 2021. Impacts of disasters
+on forests, in particular forest fires. UNFFS
+Background paper. Available at
+https://www.un.org/esa/forests/wp-
+content/uploads/2021/08/UNFF 16-Bkgd-paper-
+disasters-forest-fires_052021.pdf. Accessed on 12
+Feb 2023.
+
+Schmidt-Thomé P., Nguyen T.H., Pham T.L., Jarva J.,
+Nuottimaki K., 2014. Climate change adaptation
+measures in Development and
+Implementation. Springer, 100.
+
+Silviana S., Saharjo B.H., Sutikno S., 2019. Effect
+
+Lien Forest ecological
+
+Environmental susceptibility model
+
+Western
+
+Vietnam:
+
+of wildfires on tropical peatland vegetation
+in Meranti Islands District, Riau Province,
+Indonesia. Biodiversitas Journal of
+Biological Diversity, 20(10), 3056-3062.
+
+https://doi.org/10.13057/biodiv/d201039.

@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "solo_layers": 6,
+  "named_forest_areas": 154,
+  "forest_search_without_accents": true,
+  "forest_province_filter": true,
+  "forest_actual_mouse_hover_and_click": true,
+  "forest_hover_does_not_move_map": true,
+  "gfs_days": 10,
+  "gfs_variables": 4,
+  "snpp_points": 1054,
+  "noaa20_points": 1050,
+  "worldcover_pixel_lookup": true,
+  "secret_http_status": 404,
+  "mobile_no_horizontal_overflow": true,
+  "mobile_touch_forest_selection": true,
+  "browser_errors": []
+}
