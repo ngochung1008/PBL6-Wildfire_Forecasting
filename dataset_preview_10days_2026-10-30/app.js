@@ -38,6 +38,7 @@ map.on('resize', () => map.fitBounds(boundaryLayer.getBounds(), {padding: [20,20
 layers.boundary.addLayer(boundaryLayer);
 const forestLayers = new Map();
 const forestRenderer = L.svg({pane: 'forests'});
+const observationsRenderer = L.svg({pane: 'observations'});
 function forestStyle(highlight = false, selected = false) {
   return {color: selected ? '#b36d19' : highlight ? '#e5a32f' : '#224f47', weight: highlight || selected ? 3 : 1.3,
     opacity: .95, fillColor: highlight || selected ? '#f2b73e' : '#2d7960', fillOpacity: highlight || selected ? .35 : .06};
@@ -48,7 +49,7 @@ const forestGeometry = L.geoJSON(D.forests, {
     const p = feature.properties;
     forestLayers.set(p.id, layer);
     layer.bindTooltip(`<strong>${escapeHtml(p.designation)} ${escapeHtml(p.name)}</strong><span>${escapeHtml(p.provinces.join(' · ') || 'Chưa xác định tỉnh')}</span><small>Ranh giới nguồn 2016 · Bấm để phóng tới</small>`, {sticky: true, className: 'forest-tooltip', direction: 'top'});
-    layer.on('mouseover', () => {layer.setStyle(forestStyle(true, state.selected?.id === p.id)); layer.bringToFront(); if(state.selected?.type !== 'forests') inspectForest(feature, false);});
+    layer.on('mouseover', () => {layer.setStyle(forestStyle(true, state.selected?.id === p.id)); layer.bringToFront(); if(!state.selected) inspectForest(feature, false);});
     layer.on('mouseout', () => layer.setStyle(forestStyle(false, state.selected?.id === p.id)));
     layer.on('click', () => selectForest(p.id));
     layer.on('add', () => {const element = layer.getElement(); if(element) {element.dataset.forestId = p.id; element.setAttribute('aria-label', `${p.designation} ${p.name}`);}});
@@ -99,13 +100,14 @@ function inspectForest(feature, selected = true) {
 }
 function selectForest(id) {
   const layer = forestLayers.get(id); if(!layer) return;
-  activateForestMode(); inspectForest(layer.feature); layer.bringToFront();
+  if(!$('layer-forests').checked) {$('layer-forests').checked = true; refresh();}
+  inspectForest(layer.feature); layer.bringToFront();
   map.fitBounds(layer.getBounds(), {padding: [45,45], maxZoom: 10, animate: false});
   layer.openTooltip(L.latLng(layer.feature.properties.label_point));
   if(innerWidth <= 720) document.querySelector('.map-area').scrollIntoView({block: 'center'});
 }
 function activateForestMode() {
-  for(const name of names) $('layer-'+name).checked = ['forests','worldcover','boundary'].includes(name);
+  for(const name of ['forests','worldcover','boundary']) $('layer-'+name).checked = true;
   setFocus('forests'); refresh();
 }
 function normalizeSearch(value) {return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();}
@@ -161,7 +163,7 @@ function renderFires(sensor) {
   layers[sensor].clearLayers();
   if (!$('layer-' + sensor).checked) return;
   pointsFor(sensor).forEach(point => {
-    L.circleMarker([point.lat,point.lon], {pane: 'observations', radius: Math.min(10,3.7+Math.sqrt(Math.max(0,point.frp))*.35), color: '#fff', weight: .8, fillColor: sensor === 'snpp' ? '#d34b3a' : '#92529d', fillOpacity: .85}).on('click', e => {L.DomEvent.stopPropagation(e); inspectPoint(point,sensor);}).bindTooltip(`${sensor === 'snpp' ? 'S-NPP' : 'NOAA-20'} · FRP ${number(point.frp)} MW`).addTo(layers[sensor]);
+    L.circleMarker([point.lat,point.lon], {pane: 'observations', renderer: observationsRenderer, bubblingMouseEvents: false, radius: Math.min(10,3.7+Math.sqrt(Math.max(0,point.frp))*.35), color: '#fff', weight: .8, fillColor: sensor === 'snpp' ? '#d34b3a' : '#92529d', fillOpacity: .85}).on('click', e => {L.DomEvent.stopPropagation(e); inspectPoint(point,sensor);}).bindTooltip(`${sensor === 'snpp' ? 'S-NPP' : 'NOAA-20'} · FRP ${number(point.frp)} MW`).addTo(layers[sensor]);
   });
 }
 function updateLegend() {
@@ -177,6 +179,7 @@ function refresh() {
   if(state.selected && !$('layer-'+state.selected.type).checked) clearForestSelection();
   $('count-forests').textContent = D.forests.features.length + ' khu có tên';
   $('forest-hint').hidden = !$('layer-forests').checked;
+  $('forest-hint').textContent = $('layer-snpp').checked || $('layer-noaa20').checked ? 'Bấm chấm để xem điểm nhiệt · Bấm vùng có viền để xem rừng' : 'Rê chuột vào vùng có viền để xem tên · Bấm để phóng tới';
   $('map-caption').textContent = $('layer-forests').checked ? 'Ranh giới khu bảo tồn: nguồn 2016 · Cây gỗ: WorldCover 2021 · Chưa phủ toàn bộ rừng.' : 'Bấm một ô hoặc điểm để xem bản ghi. Nền đường phố cần internet.';
   $('selected-date').textContent = vnDate(D.dates[state.day]); $('day-slider').value=state.day;
   $('previous').disabled=state.day===0; $('next').disabled=state.day===9;

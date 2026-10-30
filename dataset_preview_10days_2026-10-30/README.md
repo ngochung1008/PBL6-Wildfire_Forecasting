@@ -20,6 +20,7 @@ Mở <http://127.0.0.1:8787/index.html>. Dừng server bằng Ctrl+C. Server ch�
 - Thanh ngày đổi run GFS và ngày quan sát VIIRS; tùy chọn **cả 10 ngày** chỉ áp dụng điểm nhiệt.
 - WorldCover là ảnh phân loại năm 2021, không đổi khi kéo ngày. Bấm ảnh đọc pixel xem trước khi chạy HTTP server.
 - **Khám phá rừng** bật WorldCover cùng ranh giới có tên. Rê chuột làm nổi đa giác, hiện tên và tỉnh; bấm để phóng tới và giữ thông tin. Có ô tìm không dấu (ví dụ `cuc phuong`), lọc tỉnh/thành, hỗ trợ Enter và chạm trên điện thoại.
+- Có thể bật **Rừng & khu bảo tồn** cùng **S-NPP**, **NOAA-20** hoặc cả hai. Bấm chấm để chọn quan sát điểm nhiệt; bấm phần vùng rừng để chọn rừng. Chọn rừng, tìm theo tên hoặc dùng **Khám phá rừng** giữ nguyên các lớp điểm nhiệt đang bật. Rê chuột lên rừng vẫn hiện tên và làm nổi ranh giới, nhưng giữ thông tin bản ghi đã bấm chọn cho đến khi bạn chọn bản ghi khác. Nút **Chỉ xem** vẫn chủ động ẩn các lớp khác.
 - Lớp rừng có tên lấy từ các khu bảo tồn của Open Development Vietnam, mốc tham chiếu **28/07/2016**, không phải toàn bộ rừng Việt Nam hoặc bản kiểm kê hiện hành. Ranh giới khu bảo tồn có thể bao gồm phần không phải cây gỗ. Tên tỉnh/thành được suy ra bằng giao đa giác với snapshot tinhthanhpho.com phiên bản 2026.10.8; không dùng tên tỉnh cũ từ cơ quan quản lý trong nguồn 2016.
 - Nền đường phố OpenStreetMap là tùy chọn cần internet. Các lớp dữ liệu và thư viện Leaflet đã lưu tại máy.
 

@@ -46,6 +46,47 @@ const assert = (value, message) => {if (!value) throw Error(message);};
     assert(await page.evaluate(id => ATLAS_TEST.state.selected?.id === id, target.id), 'Actual polygon click pins forest');
     await page.mouse.move(target.x, target.y);
     await page.screenshot({path: path.join(root, 'preview-forest-focus.png'), fullPage: true});
+    const combinedForest = await page.evaluate(() => ATLAS_DATA.forests.features.find(f => f.properties.id === 'odv-042').properties);
+    await page.locator('#forest-search').fill(combinedForest.name);
+    await page.locator(`[data-forest-result="${combinedForest.id}"]`).click();
+    await page.locator('#all-fires').check();
+    const screenPoint = latlng => page.evaluate(position => {
+      const pixel = ATLAS_TEST.map.latLngToContainerPoint(position);
+      const rect = document.getElementById('map').getBoundingClientRect();
+      return {x: pixel.x + rect.left, y: pixel.y + rect.top};
+    }, latlng);
+    const observedPoints = {snpp: [12.52402,108.64314], noaa20: [12.52328,108.6554]};
+    for(const sensor of ['snpp','noaa20']) {
+      await page.locator('#layer-'+(sensor === 'snpp' ? 'noaa20' : 'snpp')).uncheck();
+      await page.locator('#layer-'+sensor).check();
+      await page.locator('#layer-forests').uncheck();
+      await page.locator('#layer-forests').check();
+      const forestPosition = await screenPoint(combinedForest.label_point);
+      await page.mouse.move(15,15);
+      await page.mouse.move(forestPosition.x, forestPosition.y);
+      assert(await page.locator(`[data-forest-id="${combinedForest.id}"]`).getAttribute('fill-opacity') === '0.35', sensor + ' allows forest hover');
+      await page.mouse.click(forestPosition.x, forestPosition.y);
+      assert(await page.evaluate(id => ATLAS_TEST.state.selected?.id === id, combinedForest.id), sensor + ' allows forest click');
+      assert(await page.locator('#layer-'+sensor).isChecked(), 'Forest selection preserves '+sensor);
+      const pointPosition = await screenPoint(observedPoints[sensor]);
+      await page.mouse.click(pointPosition.x, pointPosition.y);
+      assert(await page.evaluate(name => ATLAS_TEST.state.selected?.type === name, sensor), 'Actual point click with forest visible: '+sensor);
+      assert((await page.locator('#inspector').innerText()).includes('FRP'), 'Point details with forests: '+sensor);
+      await page.mouse.move(forestPosition.x, forestPosition.y);
+      assert(await page.evaluate(name => ATLAS_TEST.state.selected?.type === name, sensor), 'Forest hover preserves selected point: '+sensor);
+      assert((await page.locator('#record-kind').innerText()).includes('VIIRS'), 'Hover keeps pinned point inspector');
+      await page.mouse.click(forestPosition.x, forestPosition.y);
+      assert(await page.evaluate(id => ATLAS_TEST.state.selected?.id === id, combinedForest.id), 'Switch from point back to forest: '+sensor);
+      assert(await page.locator('#layer-'+sensor).isChecked(), 'Switching back keeps '+sensor+' visible');
+      assert(await page.evaluate(name => ATLAS_TEST.map.hasLayer(ATLAS_TEST.layers[name]), sensor), 'Point layer remains on map: '+sensor);
+    }
+    await page.locator('#layer-snpp').check();
+    await page.locator('#forest-mode').click();
+    assert(await page.locator('#layer-snpp').isChecked() && await page.locator('#layer-noaa20').isChecked(), 'Explore forests preserves both point sources');
+    await page.locator(`[data-forest-result="${combinedForest.id}"]`).click();
+    assert(await page.locator('#layer-snpp').isChecked() && await page.locator('#layer-noaa20').isChecked(), 'Search selection preserves both point sources');
+    await page.mouse.move(15,15);
+    await page.screenshot({path: path.join(root, 'preview-forest-hotspots.png'), fullPage: true});
     for (const name of ['forests', 'gfs', 'snpp', 'noaa20', 'worldcover', 'boundary']) {
       await page.locator(`[data-solo="${name}"]`).click();
       assert(await page.locator('.dataset-list input:checked').count() === 1, 'Solo ' + name);
@@ -100,6 +141,7 @@ const assert = (value, message) => {if (!value) throw Error(message);};
     const report = {status: 'passed', solo_layers: 6, named_forest_areas: await page.evaluate(() => ATLAS_DATA.forests.features.length),
       forest_search_without_accents: true, forest_province_filter: true, forest_actual_mouse_hover_and_click: true,
       forest_hover_does_not_move_map: true, gfs_days: 10, gfs_variables: 4, snpp_points: 1054,
+      point_and_forest_actual_mouse_selection: ['snpp','noaa20'], forest_selection_preserves_point_layers: true,
       noaa20_points: 1050, worldcover_pixel_lookup: true, secret_http_status: secret.status(),
       mobile_no_horizontal_overflow: true, mobile_touch_forest_selection: true, browser_errors: errors};
     fs.writeFileSync(path.join(root, 'verification-ui.json'), JSON.stringify(report, null, 2));
