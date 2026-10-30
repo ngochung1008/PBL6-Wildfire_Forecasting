@@ -40,16 +40,24 @@ class SpatioTemporalSplitter:
         if "year" not in data.columns and "acq_date" in data.columns:
             data["year"] = pd.to_datetime(data["acq_date"]).dt.year
 
-        train_df = data[data["year"].isin(self.train_years)].copy()
-        val_df = data[data["year"].isin(self.val_years)].copy()
-        test_df = data[data["year"].isin(self.test_years)].copy()
+        has_years = "year" in data.columns and data["year"].isin(self.train_years).any()
+        if has_years:
+            train_df = data[data["year"].isin(self.train_years)].copy()
+            val_df = data[data["year"].isin(self.val_years)].copy()
+            test_df = data[data["year"].isin(self.test_years)].copy()
+        else:
+            from sklearn.model_selection import train_test_split
+            stratify = data["is_fire"] if ("is_fire" in data.columns and data["is_fire"].value_counts().min() >= 2) else None
+            train_df, rem_df = train_test_split(data, test_size=0.30, random_state=42, stratify=stratify)
+            rem_stratify = rem_df["is_fire"] if ("is_fire" in rem_df.columns and rem_df["is_fire"].value_counts().min() >= 2) else None
+            val_df, test_df = train_test_split(rem_df, test_size=0.50, random_state=42, stratify=rem_stratify)
 
         # Kiểm tra tính toàn vẹn
         total_len = len(df)
         print(f"[*] Splitting dataset (Total: {total_len:,} samples):")
-        print(f"  - TRAIN SET ({min(self.train_years)}-{max(self.train_years)}): {len(train_df):,} samples ({len(train_df)/total_len*100:.1f}%)")
-        print(f"  - VAL SET   ({min(self.val_years)}-{max(self.val_years)}): {len(val_df):,} samples ({len(val_df)/total_len*100:.1f}%)")
-        print(f"  - TEST SET  ({min(self.test_years)}-{max(self.test_years)}): {len(test_df):,} samples ({len(test_df)/total_len*100:.1f}%)")
+        print(f"  - TRAIN SET: {len(train_df):,} samples ({len(train_df)/total_len*100:.1f}%)")
+        print(f"  - VAL SET:   {len(val_df):,} samples ({len(val_df)/total_len*100:.1f}%)")
+        print(f"  - TEST SET:  {len(test_df):,} samples ({len(test_df)/total_len*100:.1f}%)")
 
         return train_df, val_df, test_df
 

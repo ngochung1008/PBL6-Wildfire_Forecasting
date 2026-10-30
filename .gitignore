@@ -61,3 +61,7 @@ desktop.ini
 *.tmp
 *.temp
 *.bak
+
+# Model training checkpoints & binary bundles
+checkpoints/
+*.bin

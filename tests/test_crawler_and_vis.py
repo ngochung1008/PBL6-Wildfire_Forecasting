@@ -20,7 +20,7 @@ from src.crawlers.firms_crawler import CrawlerCheckpoint, FIRMSCrawler
 from src.features.fwi_calculator import FWICalculator
 from src.utils.geo_utils import filter_points_by_bbox, assign_provinces_to_fire_points
 from src.visualization.fire_visualizer import WildfireVisualizer
-from config.settings import VIETNAM_BBOX
+from src.core.config.settings import VIETNAM_BBOX
 
 
 class TestWildfirePipeline(unittest.TestCase):

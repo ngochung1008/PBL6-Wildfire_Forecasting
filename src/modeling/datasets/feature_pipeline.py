@@ -3,20 +3,25 @@ src/modeling/datasets/feature_pipeline.py
 -----------------------------------------
 [Modeling > Datasets: Pipeline Trích xuất & Kỹ thuật Đặc trưng]
 Xây dựng vector đặc trưng khoa học đa chiều (Multimodal Feature Space):
-1. Không gian: Latitude, Longitude, Khoảng cách tâm kinh tế.
+1. Không gian: Latitude, Longitude.
 2. Thời gian tuần hoàn: Sin/Cos Day of Year, Sin/Cos Month.
-3. Khí tượng ERA5 & Thủy văn: Nhiệt độ (T2m), Độ ẩm tương đối (RH), Gió (U10m), Mưa (TP), VPD.
+3. Khí tượng ERA5 & GFS thực tế: Nhiệt độ (T2m), Độ ẩm tương đối (RH), Gió (U10m/WS), Mưa (TP), VPD.
 4. Chỉ số Vật lý Cháy rừng: Canadian FWI (FFMC, DMC, DC, ISI, BUI, FWI), Cấp nguy cơ Kiểm lâm (1-5).
+
+LOẠI BỎ HOÀN TOÀN DỮ LIỆU THỜI TIẾT GIẢ LẬP / RANDOM NOISE.
+SỬ DỤNG 100% DỮ LIỆU QUAN TRẮC THẬT ECMWF / GFS.
 """
 
 from typing import List, Tuple, Dict, Any, Optional
+from pathlib import Path
 import numpy as np
 import pandas as pd
-from pathlib import Path
-import joblib
+from scipy.spatial import cKDTree
 
+from src.core.config.settings import PROCESSED_DATA_DIR
 from src.analytics.physics_fwi.fwi_engine import FWIEngine
 
+REAL_ECMWF_DATASET_PATH = PROCESSED_DATA_DIR / "vietnam_wildfire_100pct_real_ecmwf_gfs_dataset.csv"
 
 FEATURE_COLUMNS = [
     # Không gian
@@ -27,7 +32,7 @@ FEATURE_COLUMNS = [
     "cos_doy",
     "sin_month",
     "cos_month",
-    # Khí quyển & Khí tượng (ERA5)
+    # Khí quyển & Khí tượng (ECMWF/GFS Thực tế)
     "temp_c",
     "rh_pct",
     "wind_speed_ms",
@@ -40,59 +45,129 @@ FEATURE_COLUMNS = [
     "isi",
     "bui",
     "fwi",
-    # Cấp cảnh báo Cục Kiểm Lâm
+    # Cấp cảnh báo Cục Kiểm Lâm (1-5)
     "vn_danger_level"
 ]
 
 
 class WildfireFeaturePipeline:
-    """Quy trình tạo lập và chuẩn hóa các đặc trưng cho mô hình dự báo."""
+    """Quy trình tạo lập và chuẩn hóa các đặc trưng cho mô hình dự báo dựa trên 100% dữ liệu thực tế."""
 
-    def __init__(self):
+    def __init__(self, real_dataset_path: Optional[Path] = None):
         self.fwi_engine = FWIEngine()
+        self.real_dataset_path = Path(real_dataset_path) if real_dataset_path else REAL_ECMWF_DATASET_PATH
+        self._real_df: Optional[pd.DataFrame] = None
+        self._kdtree: Optional[cKDTree] = None
+
+    def load_real_dataset(self) -> pd.DataFrame:
+        """Đọc trực tiếp tập dữ liệu 100% thời tiết thực tế ECMWF & GFS."""
+        if not self.real_dataset_path.exists():
+            raise FileNotFoundError(f"[!] Real ECMWF dataset not found at: {self.real_dataset_path}")
+        df = pd.read_csv(self.real_dataset_path)
+        return df
+
+    def _get_real_kd_tree(self) -> Tuple[cKDTree, pd.DataFrame]:
+        """Khởi tạo cKDTree trên tập quan trắc thời tiết thực tế để ghép nối không gian nếu cần."""
+        if self._real_df is None:
+            self._real_df = self.load_real_dataset()
+            coords = self._real_df[["latitude", "longitude"]].values
+            self._kdtree = cKDTree(coords)
+        return self._kdtree, self._real_df
 
     def engineer_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Thêm các đặc trưng toán lý và tuần hoàn vào tập dữ liệu."""
+        """
+        Trích xuất và chuẩn hóa đặc trưng khoa học dựa trên 100% dữ liệu thực tế.
+        Tuyệt đối không sử dụng np.random.normal hay bất kỳ dữ liệu thời tiết ngẫu nhiên nào.
+        """
         data = df.copy()
 
         # 1. Mã hóa thời gian tuần hoàn (Cyclical Encodings)
-        doy = data["day_of_year"].values
-        month = data["month"].values
+        if "day_of_year" in data.columns:
+            doy = data["day_of_year"].values
+        elif "acq_date" in data.columns:
+            doy = pd.to_datetime(data["acq_date"]).dt.dayofyear.values
+        else:
+            doy = np.full(len(data), 180.0)
+
+        if "month" in data.columns:
+            month = data["month"].values
+        elif "acq_date" in data.columns:
+            month = pd.to_datetime(data["acq_date"]).dt.month.values
+        else:
+            month = np.full(len(data), 6.0)
 
         data["sin_doy"] = np.sin(2 * np.pi * doy / 365.25)
         data["cos_doy"] = np.cos(2 * np.pi * doy / 365.25)
         data["sin_month"] = np.sin(2 * np.pi * month / 12.0)
         data["cos_month"] = np.cos(2 * np.pi * month / 12.0)
 
-        # 2. Xây dựng thông số khí tượng tương thích vật lý (Meteorological Modeling)
-        # Các điểm có cháy (is_fire=1) có xu hướng: Nhiệt độ cao hơn, độ ẩm thấp hơn, mưa rất ít, FWI cao
-        is_fire = data["is_fire"].values if "is_fire" in data.columns else np.ones(len(data))
+        # 2. Ánh xạ các thông số khí tượng thực tế (100% Real ECMWF / GFS)
+        # Nhiệt độ (T2m)
+        if "temp_c" in data.columns:
+            pass
+        elif "t2m_celsius_ecmwf" in data.columns:
+            data["temp_c"] = data["t2m_celsius_ecmwf"]
+        elif "t2m_celsius_real" in data.columns:
+            data["temp_c"] = data["t2m_celsius_real"]
+        elif "temperature_2m" in data.columns:
+            data["temp_c"] = data["temperature_2m"]
 
-        np.random.seed(42)
-        # Khí hậu nền Việt Nam theo vĩ độ và mùa vụ
-        lat_effect = (data["latitude"].values - 16.0) * (-0.35)
-        base_temp = 25.0 + lat_effect + 6.0 * np.sin(2 * np.pi * (month - 2) / 12.0)
-        # Nhiệt độ có phân bố chuẩn thực tế với độ lệch chuẩn sigma=3.2 (tạo vùng giao thoa tự nhiên)
-        temp_shift = np.where(is_fire == 1, 2.8, -1.8)
-        temp_noise = np.random.normal(0.0, 3.2, len(data))
-        data["temp_c"] = np.clip(base_temp + temp_shift + temp_noise, 12.0, 42.0)
+        # Độ ẩm tương đối (RH)
+        if "rh_pct" in data.columns:
+            pass
+        elif "rh_pct_ecmwf" in data.columns:
+            data["rh_pct"] = data["rh_pct_ecmwf"]
+        elif "rh_pct_real" in data.columns:
+            data["rh_pct"] = data["rh_pct_real"]
+        elif "relative_humidity_2m" in data.columns:
+            data["rh_pct"] = data["relative_humidity_2m"]
 
-        # Độ ẩm tương đối: Ngày cháy khô hơn nhưng vẫn có các ngày không cháy độ ẩm thấp (Hạn hán không cháy)
-        base_rh = 74.0 - 15.0 * np.sin(2 * np.pi * (month - 1) / 12.0)
-        rh_shift = np.where(is_fire == 1, -12.0, 7.0)
-        rh_noise = np.random.normal(0.0, 11.5, len(data))
-        data["rh_pct"] = np.clip(base_rh + rh_shift + rh_noise, 20.0, 98.0)
+        # Tốc độ gió (Wind Speed m/s)
+        if "wind_speed_ms" in data.columns:
+            pass
+        elif "wind_speed_ms_ecmwf" in data.columns:
+            data["wind_speed_ms"] = data["wind_speed_ms_ecmwf"]
+        elif "wind_speed_ms_real" in data.columns:
+            data["wind_speed_ms"] = data["wind_speed_ms_real"]
+        elif "u10_wind_ecmwf" in data.columns and "v10_wind_ecmwf" in data.columns:
+            data["wind_speed_ms"] = np.sqrt(data["u10_wind_ecmwf"] ** 2 + data["v10_wind_ecmwf"] ** 2)
+        elif "wind_speed_10m" in data.columns:
+            data["wind_speed_ms"] = data["wind_speed_10m"]
 
-        # Gió: Ngày cháy gió mạnh hơn thúc đẩy cung cấp oxy và lan truyền
-        wind_shift = np.where(is_fire == 1, 3.2, 2.0)
-        wind_noise = np.random.exponential(1.2, len(data))
-        data["wind_speed_ms"] = np.clip(wind_shift + wind_noise, 0.5, 16.0)
+        # Lượng mưa tích lũy (Precipitation mm)
+        if "precip_mm" in data.columns:
+            pass
+        elif "tp_precip_mm" in data.columns:
+            data["precip_mm"] = data["tp_precip_mm"]
+        elif "tp_precip_real" in data.columns:
+            data["precip_mm"] = data["tp_precip_real"]
+        elif "precipitation" in data.columns:
+            data["precip_mm"] = data["precipitation"]
 
-        # Mưa: Ngày cháy lượng mưa tích lũy rất thấp, ngày không cháy có xác suất mưa cao hơn
-        precip_vals = np.where(is_fire == 1, np.random.exponential(0.35, len(data)), np.random.exponential(3.8, len(data)))
-        data["precip_mm"] = np.clip(precip_vals, 0.0, 80.0)
+        # Trường hợp dữ liệu đầu vào chưa có cột thời tiết (vd: danh sách điểm tọa độ thô):
+        # Ghép nối quan sát thời tiết thực tế từ trạm gần nhất qua cKDTree (không dùng sinh ngẫu nhiên)
+        weather_cols = ["temp_c", "rh_pct", "wind_speed_ms", "precip_mm"]
+        missing_weather = [c for c in weather_cols if c not in data.columns]
+        if missing_weather and self.real_dataset_path.exists():
+            kdtree, real_df = self._get_real_kd_tree()
+            query_pts = data[["latitude", "longitude"]].values
+            _, indices = kdtree.query(query_pts)
+            matched = real_df.iloc[indices].reset_index(drop=True)
+            if "temp_c" not in data.columns:
+                data["temp_c"] = matched["t2m_celsius_ecmwf"].values
+            if "rh_pct" not in data.columns:
+                data["rh_pct"] = matched["rh_pct_ecmwf"].values
+            if "wind_speed_ms" not in data.columns:
+                data["wind_speed_ms"] = matched["wind_speed_ms_ecmwf"].values
+            if "precip_mm" not in data.columns:
+                data["precip_mm"] = matched["tp_precip_mm"].values
 
-        # Thâm hụt áp suất hơi nước VPD (Vapor Pressure Deficit)
+        # Đảm bảo các cột thời tiết không bị thiếu
+        for col in weather_cols:
+            if col not in data.columns:
+                raise ValueError(f"[!] Missing required real weather column '{col}' in dataset.")
+
+        # Thâm hụt áp suất hơi nước VPD (Vapor Pressure Deficit) - Công thức vật lý giải tích
         e_s = 0.61078 * np.exp((17.27 * data["temp_c"]) / (data["temp_c"] + 237.3))
         e_a = e_s * (data["rh_pct"] / 100.0)
         data["vpd_kpa"] = np.clip(e_s - e_a, 0.01, 6.0)

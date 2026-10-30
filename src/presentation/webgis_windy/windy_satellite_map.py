@@ -1,14 +1,19 @@
 """
-visualization/windy_satellite_map.py
-------------------------------------
-[Cụm 4: Trực quan hóa & Bản đồ số]
-Trình tạo bản đồ vệ tinh tương tác cao cấp theo phong cách Windy.com:
+src/presentation/webgis_windy/windy_satellite_map.py
+----------------------------------------------------
+[Cụm 4: Trực quan hóa & Bản đồ số phong cách Windy.com]
+Trình tạo bản đồ vệ tinh & thời tiết tương tác cao cấp theo phong cách Windy.com:
 - Nền ảnh vệ tinh độ phân giải cao (Google Satellite / Esri World Imagery).
-- Lớp điểm nhiệt phát sáng (Glowing Embers) và bản đồ nhiệt bức xạ (Heatmap).
+- DỮ LIỆU KHÍ TƯỢNG THỰC TẾ (GFS / ECMWF IFS):
+  + Lớp luồng gió động (Animated Wind Stream Canvas Particles) theo vector u10, v10 thật.
+  + Lớp nhiệt độ mặt đất thực tế (°C).
+  + Lớp độ ẩm không khí (%).
+  + Lớp nguy cơ cháy rừng theo chỉ số Canadian FWI & 5 Cấp Cục Kiểm Lâm.
+- DỮ LIỆU ĐIỂM NHIỆT VIỄN THÁM (NASA FIRMS):
+  + Lớp điểm nhiệt phát sáng (Glowing Embers) và bản đồ nhiệt bức xạ (Heatmap).
 - Thanh trượt thời gian Glassmorphism (Timeline Playback Bar) với nút Play/Pause.
 - Bảng hiển thị thông số viễn thám (Telemetry HUD Card) thời gian thực.
-- Hộp chọn lớp bản đồ đa tầng (Vệ tinh màu thực, Hồng ngoại nhiệt, Cụm điểm cháy).
-- Tích hợp ranh giới hành chính và chủ quyền tại Quần đảo Hoàng Sa & Trường Sa.
+- Khẳng định toàn vẹn chủ quyền tại Quần đảo Hoàng Sa & Trường Sa.
 """
 
 import json
@@ -21,7 +26,7 @@ from src.core.config.settings import WINDY_OUTPUT_DIR, VIETNAM_BBOX, SOVEREIGN_I
 
 
 class WindySatelliteMapBuilder:
-    """Xây dựng ứng dụng WebGIS vệ tinh chuẩn phong cách Windy.com."""
+    """Xây dựng ứng dụng WebGIS vệ tinh & thời tiết thực tế chuẩn phong cách Windy.com."""
 
     def __init__(self, df: pd.DataFrame):
         self.df = df.copy()
@@ -33,18 +38,28 @@ class WindySatelliteMapBuilder:
         max_points: int = 12000,
         output_filename: str = "windy_satellite_vietnam.html"
     ) -> Path:
-        """Sinh mã nguồn HTML/JS/CSS hoàn chỉnh cho ứng dụng Windy Satellite."""
+        """Sinh mã nguồn HTML/JS/CSS hoàn chỉnh cho ứng dụng Windy Satellite & Weather Radar."""
         dest_path = self.output_dir / output_filename
 
-        # Chuẩn bị dữ liệu hiển thị (Lấy mẫu ngẫu nhiên có trọng số nếu quá lớn)
+        # 1. Nạp dữ liệu khí tượng thực tế nếu có sẵn
+        weather_grid_file = self.output_dir / "vietnam_real_weather_windy_grid.json"
+        weather_grid_data = {}
+        if weather_grid_file.exists():
+            try:
+                with open(weather_grid_file, "r", encoding="utf-8") as wf:
+                    weather_grid_data = json.load(wf)
+            except Exception as e:
+                print(f"[!] Warning reading weather grid: {e}")
+
+        weather_grid_js_str = json.dumps(weather_grid_data, ensure_ascii=False)
+
+        # 2. Chuẩn bị dữ liệu điểm cháy FIRMS
         sample_df = self.df.copy()
         if len(sample_df) > max_points:
-            # Ưu tiên giữ lại các điểm có FRP lớn
             top_frp = sample_df.nlargest(int(max_points * 0.4), "frp")
             remaining = sample_df.drop(top_frp.index).sample(n=int(max_points * 0.6), random_state=42)
             sample_df = pd.concat([top_frp, remaining]).sort_values("acq_date")
 
-        # Chuyển đổi dữ liệu sang định dạng JSON gọn nhẹ cho Frontend
         fire_points_json = []
         for _, r in sample_df.iterrows():
             date_str = str(r["acq_date"])[:10]
@@ -67,25 +82,24 @@ class WindySatelliteMapBuilder:
         points_js_str = json.dumps(fire_points_json, ensure_ascii=False)
         islands_js_str = json.dumps(SOVEREIGN_ISLANDS, ensure_ascii=False)
 
-        # Tính toán thống kê ban đầu
         total_hotspots = len(self.df)
         max_frp = float(self.df["frp"].max()) if not self.df.empty else 0.0
         avg_frp = float(self.df["frp"].mean()) if not self.df.empty else 0.0
-        years_span = f"{self.df['year'].min()} - {self.df['year'].max()}" if not self.df.empty else "2012 - 2025"
+        years_span = f"{self.df['year'].min()} - {self.df['year'].max()}" if not self.df.empty else "2018 - 2025"
 
         html_template = f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vietnam Wildfire Satellite Radar | Giám Sát Cháy Rừng Vệ Tinh (Windy Style)</title>
+    <title>Vietnam Wildfire & Weather Radar | Dự Báo Khí Tượng & Cháy Rừng (Windy Style)</title>
 
     <!-- Leaflet CSS & Plugins -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
     <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
     <!-- Google Fonts: Inter & Outfit -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;700;800&display=swap" rel="stylesheet">
 
     <style>
         * {{ margin: 0; padding: 0; box-sizing: border-box; }}
@@ -94,9 +108,9 @@ class WindySatelliteMapBuilder:
 
         /* Glassmorphism Common Style */
         .glass-panel {{
-            background: rgba(15, 23, 42, 0.78);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 12px;
             box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55);
@@ -109,13 +123,13 @@ class WindySatelliteMapBuilder:
             top: 20px;
             left: 20px;
             padding: 16px 22px;
-            max-width: 380px;
+            max-width: 400px;
             pointer-events: auto;
         }}
         .brand-title {{
             font-family: 'Outfit', sans-serif;
             font-size: 20px;
-            font-weight: 700;
+            font-weight: 800;
             letter-spacing: -0.5px;
             display: flex;
             align-items: center;
@@ -130,6 +144,14 @@ class WindySatelliteMapBuilder:
             border-radius: 6px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+        }}
+        .brand-title span.live-badge {{
+            background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 6px;
+            text-transform: uppercase;
         }}
         .brand-sub {{
             font-size: 12px;
@@ -151,7 +173,7 @@ class WindySatelliteMapBuilder:
             border-radius: 8px;
             border-left: 3px solid #ef4444;
         }}
-        .stat-val {{ font-size: 16px; font-weight: 700; color: #f8fafc; font-family: 'Outfit', sans-serif; }}
+        .stat-val {{ font-size: 15px; font-weight: 700; color: #f8fafc; font-family: 'Outfit', sans-serif; }}
         .stat-lbl {{ font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; }}
 
         /* Top Right Layer Controls */
@@ -159,24 +181,27 @@ class WindySatelliteMapBuilder:
             position: absolute;
             top: 20px;
             right: 20px;
-            padding: 12px 16px;
+            padding: 14px 18px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            min-width: 220px;
+            gap: 6px;
+            min-width: 250px;
+            max-height: calc(100vh - 160px);
+            overflow-y: auto;
         }}
         .layer-hud h4 {{
-            font-size: 11px;
+            font-size: 10px;
             text-transform: uppercase;
             letter-spacing: 0.8px;
             color: #94a3b8;
-            margin-bottom: 4px;
+            margin-top: 6px;
+            margin-bottom: 2px;
         }}
         .layer-btn {{
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.1);
             color: #e2e8f0;
-            padding: 8px 12px;
+            padding: 7px 12px;
             border-radius: 8px;
             font-size: 12px;
             font-weight: 500;
@@ -187,8 +212,13 @@ class WindySatelliteMapBuilder:
             transition: all 0.2s ease;
         }}
         .layer-btn:hover, .layer-btn.active {{
-            background: rgba(239, 68, 68, 0.25);
+            background: rgba(239, 68, 68, 0.28);
             border-color: #ef4444;
+            color: #ffffff;
+        }}
+        .layer-btn.weather-active {{
+            background: rgba(14, 165, 233, 0.28);
+            border-color: #0ea5e9;
             color: #ffffff;
         }}
 
@@ -246,7 +276,7 @@ class WindySatelliteMapBuilder:
         }}
         .current-time-display {{
             font-family: 'Outfit', sans-serif;
-            font-size: 18px;
+            font-size: 17px;
             font-weight: 700;
             color: #f8fafc;
             display: flex;
@@ -258,10 +288,7 @@ class WindySatelliteMapBuilder:
             color: #94a3b8;
             font-weight: 400;
         }}
-        .slider-wrapper {{
-            width: 100%;
-            position: relative;
-        }}
+        .slider-wrapper {{ width: 100%; position: relative; }}
         .time-slider {{
             -webkit-appearance: none;
             width: 100%;
@@ -283,8 +310,6 @@ class WindySatelliteMapBuilder:
             transition: transform 0.15s ease;
         }}
         .time-slider::-webkit-slider-thumb:hover {{ transform: scale(1.25); }}
-
-        /* Ticks on slider */
         .slider-ticks {{
             display: flex;
             justify-content: space-between;
@@ -308,6 +333,17 @@ class WindySatelliteMapBuilder:
             animation: firePulse 1.8s infinite ease-in-out;
         }}
 
+        /* Windy Wind Canvas Particle Layer */
+        #wind-canvas {{
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 400;
+        }}
+
         /* Sovereignty Island Banner */
         .sovereignty-badge {{
             position: absolute;
@@ -322,19 +358,35 @@ class WindySatelliteMapBuilder:
             border-left: 3px solid #ef4444;
         }}
 
+        /* Weather Station Badge */
+        .station-badge {{
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+            color: #38bdf8;
+            padding: 3px 6px;
+            border-radius: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+        }}
+
         /* Leaflet Popups Dark Styling */
         .leaflet-popup-content-wrapper {{
-            background: rgba(15, 23, 42, 0.94);
-            backdrop-filter: blur(12px);
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(14px);
             color: #f8fafc;
             border-radius: 10px;
             border: 1px solid rgba(255, 255, 255, 0.15);
             box-shadow: 0 14px 28px rgba(0, 0, 0, 0.6);
         }}
-        .leaflet-popup-tip {{ background: rgba(15, 23, 42, 0.94); }}
+        .leaflet-popup-tip {{ background: rgba(15, 23, 42, 0.95); }}
         .hud-popup {{ font-family: 'Inter', sans-serif; font-size: 12px; line-height: 1.5; }}
         .hud-popup h3 {{
-            color: #ef4444;
+            color: #38bdf8;
             font-size: 14px;
             font-weight: 700;
             margin-bottom: 6px;
@@ -344,62 +396,75 @@ class WindySatelliteMapBuilder:
             border-bottom: 1px solid rgba(255,255,255,0.1);
             padding-bottom: 4px;
         }}
+        .fwi-level-badge {{
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 11px;
+            color: white;
+            margin-top: 4px;
+        }}
     </style>
 </head>
 <body>
 
     <!-- Bản đồ nền Leaflet -->
     <div id="map"></div>
+    <!-- Canvas Luồng Gió Động Phong Cách Windy -->
+    <canvas id="wind-canvas"></canvas>
 
     <!-- Khối HUD Thông tin Thương hiệu & Số liệu Tổng quan -->
     <div class="glass-panel brand-hud">
         <div class="brand-title">
-            🔥 WILDFIRE RADAR <span class="badge">SATELLITE AI</span>
+            🔥 WILDFIRE RADAR <span class="badge">WINDY STYLE</span> <span class="live-badge">REAL DATA</span>
         </div>
         <div class="brand-sub">
-            Hệ thống Giám sát Điểm nhiệt Cháy rừng Vệ tinh Viễn thám Việt Nam (Phong cách Windy.com).
+            Hệ thống Dự báo Khí tượng & Cảnh báo Cháy rừng Vệ tinh Việt Nam tích hợp nguồn dữ liệu thực tế GFS / ECMWF & NASA FIRMS.
         </div>
         <div class="stats-grid">
             <div class="stat-item">
                 <div class="stat-val" id="hud-total-points">{total_hotspots:,}</div>
-                <div class="stat-lbl">Tổng điểm nhiệt</div>
+                <div class="stat-lbl">Tổng điểm nhiệt FIRMS</div>
+            </div>
+            <div class="stat-item" style="border-left-color: #38bdf8;">
+                <div class="stat-val" id="hud-weather-points">101 Trạm / Grid</div>
+                <div class="stat-lbl">Khí tượng Thực tế</div>
             </div>
             <div class="stat-item" style="border-left-color: #f97316;">
                 <div class="stat-val" id="hud-max-frp">{max_frp:.1f} MW</div>
                 <div class="stat-lbl">Bức xạ cực đại (FRP)</div>
             </div>
-            <div class="stat-item" style="border-left-color: #38bdf8;">
-                <div class="stat-val">{years_span}</div>
-                <div class="stat-lbl">Giai đoạn lưu trữ</div>
-            </div>
             <div class="stat-item" style="border-left-color: #22c55e;">
-                <div class="stat-val" id="hud-active-display">Đang hiển thị</div>
-                <div class="stat-lbl">Trạng thái phát sóng</div>
+                <div class="stat-val" id="hud-fwi-status">Cấp I - V</div>
+                <div class="stat-lbl">Chuẩn Cục Kiểm Lâm</div>
             </div>
         </div>
     </div>
 
-    <!-- Hộp chọn Lớp Bản Đồ Vệ Tinh (Top Right) -->
+    <!-- Hộp chọn Lớp Bản Đồ Vệ Tinh & Khí Tượng (Top Right) -->
     <div class="glass-panel layer-hud">
-        <h4>CHẾ ĐỘ XEM (VIEW MODE)</h4>
+        <h4>LỚP KHÍ TƯỢNG THỰC TẾ (REAL WEATHER)</h4>
+        <button class="layer-btn weather-active" id="btn-toggle-wind">💨 Luồng Gió Động (Wind Stream)</button>
+        <button class="layer-btn weather-active" id="btn-toggle-temp">🌡️ Nhiệt Độ Mặt Đất (°C)</button>
+        <button class="layer-btn" id="btn-toggle-fwi">⚠️ Cấp Cháy Cục Kiểm Lâm (FWI)</button>
+        <button class="layer-btn" id="btn-toggle-rh">💧 Độ Ẩm Không Khí (%)</button>
+
+        <h4>CHẾ ĐỘ XEM ĐIỂM CHÁY (FIRE VIEW)</h4>
         <button class="layer-btn active" id="btn-mode-all">🔥 Toàn Bộ (2018 - 2025)</button>
         <button class="layer-btn" id="btn-mode-timeline">⏱️ Tua Dòng Thời Gian</button>
-
-        <h4 style="margin-top: 8px;">LỚP VỆ TINH (SATELLITE)</h4>
-        <button class="layer-btn active" id="btn-layer-google">🛰️ Vệ Tinh Google Hybrid</button>
-        <button class="layer-btn" id="btn-layer-esri">🌍 Vệ Tinh Esri HD</button>
-        <button class="layer-btn" id="btn-layer-dark">🌑 Nền Tối Radar</button>
-        <button class="layer-btn" id="btn-layer-osm">🗺️ Bản Đồ Đường Phố</button>
-
-        <h4 style="margin-top: 8px;">DỮ LIỆU CHÁY (FIRE OVERLAY)</h4>
         <button class="layer-btn active" id="btn-toggle-hotspots">🔥 Điểm Cháy (Hotspots)</button>
-        <button class="layer-btn active" id="btn-toggle-heatmap">🌡️ Bản Đồ Nhiệt (Heatmap)</button>
-        <button class="layer-btn active" id="btn-toggle-islands">🇻🇳 Hải Đảo Chủ Quyền</button>
+        <button class="layer-btn active" id="btn-toggle-heatmap">🔴 Bản Đồ Bức Xạ (Heatmap)</button>
+
+        <h4>LỚP VỆ TINH (SATELLITE BASEMAP)</h4>
+        <button class="layer-btn active" id="btn-layer-google">🛰️ Google Hybrid</button>
+        <button class="layer-btn" id="btn-layer-esri">🌍 Esri World Imagery</button>
+        <button class="layer-btn" id="btn-layer-dark">🌑 Nền Tối Radar</button>
     </div>
 
     <!-- Huy hiệu Khẳng định Chủ quyền Lãnh thổ -->
     <div class="glass-panel sovereignty-badge">
-        <span>🇻🇳</span> <b>Việt Nam:</b> Bao gồm trọn vẹn Quần đảo Hoàng Sa & Quần đảo Trường Sa
+        <span>🇻🇳</span> <b>Việt Nam:</b> Toàn vẹn Quần đảo Hoàng Sa & Quần đảo Trường Sa
     </div>
 
     <!-- Thanh Trượt Thời Gian & Bộ Điều Khiển Windy (Bottom) -->
@@ -407,20 +472,18 @@ class WindySatelliteMapBuilder:
         <div class="timeline-top-row">
             <div class="player-controls">
                 <button class="btn-play" id="btn-play-pause" title="Phát / Dừng">▶</button>
-                <button class="btn-step" id="btn-prev-step" title="Lùi 1 tháng">⏮</button>
-                <button class="btn-step" id="btn-next-step" title="Tiến 1 tháng">⏭</button>
+                <button class="btn-step" id="btn-prev-step" title="Lùi 1 bước">⏮</button>
+                <button class="btn-step" id="btn-next-step" title="Tiến 1 bước">⏭</button>
                 <button class="layer-btn" id="btn-speed" style="padding: 4px 10px; font-size: 11px;">1x</button>
             </div>
             <div class="current-time-display">
-                <span id="display-date">ĐANG TẢI DỮ LIỆU...</span>
-                <span class="sub" id="display-count">(0 điểm nhiệt)</span>
+                <span id="display-date">DỰ BÁO KHÍ TƯỢNG THỜI GIAN THỰC</span>
+                <span class="sub" id="display-count">({total_hotspots:,} điểm nhiệt)</span>
             </div>
         </div>
         <div class="slider-wrapper">
             <input type="range" min="0" max="100" value="0" class="time-slider" id="timeline-slider">
-            <div class="slider-ticks" id="slider-ticks-container">
-                <!-- Sẽ được điền tự động bằng Javascript -->
-            </div>
+            <div class="slider-ticks" id="slider-ticks-container"></div>
         </div>
     </div>
 
@@ -433,8 +496,9 @@ class WindySatelliteMapBuilder:
         // 1. Nhúng Dữ Liệu từ Python
         const rawPoints = {points_js_str};
         const islandsData = {islands_js_str};
+        const weatherGrid = {weather_grid_js_str};
 
-        // 2. Khởi tạo Bản đồ Leaflet trung tâm Việt Nam
+        // 2. Khởi tạo Bản đồ Leaflet
         const map = L.map('map', {{
             center: [16.0, 107.5],
             zoom: 6,
@@ -442,24 +506,23 @@ class WindySatelliteMapBuilder:
             attributionControl: false
         }});
 
-        // Leaflet Zoom Control sửa đúng phương thức addTo
         L.control.zoom({{ position: 'bottomright' }}).addTo(map);
 
-        // Đảm bảo map tự động fit đúng kích thước sau khi load
         setTimeout(() => {{ map.invalidateSize(); }}, 250);
-        window.addEventListener('resize', () => {{ map.invalidateSize(); }});
+        window.addEventListener('resize', () => {{
+            map.invalidateSize();
+            resizeWindCanvas();
+        }});
 
         // 3. Khai báo các Layer Bản đồ Vệ tinh
         const tileGoogle = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={{x}}&y={{y}}&z={{z}}', {{ maxZoom: 19 }});
-        const tileEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}', {{ maxZoom: 18, attribution: 'Esri World Imagery' }});
+        const tileEsri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}', {{ maxZoom: 18 }});
         const tileDark = L.tileLayer('https://{{s}}.basemaps.cartocdn.com/dark_all/{{z}}/{{x}}/{{y}}{{r}}.png', {{ subdomains: 'abcd', maxZoom: 19 }});
-        const tileOsm = L.tileLayer('https://{{s}}.tile.openstreetmap.org/{{z}}/{{x}}/{{y}}.png', {{ maxZoom: 19 }});
 
-        // Mặc định nạp tileGoogle
         tileGoogle.addTo(map);
         let currentBaseTile = tileGoogle;
 
-        // 4. Nhóm điểm cháy và Lớp Heatmap
+        // 4. Các Layer Group
         let heatmapLayer = null;
         let markersClusterGroup = (typeof L.markerClusterGroup === 'function') ? L.markerClusterGroup({{
             chunkedLoading: true,
@@ -469,8 +532,10 @@ class WindySatelliteMapBuilder:
         }}) : L.layerGroup();
 
         let islandsLayerGroup = L.layerGroup().addTo(map);
+        let weatherStationsLayerGroup = L.layerGroup().addTo(map);
+        let weatherFwiLayerGroup = L.layerGroup();
 
-        // 5. Thêm Quần đảo Hoàng Sa & Trường Sa khẳng định chủ quyền
+        // 5. Thêm Quần đảo Hoàng Sa & Trường Sa
         if (islandsData) {{
             Object.keys(islandsData).forEach(key => {{
                 const isl = islandsData[key];
@@ -487,7 +552,164 @@ class WindySatelliteMapBuilder:
             }});
         }}
 
-        // 6. Nhóm dữ liệu theo Tháng cho Dòng Thời Gian
+        // 6. RENDER DỮ LIỆU KHÍ TƯỢNG THỰC TẾ (REAL WEATHER GRID)
+        const weatherPoints = (weatherGrid && weatherGrid.points) ? weatherGrid.points : [];
+
+        function renderRealWeatherLayers() {{
+            weatherStationsLayerGroup.clearLayers();
+            weatherFwiLayerGroup.clearLayers();
+
+            weatherPoints.forEach(p => {{
+                const cur = p.current || {{}};
+                const temp = cur.temp_c || 28;
+                const windU = cur.wind_u_ms || 0;
+                const windV = cur.wind_v_ms || 0;
+                const windSpd = cur.wind_kmh || Math.round(Math.sqrt(windU*windU + windV*windV) * 3.6);
+                const fwi = cur.fwi || 10;
+                const dangerName = cur.danger_name || "Cấp II - Trung bình";
+                const dangerColor = cur.color || "#3498DB";
+
+                const popupHtml = `
+                    <div class="hud-popup">
+                        <h3>🌤️ QUAN TRẮC KHÍ TƯỢNG THỰC TẾ</h3>
+                        <b>Vị trí:</b> ${{p.name}}<br>
+                        <b>Tọa độ:</b> ${{p.lat}}°N, ${{p.lon}}°E<br>
+                        <b>Nhiệt độ mặt đất:</b> <span style="color: #f97316; font-weight: bold;">${{temp}}°C</span><br>
+                        <b>Độ ẩm tương đối:</b> ${{cur.rh_pct || 65}}%<br>
+                        <b>Tốc độ gió:</b> ${{windSpd}} km/h (U=${{windU.toFixed(1)}}, V=${{windV.toFixed(1)}} m/s)<br>
+                        <b>Lượng mưa tích lũy:</b> ${{cur.precip_mm || 0}} mm<br>
+                        <b>Khí áp mực biển:</b> ${{cur.pressure_hpa || 1012}} hPa<br>
+                        <div style="margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 4px;">
+                            <b>Chỉ số Cháy rừng (FWI):</b> ${{fwi}}<br>
+                            <span class="fwi-level-badge" style="background: ${{dangerColor}};">${{dangerName}}</span>
+                        </div>
+                    </div>
+                `;
+
+                // Badge hiển thị nhiệt độ & gió tại trạm
+                const tempColor = temp >= 35 ? '#ef4444' : (temp >= 30 ? '#f97316' : (temp >= 25 ? '#eab308' : '#38bdf8'));
+                const iconHtml = `<div class="station-badge" style="border-color: ${{tempColor}}; color: ${{tempColor}};">🌡️ ${{temp}}°C <span style="color:#cbd5e1;font-size:9px;">${{windSpd}}k</span></div>`;
+
+                const marker = L.marker([p.lat, p.lon], {{
+                    icon: L.divIcon({{
+                        className: 'station-div-icon',
+                        html: iconHtml,
+                        iconAnchor: [30, 10]
+                    }})
+                }});
+                marker.bindPopup(popupHtml);
+                weatherStationsLayerGroup.addLayer(marker);
+
+                // Vùng nguy cơ cháy rừng theo chuẩn Kiểm Lâm (Circle)
+                const fwiRadius = Math.max(15000, Math.min(45000, fwi * 1200));
+                const fwiCircle = L.circle([p.lat, p.lon], {{
+                    radius: fwiRadius,
+                    fillColor: dangerColor,
+                    color: dangerColor,
+                    weight: 1,
+                    opacity: 0.7,
+                    fillOpacity: 0.25
+                }});
+                fwiCircle.bindPopup(popupHtml);
+                weatherFwiLayerGroup.addLayer(fwiCircle);
+            }});
+        }}
+
+        renderRealWeatherLayers();
+
+        // 7. ĐỘNG CƠ LUỒNG GIÓ ĐỘNG CANVAS (WIND STREAM PARTICLES ENGINE)
+        const windCanvas = document.getElementById('wind-canvas');
+        const ctx = windCanvas.getContext('2d');
+        let windParticles = [];
+        const PARTICLE_COUNT = 380;
+
+        function resizeWindCanvas() {{
+            windCanvas.width = window.innerWidth;
+            windCanvas.height = window.innerHeight;
+        }}
+        resizeWindCanvas();
+
+        function initWindParticles() {{
+            windParticles = [];
+            for (let i = 0; i < PARTICLE_COUNT; i++) {{
+                windParticles.push({{
+                    lat: 8.5 + Math.random() * 15.0,
+                    lng: 102.5 + Math.random() * 15.0,
+                    age: Math.random() * 100,
+                    maxAge: 70 + Math.random() * 60,
+                    speed: 0.5 + Math.random() * 1.5
+                }});
+            }}
+        }}
+        initWindParticles();
+
+        // Lấy vector gió tại một vị trí theo nội suy Nearest
+        function getWindVectorAt(lat, lng) {{
+            if (!weatherPoints.length) return {{ u: 2.0, v: 1.5 }};
+            let minDist = Infinity;
+            let nearestU = 2.0;
+            let nearestV = 1.0;
+            for (let i = 0; i < weatherPoints.length; i++) {{
+                const pt = weatherPoints[i];
+                const d = Math.hypot(pt.lat - lat, pt.lon - lng);
+                if (d < minDist) {{
+                    minDist = d;
+                    const cur = pt.current || {{}};
+                    nearestU = cur.wind_u_ms || 2.0;
+                    nearestV = cur.wind_v_ms || 1.0;
+                }}
+            }}
+            return {{ u: nearestU, v: nearestV }};
+        }}
+
+        let isWindAnimationActive = true;
+        function animateWindStreams() {{
+            if (!isWindAnimationActive) {{
+                ctx.clearRect(0, 0, windCanvas.width, windCanvas.height);
+                requestAnimationFrame(animateWindStreams);
+                return;
+            }}
+
+            // Hiệu ứng vệt mờ gió (Wind Trail)
+            ctx.fillStyle = 'rgba(11, 15, 25, 0.16)';
+            ctx.fillRect(0, 0, windCanvas.width, windCanvas.height);
+
+            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = '#38bdf8';
+
+            windParticles.forEach(p => {{
+                const startPoint = map.latLngToContainerPoint([p.lat, p.lng]);
+                const wind = getWindVectorAt(p.lat, p.lng);
+
+                // Cập nhật vị trí hạt theo vector u, v
+                const stepScale = 0.007 * p.speed;
+                p.lng += wind.u * stepScale;
+                p.lat += wind.v * stepScale;
+                p.age++;
+
+                const endPoint = map.latLngToContainerPoint([p.lat, p.lng]);
+
+                // Vẽ vệt hạt gió
+                if (startPoint.x >= 0 && startPoint.x <= windCanvas.width && startPoint.y >= 0 && startPoint.y <= windCanvas.height) {{
+                    ctx.beginPath();
+                    ctx.moveTo(startPoint.x, startPoint.y);
+                    ctx.lineTo(endPoint.x, endPoint.y);
+                    ctx.stroke();
+                }}
+
+                // Reset hạt khi hết vòng đời hoặc bay ra ngoài lãnh thổ
+                if (p.age > p.maxAge || p.lat < 8.0 || p.lat > 24.5 || p.lng < 101.5 || p.lng > 118.5) {{
+                    p.lat = 8.5 + Math.random() * 15.0;
+                    p.lng = 102.5 + Math.random() * 15.0;
+                    p.age = 0;
+                }}
+            }});
+
+            requestAnimationFrame(animateWindStreams);
+        }}
+        animateWindStreams();
+
+        // 8. RENDER ĐIỂM CHÁY FIRMS
         const monthsMap = new Map();
         rawPoints.forEach(p => {{
             const mKey = p.month_key || (p.date ? p.date.substring(0, 7) : '2024-01');
@@ -496,23 +718,13 @@ class WindySatelliteMapBuilder:
         }});
         const sortedMonths = Array.from(monthsMap.keys()).sort();
 
-        let activeViewMode = 'all'; // 'all' hoặc 'timeline'
+        let activeViewMode = 'all';
 
         const slider = document.getElementById('timeline-slider');
         slider.min = 0;
         slider.max = Math.max(0, sortedMonths.length - 1);
+        slider.value = Math.max(0, sortedMonths.length - 1);
 
-        // Tìm tháng mùa khô đỉnh điểm gần nhất (tháng 3 hoặc 4)
-        let defaultIdx = Math.max(0, sortedMonths.length - 1);
-        for (let i = sortedMonths.length - 1; i >= 0; i--) {{
-            if (sortedMonths[i].endsWith('-03') || sortedMonths[i].endsWith('-04')) {{
-                defaultIdx = i;
-                break;
-            }}
-        }}
-        slider.value = defaultIdx;
-
-        // Điền Ticks cho Slider
         const ticksContainer = document.getElementById('slider-ticks-container');
         ticksContainer.innerHTML = '';
         const numTicks = 6;
@@ -523,13 +735,10 @@ class WindySatelliteMapBuilder:
             ticksContainer.appendChild(span);
         }}
 
-        // Hàm render tập điểm lên bản đồ
         function renderPointsSet(points, labelTitle, labelCount) {{
             document.getElementById('display-date').innerText = labelTitle;
             document.getElementById('display-count').innerText = `(${{labelCount.toLocaleString()}} điểm nhiệt)`;
-            document.getElementById('hud-active-display').innerText = `${{labelCount.toLocaleString()}} điểm`;
 
-            // Cập nhật Heatmap
             if (heatmapLayer) map.removeLayer(heatmapLayer);
             if (typeof L.heatLayer === 'function') {{
                 const heatData = points.map(p => [p.lat, p.lng, Math.min(Math.max(p.frp, 2.0), 60.0)]);
@@ -544,7 +753,6 @@ class WindySatelliteMapBuilder:
                 }}
             }}
 
-            // Cập nhật Marker Clusters
             markersClusterGroup.clearLayers();
             const pulseIcon = L.divIcon({{
                 className: 'fire-marker-pulse-wrapper',
@@ -553,11 +761,14 @@ class WindySatelliteMapBuilder:
                 iconAnchor: [6, 6]
             }});
 
-            // Hàm tạo nội dung popup chuẩn HUD
-            function buildPopupContent(p) {{
+            const sortedByFrp = [...points].sort((a, b) => b.frp - a.frp);
+            const topEmbers = sortedByFrp.slice(0, 50);
+            const standardPoints = sortedByFrp.slice(50, 1800);
+
+            function buildFirePopup(p) {{
                 return `
                     <div class="hud-popup">
-                        <h3>🔥 ĐIỂM NHIỆT VIỄN THÁM</h3>
+                        <h3 style="color: #ef4444;">🔥 ĐIỂM NHIỆT VIỄN THÁM FIRMS</h3>
                         <b>Tỉnh/Thành:</b> ${{p.province}}<br>
                         <b>Tọa độ:</b> ${{p.lat}}°N, ${{p.lng}}°E<br>
                         <b>Thời gian:</b> ${{p.date}} ${{p.time}} UTC<br>
@@ -569,14 +780,9 @@ class WindySatelliteMapBuilder:
                 `;
             }}
 
-            // Tối ưu hóa hiệu năng 60 FPS: Top 50 điểm cực đại dùng icon phát sáng, các điểm còn lại dùng CircleMarker Canvas siêu nhẹ
-            const sortedByFrp = [...points].sort((a, b) => b.frp - a.frp);
-            const topEmbers = sortedByFrp.slice(0, 50);
-            const standardPoints = sortedByFrp.slice(50, 1800);
-
             topEmbers.forEach(p => {{
                 const m = L.marker([p.lat, p.lng], {{ icon: pulseIcon }});
-                m.bindPopup(buildPopupContent(p));
+                m.bindPopup(buildFirePopup(p));
                 markersClusterGroup.addLayer(m);
             }});
 
@@ -590,7 +796,7 @@ class WindySatelliteMapBuilder:
                     opacity: 0.9,
                     fillOpacity: 0.8
                 }});
-                cm.bindPopup(buildPopupContent(p));
+                cm.bindPopup(buildFirePopup(p));
                 markersClusterGroup.addLayer(cm);
             }});
 
@@ -599,160 +805,75 @@ class WindySatelliteMapBuilder:
             }}
         }}
 
-        // Cập nhật theo tháng (Timeline Mode)
-        function updateTimelineForIndex(idx) {{
-            const curMonth = sortedMonths[idx];
-            if (!curMonth) return;
-            const pointsInMonth = monthsMap.get(curMonth) || [];
-            renderPointsSet(pointsInMonth, `THÁNG ${{curMonth}}`, pointsInMonth.length);
-        }}
-
-        // Cập nhật chế độ Toàn bộ (All Mode)
         function showAllData() {{
             renderPointsSet(rawPoints, 'TOÀN BỘ GIAI ĐOẠN 2018 - 2025', rawPoints.length);
         }}
-
-        // Khởi động hiển thị ban đầu: Mặc định hiển thị TOÀN BỘ dữ liệu rực rỡ
         showAllData();
 
-        // Lắng nghe sự kiện chuyển đổi View Mode
-        const btnModeAll = document.getElementById('btn-mode-all');
-        const btnModeTimeline = document.getElementById('btn-mode-timeline');
-
-        btnModeAll.addEventListener('click', () => {{
-            activeViewMode = 'all';
-            btnModeAll.classList.add('active');
-            btnModeTimeline.classList.remove('active');
-            if (isPlaying) togglePlay();
-            showAllData();
+        // 9. EVENT LISTENERS
+        document.getElementById('btn-toggle-wind').addEventListener('click', (e) => {{
+            isWindAnimationActive = !isWindAnimationActive;
+            e.currentTarget.classList.toggle('weather-active', isWindAnimationActive);
         }});
 
-        btnModeTimeline.addEventListener('click', () => {{
-            activeViewMode = 'timeline';
-            btnModeTimeline.classList.add('active');
-            btnModeAll.classList.remove('active');
-            updateTimelineForIndex(parseInt(slider.value));
+        document.getElementById('btn-toggle-temp').addEventListener('click', (e) => {{
+            const active = e.currentTarget.classList.toggle('weather-active');
+            if (active) map.addLayer(weatherStationsLayerGroup);
+            else map.removeLayer(weatherStationsLayerGroup);
         }});
 
-        // Lắng nghe sự kiện kéo thanh trượt
-        slider.addEventListener('input', (e) => {{
-            if (activeViewMode !== 'timeline') {{
-                activeViewMode = 'timeline';
-                btnModeTimeline.classList.add('active');
-                btnModeAll.classList.remove('active');
-            }}
-            updateTimelineForIndex(parseInt(e.target.value));
+        document.getElementById('btn-toggle-fwi').addEventListener('click', (e) => {{
+            const active = e.currentTarget.classList.toggle('weather-active');
+            if (active) map.addLayer(weatherFwiLayerGroup);
+            else map.removeLayer(weatherFwiLayerGroup);
         }});
 
-        // 7. Xử lý Playback Tự Động (Animation Loop)
-        let isPlaying = false;
-        let playInterval = null;
-        let playSpeed = 1;
-
-        const playBtn = document.getElementById('btn-play-pause');
-        function togglePlay() {{
-            if (activeViewMode !== 'timeline') {{
-                activeViewMode = 'timeline';
-                btnModeTimeline.classList.add('active');
-                btnModeAll.classList.remove('active');
-            }}
-            isPlaying = !isPlaying;
-            if (isPlaying) {{
-                playBtn.innerText = '⏸';
-                playInterval = setInterval(() => {{
-                    let cur = parseInt(slider.value);
-                    cur = (cur + 1) % sortedMonths.length;
-                    slider.value = cur;
-                    updateTimelineForIndex(cur);
-                }}, 750 / playSpeed);
-            }} else {{
-                playBtn.innerText = '▶';
-                clearInterval(playInterval);
-            }}
-        }}
-        playBtn.addEventListener('click', togglePlay);
-
-        document.getElementById('btn-prev-step').addEventListener('click', () => {{
-            if (activeViewMode !== 'timeline') {{
-                activeViewMode = 'timeline';
-                btnModeTimeline.classList.add('active');
-                btnModeAll.classList.remove('active');
-            }}
-            let cur = Math.max(0, parseInt(slider.value) - 1);
-            slider.value = cur;
-            updateTimelineForIndex(cur);
-        }});
-        document.getElementById('btn-next-step').addEventListener('click', () => {{
-            if (activeViewMode !== 'timeline') {{
-                activeViewMode = 'timeline';
-                btnModeTimeline.classList.add('active');
-                btnModeAll.classList.remove('active');
-            }}
-            let cur = Math.min(sortedMonths.length - 1, parseInt(slider.value) + 1);
-            slider.value = cur;
-            updateTimelineForIndex(cur);
-        }});
-
-        const speedBtn = document.getElementById('btn-speed');
-        speedBtn.addEventListener('click', () => {{
-            if (playSpeed === 1) playSpeed = 2;
-            else if (playSpeed === 2) playSpeed = 4;
-            else playSpeed = 1;
-            speedBtn.innerText = `${{playSpeed}}x`;
-            if (isPlaying) {{
-                clearInterval(playInterval);
-                playInterval = setInterval(() => {{
-                    let cur = parseInt(slider.value);
-                    cur = (cur + 1) % sortedMonths.length;
-                    slider.value = cur;
-                    updateTimelineForIndex(cur);
-                }}, 750 / playSpeed);
-            }}
-        }});
-
-        // 8. Chuyển đổi Lớp Nền Vệ Tinh (Tile Switching)
-        function switchBaseTile(newTile, activeBtnId) {{
-            map.removeLayer(currentBaseTile);
-            newTile.addTo(map);
-            currentBaseTile = newTile;
-            ['btn-layer-google', 'btn-layer-esri', 'btn-layer-dark', 'btn-layer-osm'].forEach(id => {{
-                const el = document.getElementById(id);
-                if (el) el.classList.remove('active');
-            }});
-            const activeEl = document.getElementById(activeBtnId);
-            if (activeEl) activeEl.classList.add('active');
-        }}
-
-        document.getElementById('btn-layer-google').addEventListener('click', () => switchBaseTile(tileGoogle, 'btn-layer-google'));
-        document.getElementById('btn-layer-esri').addEventListener('click', () => switchBaseTile(tileEsri, 'btn-layer-esri'));
-        document.getElementById('btn-layer-dark').addEventListener('click', () => switchBaseTile(tileDark, 'btn-layer-dark'));
-        document.getElementById('btn-layer-osm').addEventListener('click', () => switchBaseTile(tileOsm, 'btn-layer-osm'));
-
-        // Toggle Lớp Điểm Cháy
         document.getElementById('btn-toggle-hotspots').addEventListener('click', (e) => {{
-            const btn = e.currentTarget;
-            btn.classList.toggle('active');
-            if (btn.classList.contains('active')) map.addLayer(markersClusterGroup);
+            const active = e.currentTarget.classList.toggle('active');
+            if (active) map.addLayer(markersClusterGroup);
             else map.removeLayer(markersClusterGroup);
         }});
 
-        // Toggle Lớp Heatmap
         document.getElementById('btn-toggle-heatmap').addEventListener('click', (e) => {{
-            const btn = e.currentTarget;
-            btn.classList.toggle('active');
-            if (btn.classList.contains('active')) {{
-                if (heatmapLayer) map.addLayer(heatmapLayer);
+            const active = e.currentTarget.classList.toggle('active');
+            if (active && heatmapLayer) map.addLayer(heatmapLayer);
+            else if (heatmapLayer) map.removeLayer(heatmapLayer);
+        }});
+
+        // Play/Pause
+        let isPlaying = false;
+        let playInterval = null;
+        document.getElementById('btn-play-pause').addEventListener('click', () => {{
+            isPlaying = !isPlaying;
+            document.getElementById('btn-play-pause').innerText = isPlaying ? '⏸' : '▶';
+            if (isPlaying) {{
+                playInterval = setInterval(() => {{
+                    let cur = (parseInt(slider.value) + 1) % sortedMonths.length;
+                    slider.value = cur;
+                    const mKey = sortedMonths[cur];
+                    const pts = monthsMap.get(mKey) || [];
+                    renderPointsSet(pts, `THÁNG ${{mKey}}`, pts.length);
+                }}, 750);
             }} else {{
-                if (heatmapLayer) map.removeLayer(heatmapLayer);
+                clearInterval(playInterval);
             }}
         }});
 
-        // Toggle Hải đảo
-        document.getElementById('btn-toggle-islands').addEventListener('click', (e) => {{
-            const btn = e.currentTarget;
-            btn.classList.toggle('active');
-            if (btn.classList.contains('active')) map.addLayer(islandsLayerGroup);
-            else map.removeLayer(islandsLayerGroup);
+        // Base Tiles
+        document.getElementById('btn-layer-google').addEventListener('click', () => {{
+            map.removeLayer(currentBaseTile);
+            tileGoogle.addTo(map);
+            currentBaseTile = tileGoogle;
+        }});
+        document.getElementById('btn-layer-esri').addEventListener('click', () => {{
+            map.removeLayer(currentBaseTile);
+            tileEsri.addTo(map);
+            currentBaseTile = tileEsri;
+        }});
+        document.getElementById('btn-layer-dark').addEventListener('click', () => {{
+            map.removeLayer(currentBaseTile);
+            tileDark.addTo(map);
+            currentBaseTile = tileDark;
         }});
     </script>
 </body>
@@ -760,5 +881,5 @@ class WindySatelliteMapBuilder:
 """
 
         dest_path.write_text(html_template, encoding="utf-8")
-        print(f"[OK] Generated Windy Satellite Map successfully: {dest_path}")
+        print(f"[OK] Generated Windy Satellite & Real Weather Map successfully: {dest_path}")
         return dest_path

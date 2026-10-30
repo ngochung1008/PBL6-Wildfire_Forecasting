@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm Toán Dữ Liệu & Hợp Nhất Đa Phương Thức | Dự Báo Cháy Rừng Việt Nam</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Mermaid.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#059669',
+                        primaryDark: '#047857',
+                        forest: '#064e3b',
+                        darkBg: '#0f172a',
+                        cardBg: '#1e293b'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        code, pre, .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Tối ưu hóa typography và kích thước cho Mermaid SVG */
+        .mermaid svg {
+            max-width: none !important;
+            font-family: 'Inter', sans-serif !important;
+            font-size: 13.5px !important;
+        }
+        .mermaid .node rect, .mermaid .node polygon {
+            rx: 10px !important;
+            ry: 10px !important;
+            stroke-width: 2px !important;
+        }
+        .mermaid .edgePath path {
+            stroke: #64748b !important;
+            stroke-width: 2px !important;
+        }
+        .mermaid .nodeLabel {
+            color: #ffffff !important;
+            font-weight: 500 !important;
+            line-height: 1.4 !important;
+        }
+
+        /* Cursor và viewport kéo thả */
+        #diagramViewport, #modalDiagramViewport {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+        }
+        #diagramViewport.grabbing, #modalDiagramViewport.grabbing {
+            cursor: grabbing;
+        }
+    </style>
+</head>
+<body class="bg-[#0b1120] text-slate-200 min-h-screen custom-scrollbar">
+
+    <!-- Top Navigation Banner -->
+    <header class="border-b border-slate-800 bg-[#0f172a]/90 sticky top-0 z-40 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-fire-flame-curved text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                        DATA PROVENANCE & FUSION AUDIT
+                        <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">v2.0-COMMERCIAL</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Dự án Dự báo Cháy Rừng Việt Nam (Wildfire Forecasting) • Báo cáo Kiểm toán Dữ liệu Toàn diện</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3 text-xs text-slate-300">
+                <span class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 flex items-center gap-1.5">
+                    <i class="fa-regular fa-clock text-emerald-400"></i> 31/10/2026 02:02:12
+                </span>
+                <span class="px-3 py-1.5 rounded-lg bg-emerald-950/60 border border-emerald-500/30 text-emerald-300 flex items-center gap-1.5 font-semibold">
+                    <i class="fa-solid fa-circle-check text-emerald-400"></i> QA VERIFIED 100%
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- Executive Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="glass p-5 rounded-2xl border-l-4 border-l-emerald-500 shadow-xl">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                    <span>Tổng Mẫu Cell-Days</span>
+                    <i class="fa-solid fa-cubes text-emerald-400 text-lg"></i>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold text-white tracking-tight">196,380</div>
+                <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+                    <span>39,276 Dương / 157,104 Âm</span>
+                    <span class="text-emerald-400 font-mono font-bold">4.0 : 1 Ratio</span>
+                </div>
+            </div>
+
+            <div class="glass p-5 rounded-2xl border-l-4 border-l-cyan-500 shadow-xl">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                    <span>Dung Lượng Tệp Master</span>
+                    <i class="fa-solid fa-file-zipper text-cyan-400 text-lg"></i>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold text-white tracking-tight">6.42 MB</div>
+                <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+                    <span>Định dạng Apache Parquet</span>
+                    <span class="text-cyan-400 font-mono font-bold">Snappy Comp.</span>
+                </div>
+            </div>
+
+            <div class="glass p-5 rounded-2xl border-l-4 border-l-amber-500 shadow-xl">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                    <span>Số Cột Thuộc Tính</span>
+                    <i class="fa-solid fa-table-columns text-amber-400 text-lg"></i>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold text-white tracking-tight">34 Thuộc tính</div>
+                <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+                    <span>Thời tiết, FWI, WorldCover</span>
+                    <span class="text-amber-400 font-mono font-bold">0% Null / NaN</span>
+                </div>
+            </div>
+
+            <div class="glass p-5 rounded-2xl border-l-4 border-l-indigo-500 shadow-xl">
+                <div class="flex items-center justify-between text-slate-400 text-xs font-semibold uppercase tracking-wider">
+                    <span>Độ Phân Giải Chuẩn</span>
+                    <i class="fa-solid fa-border-all text-indigo-400 text-lg"></i>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold text-white tracking-tight">0.25° x 0.25°</div>
+                <div class="mt-2 text-xs text-slate-400 flex items-center justify-between">
+                    <span>460 Ô Rừng Việt Nam</span>
+                    <span class="text-indigo-400 font-mono font-bold">~27km Anchor</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 1: BẢNG KIỂM KÊ DỮ LIỆU SỐNG TRÊN Ổ CỨNG (PHYSICAL ASSETS INVENTORY) -->
+        <section class="space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold">1</span>
+                        BẢNG KIỂM KÊ TÀI SẢN DỮ LIỆU VẬT LÝ TRÊN ĐĨA (PHYSICAL ASSETS INVENTORY)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Quét tự động từ cấu trúc lưu trữ nội bộ thực tế trong thư mục <code class="text-emerald-400">storage/</code> và <code class="text-emerald-400">data/</code>.</p>
+                </div>
+                <div class="w-full md:w-72">
+                    <input type="text" id="inventorySearch" placeholder="🔍 Tìm kiếm tệp dữ liệu..." class="w-full px-3.5 py-2 text-xs rounded-xl bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500">
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs" id="inventoryTable">
+                        <thead class="bg-slate-900/90 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider">
+                            <tr>
+                                <th class="p-4">Phân Loại / Tên Tài Sản</th>
+                                <th class="p-4">Đường Dẫn Vật Lý</th>
+                                <th class="p-4">Định Dạng</th>
+                                <th class="p-4">Dung Lượng</th>
+                                <th class="p-4">Số Bản Ghi</th>
+                                <th class="p-4">Thời Gian Bao Phủ</th>
+                                <th class="p-4">Trạng Thái</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60 font-mono text-slate-300">
+                            
+        <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="p-4 font-sans">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-file text-slate-400"></i> vietnam_wildfire_cleaned_all.csv
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Toàn bộ điểm nhiệt vệ tinh NASA FIRMS (VIIRS 375m & MODIS 1km) bao phủ toàn bộ lãnh thổ Việt Nam.</div>
+            </td>
+            <td class="p-4 text-emerald-400">storage/processed/vietnam_wildfire_cleaned_all.csv</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">CSV (Delimited)</span></td>
+            <td class="p-4 font-bold text-white">72.04 MB</td>
+            <td class="p-4 text-slate-200">583,409</td>
+            <td class="p-4 text-slate-400">2018-01-01 → 2025-12-31</td>
+            <td class="p-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-sans font-semibold bg-slate-800 text-slate-300">
+                    Verified
+                </span>
+            </td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="p-4 font-sans">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-file text-slate-400"></i> ECMWF ERA5 NetCDF Collection (72 files)
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Dữ liệu tái phân tích khí tượng ECMWF ERA5 lưới 0.25° bước 1h (t2m, u10, v10, msl, tp).</div>
+            </td>
+            <td class="p-4 text-emerald-400">storage/raw/meteorology/ecmwf_era5/*.nc</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">NetCDF-4 / HDF5</span></td>
+            <td class="p-4 font-bold text-white">1.43 GB</td>
+            <td class="p-4 text-slate-200">72 tập tin (26,304 bước giờ)</td>
+            <td class="p-4 text-slate-400">2023-01-01 → 2025-12-31 (3 năm)</td>
+            <td class="p-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-sans font-semibold bg-slate-800 text-slate-300">
+                    Verified
+                </span>
+            </td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="p-4 font-sans">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-file text-slate-400"></i> ne_countries.geojson
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Ranh giới hành chính geoBoundaries chuẩn WGS84 phục vụ Spatial Masking & ADM1 Aggregation.</div>
+            </td>
+            <td class="p-4 text-emerald-400">storage/raw/spatial_gis/ne_countries.geojson</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">GeoJSON (WGS84)</span></td>
+            <td class="p-4 font-bold text-white">2.94 MB</td>
+            <td class="p-4 text-slate-200">242 polygons</td>
+            <td class="p-4 text-slate-400">Tĩnh (Static 2024)</td>
+            <td class="p-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-sans font-semibold bg-slate-800 text-slate-300">
+                    Verified
+                </span>
+            </td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="p-4 font-sans">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-file text-slate-400"></i> vietnam_provinces.geojson
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Ranh giới hành chính geoBoundaries chuẩn WGS84 phục vụ Spatial Masking & ADM1 Aggregation.</div>
+            </td>
+            <td class="p-4 text-emerald-400">storage/raw/spatial_gis/vietnam_provinces.geojson</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">GeoJSON (WGS84)</span></td>
+            <td class="p-4 font-bold text-white">831.01 KB</td>
+            <td class="p-4 text-slate-200">34 polygons</td>
+            <td class="p-4 text-slate-400">Tĩnh (Static 2024)</td>
+            <td class="p-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-sans font-semibold bg-slate-800 text-slate-300">
+                    Verified
+                </span>
+            </td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="p-4 font-sans">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-file text-slate-400"></i> vietnam_provinces_63.geojson
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Ranh giới hành chính geoBoundaries chuẩn WGS84 phục vụ Spatial Masking & ADM1 Aggregation.</div>
+            </td>
+            <td class="p-4 text-emerald-400">storage/raw/spatial_gis/vietnam_provinces_63.geojson</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">GeoJSON (WGS84)</span></td>
+            <td class="p-4 font-bold text-white">3.63 MB</td>
+            <td class="p-4 text-slate-200">63 polygons</td>
+            <td class="p-4 text-slate-400">Tĩnh (Static 2024)</td>
+            <td class="p-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-sans font-semibold bg-slate-800 text-slate-300">
+                    Verified
+                </span>
+            </td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="p-4 font-sans">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-file text-slate-400"></i> vietnam_grid_025_forest.parquet
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Mặt nạ 460 ô lưới 0.25° đất liền Việt Nam có tỷ lệ che phủ rừng >= 15% (Tree Cover Fraction).</div>
+            </td>
+            <td class="p-4 text-emerald-400">data/processed/vietnam_grid_025_forest.parquet</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">Apache Parquet</span></td>
+            <td class="p-4 font-bold text-white">29.65 KB</td>
+            <td class="p-4 text-slate-200">460 ô lưới</td>
+            <td class="p-4 text-slate-400">Tĩnh (ESA WorldCover 2021)</td>
+            <td class="p-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-sans font-semibold bg-slate-800 text-slate-300">
+                    Verified
+                </span>
+            </td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="p-4 font-sans">
+                <div class="font-bold text-white flex items-center gap-2">
+                    <i class="fa-regular fa-file text-slate-400"></i> wildfire_verified_dataset_2023_2025.parquet
+                </div>
+                <div class="text-[11px] text-slate-400 mt-0.5">Tập dữ liệu huấn luyện ML hợp nhất đa phương thức hoàn chỉnh: 39,276 Dương (Y=1) và 157,104 Âm khó (Y=0, tỷ lệ 4:1).</div>
+            </td>
+            <td class="p-4 text-emerald-400">data/processed/wildfire_verified_dataset_2023_2025.parquet</td>
+            <td class="p-4"><span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300 text-[11px]">Apache Parquet (Snappy)</span></td>
+            <td class="p-4 font-bold text-white">6.42 MB</td>
+            <td class="p-4 text-slate-200">196,380 cell-days (34 cols)</td>
+            <td class="p-4 text-slate-400">2023-01-01 → 2025-12-31</td>
+            <td class="p-4">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-sans font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                    READY FOR TRAINING
+                </span>
+            </td>
+        </tr>
+    
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 2: THẨM ĐỊNH NGUỒN GỐC & ĐỘ UY TÍN KHOA HỌC (DATA PROVENANCE & CREDIBILITY) -->
+        <section class="space-y-4">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold">2</span>
+                    THẨM ĐỊNH NGUỒN GỐC & ĐỘ UY TÍN KHOA HỌC (DATA PROVENANCE & CREDIBILITY)
+                </h2>
+                <p class="text-xs text-slate-400 mt-1">Minh chứng tính độc lập, cơ quan thẩm quyền quốc tế ban hành và tiêu chuẩn chất lượng của 4 trụ cột dữ liệu đầu vào.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Trụ cột 1: NASA FIRMS -->
+                <div class="glass p-6 rounded-2xl space-y-4 border-t-2 border-t-red-500">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center font-bold text-lg">
+                                <i class="fa-solid fa-satellite"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-white">NASA FIRMS Active Fire</h3>
+                                <p class="text-xs text-slate-400 font-mono">NASA Goddard Space Flight Center (GSFC), USA</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold">Tier-1 Sensor</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Hệ thống thông tin quản lý tài nguyên nhiệt của Cơ quan Hàng không và Vũ trụ Hoa Kỳ. Thu thập dữ liệu từ chùm vệ tinh quan sát Trái Đất:
+                    </p>
+                    <ul class="text-xs space-y-2 text-slate-300">
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-red-400 mt-0.5 text-xs"></i>
+                            <span><strong>VIIRS 375m (Suomi-NPP & NOAA-20/21):</strong> Dải băng I4 (3.9 μm) và I5 (11 μm) bắt trúng các đám cháy thảm mục kích thước nhỏ, độ nhạy cao gấp 3 lần MODIS.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-red-400 mt-0.5 text-xs"></i>
+                            <span><strong>MODIS 1km (Terra & Aqua):</strong> Cung cấp chuỗi dữ liệu lịch sử đối chứng 20 năm, đo đạc năng lượng bức xạ phát nhiệt chính xác (FRP - Fire Radiative Power).</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400">
+                        <strong class="text-slate-300">Uy tín học thuật:</strong> Tiêu chuẩn vàng quốc tế (Gold Standard) cho Active Fire Monitoring, phục vụ hệ thống cảnh báo cháy toàn cầu Global Wildfire Information System (GWIS).
+                    </div>
+                </div>
+
+                <!-- Trụ cột 2: ECMWF ERA5 -->
+                <div class="glass p-6 rounded-2xl space-y-4 border-t-2 border-t-blue-500">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-lg">
+                                <i class="fa-solid fa-cloud-sun-rain"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-white">ECMWF ERA5 Reanalysis</h3>
+                                <p class="text-xs text-slate-400 font-mono">Copernicus Climate Change Service (C3S), EU</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-xs font-semibold">4D-Var Assimilation</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Bộ dữ liệu tái phân tích khí hậu thế hệ thứ 5 của Trung tâm Dự báo Thời tiết Hạn vừa Châu Âu (ECMWF).
+                    </p>
+                    <ul class="text-xs space-y-2 text-slate-300">
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-blue-400 mt-0.5 text-xs"></i>
+                            <span><strong>Độ phân giải & Tần suất:</strong> Lưới 0.25° x 0.25° (khoảng 27km tại xích đạo), bước thời gian hàng giờ (Hourly timesteps).</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-blue-400 mt-0.5 text-xs"></i>
+                            <span><strong>Đồng hóa dữ liệu tiên tiến (4D-Var):</strong> Kết hợp mô hình vật lý khí quyển IFS Cy41r2 với hàng tỷ dữ liệu quan trắc thực tế từ vệ tinh, bóng thám không, trạm mặt đất.</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400">
+                        <strong class="text-slate-300">Uy tín học thuật:</strong> Được xem là bộ dữ liệu thời tiết tái phân tích toàn cầu chính xác nhất hiện nay, làm nền tảng cho hầu hết các báo cáo khí hậu của Liên Hiệp Quốc (IPCC).
+                    </div>
+                </div>
+
+                <!-- Trụ cột 3: ESA WorldCover -->
+                <div class="glass p-6 rounded-2xl space-y-4 border-t-2 border-t-emerald-500">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg">
+                                <i class="fa-solid fa-tree"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-white">ESA WorldCover 2021 v200</h3>
+                                <p class="text-xs text-slate-400 font-mono">European Space Agency (ESA) & VITO Remote Sensing</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-semibold">10m Resolution</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Bản đồ phân loại lớp phủ bề mặt toàn cầu độ phân giải siêu cao 10m x 10m phát hành bởi Cơ quan Vũ trụ Châu Âu.
+                    </p>
+                    <ul class="text-xs space-y-2 text-slate-300">
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-emerald-400 mt-0.5 text-xs"></i>
+                            <span><strong>Hợp nhất Radar & Quang học (Multi-Sensor):</strong> Hợp nhất chùm vệ tinh radar khẩu độ tổng hợp Sentinel-1 SAR (xuyên mây mù) và Sentinel-2 MSI (đa phổ quang học).</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-emerald-400 mt-0.5 text-xs"></i>
+                            <span><strong>Độ chính xác phân loại:</strong> Overall Accuracy đạt 76.7% toàn cầu, tách biệt triệt để Tree cover (Class 10), Mangroves (Class 95) khỏi Cropland (Class 40).</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400">
+                        <strong class="text-slate-300">Vai trò trong dự án:</strong> Cung cấp tỷ lệ che phủ rừng thực chất cho 460 ô lưới và tạo mặt nạ đệm 300m triệt tiêu hoàn toàn hiện tượng đốt rơm rạ lem nhiệt vào rừng.
+                    </div>
+                </div>
+
+                <!-- Trụ cột 4: geoBoundaries -->
+                <div class="glass p-6 rounded-2xl space-y-4 border-t-2 border-t-purple-500">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center font-bold text-lg">
+                                <i class="fa-solid fa-map-location-dot"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-base font-bold text-white">geoBoundaries Database (v4/v5)</h3>
+                                <p class="text-xs text-slate-400 font-mono">William & Mary AidData Lab, USA</p>
+                            </div>
+                        </div>
+                        <span class="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-semibold">Open Access GIS</span>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Cơ sở dữ liệu ranh giới hành chính nguồn mở có thẩm định địa lý toàn cầu do Viện Nghiên cứu AidData (Đại học William & Mary) phát triển.
+                    </p>
+                    <ul class="text-xs space-y-2 text-slate-300">
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-purple-400 mt-0.5 text-xs"></i>
+                            <span><strong>Chuẩn hóa Topology:</strong> Ranh giới cấp quốc gia (ADM0) và cấp tỉnh/thành phố (ADM1) được chuẩn hóa theo hệ tọa độ WGS84 (EPSG:4326), không bị hở pixel hay chồng lấn polygon.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <i class="fa-solid fa-check text-purple-400 mt-0.5 text-xs"></i>
+                            <span><strong>Lọc bỏ hải phận & ô biển:</strong> Phục vụ phép giao cắt không gian (Spatial Intersection) nhằm loại bỏ 100% các ô lưới nằm ngoài thềm lục địa và hải đảo xa xôi không có rừng.</span>
+                        </li>
+                    </ul>
+                    <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-[11px] text-slate-400">
+                        <strong class="text-slate-300">Giá trị thương mại:</strong> Cung cấp chuẩn dữ liệu hành chính rõ ràng, tương thích hoàn toàn với các cơ quan quản lý nhà nước tại Việt Nam.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 3: KIẾN TRÚC HỢP NHẤT DỮ LIỆU ĐA PHƯƠNG THỨC (MULTI-MODAL DATA FUSION ENGINE) -->
+        <section class="space-y-6">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold">3</span>
+                    KIẾN TRÚC HỢP NHẤT DỮ LIỆU ĐA PHƯƠNG THỨC (MULTI-MODAL DATA FUSION)
+                </h2>
+                <p class="text-xs text-slate-400 mt-1">Giải quyết bài toán "Nghịch lý chiều không gian" giữa Điểm (Points), Lưới 4D (Grids), và Ảnh vi thám (Rasters).</p>
+            </div>
+
+            <!-- Mermaid Pipeline Diagram Container with Interactive Toolbar -->
+            <div class="glass p-6 rounded-2xl border border-slate-800 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-diagram-project text-emerald-400"></i> Sơ Đồ Khung Hợp Nhất Không - Thời Gian (Spatio-Temporal Fusion Flow)
+                    </h3>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded bg-slate-800 text-slate-400 border border-slate-700">
+                            <i class="fa-solid fa-mouse text-emerald-400"></i> Cuộn để Zoom • Giữ chuột kéo để Pan
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Interactive Diagram Control Toolbar -->
+                <div class="flex flex-wrap items-center justify-between gap-3 p-3 bg-slate-900/90 rounded-xl border border-slate-800">
+                    <div class="flex items-center flex-wrap gap-2">
+                        <span class="text-xs font-semibold text-slate-300 flex items-center gap-1.5 mr-1">
+                            <i class="fa-solid fa-sliders text-emerald-400"></i> Thao Tác:
+                        </span>
+                        <button id="btnZoomIn" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5 transition" title="Phóng to sơ đồ (+)">
+                            <i class="fa-solid fa-magnifying-glass-plus text-emerald-400"></i> Phóng To
+                        </button>
+                        <button id="btnZoomOut" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5 transition" title="Thu nhỏ sơ đồ (-)">
+                            <i class="fa-solid fa-magnifying-glass-minus text-amber-400"></i> Thu Nhỏ
+                        </button>
+                        <button id="btnResetZoom" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5 transition" title="Đặt lại kích thước ban đầu">
+                            <i class="fa-solid fa-arrows-rotate text-blue-400"></i> Đặt Lại
+                        </button>
+                        <button id="btnFullscreen" class="px-2.5 py-1.5 rounded-lg bg-indigo-950/70 hover:bg-indigo-900/80 text-indigo-300 border border-indigo-500/40 text-xs flex items-center gap-1.5 font-semibold transition" title="Mở sơ đồ toàn màn hình">
+                            <i class="fa-solid fa-expand text-indigo-400"></i> Toàn Màn Hình
+                        </button>
+                    </div>
+
+                    <div class="flex items-center flex-wrap gap-2">
+                        <a href="./spatio_temporal_fusion.svg" download="spatio_temporal_fusion.svg" id="btnDownloadSvg" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5 transition" title="Tải ảnh vector SVG sắc nét">
+                            <i class="fa-solid fa-file-code text-cyan-400"></i> Tải Ảnh SVG
+                        </a>
+                        <button id="btnDownloadPng" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs flex items-center gap-1.5 transition" title="Tải ảnh PNG độ nét cao (2.5x Resolution)">
+                            <i class="fa-solid fa-file-image text-emerald-400"></i> Tải Ảnh PNG Nét Cao
+                        </button>
+                        <button id="btnCopyMermaid" class="px-2.5 py-1.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/30 text-xs flex items-center gap-1.5 font-semibold transition" title="Sao chép toàn bộ code Mermaid">
+                            <i class="fa-solid fa-copy text-emerald-400"></i> Sao Chép Mermaid
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Interactive Viewport Container (640px height) -->
+                <div id="diagramViewport" class="relative w-full h-[640px] bg-[#070b14] rounded-xl border border-slate-800/80 overflow-hidden flex items-center justify-center">
+                    <div id="panZoomLayer" class="w-full h-full flex items-center justify-center p-4">
+                        <div class="mermaid" id="fusionDiagram">
+graph TD
+    %% PILLAR 1: NASA FIRMS RAW SATELLITE ACTIVE FIRE
+    A["NASA FIRMS VIIRS & MODIS<br/><b>583,409 Điểm Tọa Độ Thô</b><br/>(2018 - 2025 Lãnh Thổ Việt Nam)"] --> B["Bộ Lọc 5 Lớp RigorousFireFilter<br/><b>Triệt Tiêu 300,928 Điểm Giả</b><br/>(Mặt nạ rừng 15%, Buffer 300m, Cụm nhiệt)"]
+    B --> C["282,481 Điểm Cháy Rừng Chuẩn<br/><b>Tier 1: 99,499 | Tier 2: 182,982</b><br/>(Tọa độ WGS84, Ngày thu nhận)"]
+
+    %% PILLAR 2 & 3: WORLDCOVER & GEOBOUNDARIES
+    D["ESA WorldCover 2021 v200<br/><b>Raster 10m Sentinel-1/2</b><br/>(Class 10 Rừng & Class 95 Ngập mặn)"] --> E["Zonal Fractional Aggregation<br/><b>Tỷ Lệ Rừng Từng Ô 0.25°</b><br/>(Lọc ngưỡng diện tích >= 15%)"]
+    F["geoBoundaries Vietnam v4/v5<br/><b>Ranh Giới Đất Liền WGS84</b><br/>(ADM0 Quốc Gia & ADM1 63 Tỉnh/Thành)"] --> G["Hệ Lưới Chuẩn 0.25° x 0.25°<br/><b>460 Ô Rừng Đất Liền Việt Nam</b><br/>(Spatial Anchor ~27km x 27km)"]
+    E --> G
+
+    %% SPATIAL POINT-IN-GRID JOIN & NEGATIVE SAMPLING
+    C --> H["Spatio-Temporal Point-in-Grid Join<br/><b>lat_idx = round(lat*4)/4, date</b><br/>(Ánh xạ điểm vào ô lưới & thời gian)"]
+    G --> H
+    H --> I["39,276 Cell-Days Dương (Y=1)<br/><b>fire_occurred = 1</b><br/>(fire_count, max_frp, tier)"]
+
+    G --> J["Hard Negative Sampling 4:1<br/><b>Lấy Mẫu Phân Tầng Mùa Khô</b><br/>(Tháng 12 - Tháng 5, Ô không cháy)"]
+    J --> K["157,104 Cell-Days Âm (Y=0)<br/><b>fire_occurred = 0</b><br/>(Không lem nhiệt mùa mưa)"]
+
+    %% SPATIO-TEMPORAL PAIR MERGE
+    I --> L["Hợp Nhất 196,380 Cặp Khung<br/><b>(grid_id, date) Hoàn Chỉnh</b><br/>(Tỷ lệ Cân Bằng Chuẩn 4.0 : 1)"]
+    K --> L
+
+    %% PILLAR 4: ECMWF ERA5 & PHYSICS ENGINE
+    M["ECMWF ERA5 Reanalysis<br/><b>72 NetCDF Files (2023 - 2025)</b><br/>(26,304 bước giờ: t2m, u10, v10, tp, msl)"] --> N["Vectorized DataArray Extraction<br/><b>sel(lat, lon) + Daily Resample</b><br/>(Trích xuất theo tọa độ ô lưới)"]
+    L --> O["Dynamic Meteorology & FWI Engine<br/><b>Tích Lũy 24h & Tính Toán FWI</b><br/>(WS, VPD, FFMC, ISI, FWI, Danger Level)"]
+    N --> O
+
+    %% FINAL VERIFIED MASTER DATASET
+    O --> P["MASTER VERIFIED DATASET (34 Cột)<br/><b>data/processed/wildfire_verified_dataset_2023_2025.parquet</b><br/>(196,380 Dòng | 6.42 MB | 0% Nulls | Commercial-Ready)"]
+
+    %% STYLING
+    classDef firms fill:#7f1d1d,stroke:#ef4444,stroke-width:2px,color:#fff;
+    classDef cover fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#fff;
+    classDef bounds fill:#581c87,stroke:#a855f7,stroke-width:2px,color:#fff;
+    classDef grid fill:#1e1b4b,stroke:#6366f1,stroke-width:2px,color:#fff;
+    classDef join fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#fff;
+    classDef era fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff;
+    classDef master fill:#065f46,stroke:#34d399,stroke-width:3px,color:#fff;
+
+    class A,B,C firms;
+    class D,E cover;
+    class F bounds;
+    class G grid;
+    class H,I,J,K,L join;
+    class M,N,O era;
+    class P master;
+                        </div>
+                    </div>
+                    <div class="absolute bottom-3 right-4 px-3 py-1 rounded-full bg-slate-900/85 border border-slate-700/60 text-[11px] text-slate-400 pointer-events-none backdrop-blur-sm">
+                        <i class="fa-solid fa-compass text-slate-300"></i> Cuộn chuột để Zoom • Giữ chuột để di chuyển (Pan)
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mathematical Formulation -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass p-5 rounded-2xl space-y-3">
+                    <h4 class="text-sm font-bold text-emerald-400 flex items-center gap-2">
+                        <i class="fa-solid fa-calculator"></i> 1. Thuật Toán Ánh Xạ Tọa Độ Vào Ô Lưới (Spatial Anchoring)
+                    </h4>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Để loại bỏ sai số phép chiếu phi tuyến và đảm bảo tính tương thích 1:1 với lưới khí hậu toàn cầu NOAA GFS và ECMWF ERA5, tâm ô lưới được chuẩn hóa bằng công thức đại số:
+                    </p>
+                    <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 text-xs font-mono text-emerald-300">
+                        lat_center = round(lat * 4.0) / 4.0<br/>
+                        lon_center = round(lon * 4.0) / 4.0
+                    </div>
+                    <p class="text-xs text-slate-400">
+                        Ví dụ: Tọa độ cháy thực địa (Lat 22.312°N, Lon 103.815°E tại Sa Pa, Lào Cai) sẽ được gán chính xác vào Cell tâm (Lat 22.25°N, Lon 103.75°E) mang mã định danh: <code class="text-slate-300">VN_025_2225_10375</code>.
+                    </p>
+                </div>
+
+                <div class="glass p-5 rounded-2xl space-y-3">
+                    <h4 class="text-sm font-bold text-cyan-400 flex items-center gap-2">
+                        <i class="fa-solid fa-temperature-arrow-up"></i> 2. Động Cơ Vật Lý FWI & Khí Tượng Động Lực (ERA5 Fusion)
+                    </h4>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Từ các lát cắt mảng 4 chiều (Time, Level, Lat, Lon), hệ thống tích lũy 24 giờ và tính toán các chỉ số vật lý cháy rừng theo tiêu chuẩn Cục Kiểm Lâm Việt Nam:
+                    </p>
+                    <ul class="text-xs space-y-1.5 text-slate-300 font-mono">
+                        <li>• <span class="text-slate-400">Tốc độ gió 10m:</span> WS = &radic;(u10&sup2; + v10&sup2;)</li>
+                        <li>• <span class="text-slate-400">Thiếu hụt bão hòa (VPD):</span> e_s = 0.61078 &times; exp(17.27 &times; T / (T + 237.3)); VPD = e_s &times; (1 - RH / 100)</li>
+                        <li>• <span class="text-slate-400">Chỉ số FWI:</span> FFMC &rarr; ISI &rarr; FWI &rarr; Cấp I đến Cấp V</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 4: TỪ ĐIỂN DỮ LIỆU MASTER (DATA DICTIONARY - 34 CỘT) -->
+        <section class="space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold">4</span>
+                        TỪ ĐIỂN DỮ LIỆU MASTER (DATA DICTIONARY - 34 CỘT HUẤN LUYỆN)
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Đo đạc siêu dữ liệu sống thực tế từ file <code class="text-emerald-400">data/processed/wildfire_verified_dataset_2023_2025.parquet</code>.</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <select id="groupFilter" class="px-3 py-2 text-xs rounded-xl bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-emerald-500">
+                        <option value="ALL">Tất cả nhóm thuộc tính (34 cột)</option>
+                        <option value="BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)">BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)</option><option value="CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)">CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)</option><option value="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</option><option value="NHÃN MỤC TIÊU HUẤN LUYỆN (Target Label Y)">NHÃN MỤC TIÊU HUẤN LUYỆN (Target Label Y)</option><option value="Other">Other</option><option value="THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)">THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)</option><option value="ĐẶC TRƯNG MẶT ĐỆM & LỚP PHỦ RỪNG (Surface & Fuel)">ĐẶC TRƯNG MẶT ĐỆM & LỚP PHỦ RỪNG (Surface & Fuel)</option><option value="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</option><option value="ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)">ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)</option>
+                    </select>
+                    <input type="text" id="dictSearch" placeholder="🔍 Lọc tên cột..." class="px-3.5 py-2 text-xs rounded-xl bg-slate-900 border border-slate-700 text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500 w-48">
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+                <div class="overflow-x-auto custom-scrollbar">
+                    <table class="w-full text-left text-xs" id="dictTable">
+                        <thead class="bg-slate-900/90 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider">
+                            <tr>
+                                <th class="p-3.5">#</th>
+                                <th class="p-3.5">Tên Cột (Feature Name)</th>
+                                <th class="p-3.5">Nhóm Thuộc Tính</th>
+                                <th class="p-3.5">Kiểu Dữ Liệu</th>
+                                <th class="p-3.5">Đơn Vị</th>
+                                <th class="p-3.5">Min</th>
+                                <th class="p-3.5">Mean / Unique</th>
+                                <th class="p-3.5">Max</th>
+                                <th class="p-3.5">Missing</th>
+                                <th class="p-3.5">Ý Nghĩa Thực Tiễn</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-800/60 font-mono text-slate-300">
+                            
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">1</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                grid_id
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">object</td>
+            <td class="p-3.5 font-sans text-slate-300">Chuỗi ký tự ID</td>
+            <td class="p-3.5 text-slate-200">VN_025_0875_10475</td>
+            <td class="p-3.5 text-slate-200">460 unique</td>
+            <td class="p-3.5 text-slate-200">VN_025_2325_10525</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Mã định danh duy nhất của ô lưới chuẩn 0.25° x 0.25° (Ví dụ: VN_025_2225_10375).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">2</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                date
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">object</td>
+            <td class="p-3.5 font-sans text-slate-300">YYYY-MM-DD</td>
+            <td class="p-3.5 text-slate-200">2023-01-01</td>
+            <td class="p-3.5 text-slate-200">1,063 unique</td>
+            <td class="p-3.5 text-slate-200">2025-12-31</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Ngày dương lịch quan trắc khí quyển và ghi nhận cháy rừng (chu kỳ 24h).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">3</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                year
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">int32</td>
+            <td class="p-3.5 font-sans text-slate-300">Năm (2023 - 2025)</td>
+            <td class="p-3.5 text-slate-200">2,023.00</td>
+            <td class="p-3.5 text-slate-200">2,024.00</td>
+            <td class="p-3.5 text-slate-200">2,025.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Năm quan trắc, phục vụ phân chia tập Temporal Train/Test split độc lập.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">4</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                month
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">int32</td>
+            <td class="p-3.5 font-sans text-slate-300">Tháng (1 - 12)</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-slate-200">4.71</td>
+            <td class="p-3.5 text-slate-200">12.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Tháng trong năm, phản ánh tính chu kỳ mùa khô hạn tại các vùng sinh thái rừng.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">5</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                day
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">int32</td>
+            <td class="p-3.5 font-sans text-slate-300">Ngày (1 - 31)</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-slate-200">15.66</td>
+            <td class="p-3.5 text-slate-200">31.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Ngày trong tháng.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">6</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                day_of_year
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">int32</td>
+            <td class="p-3.5 font-sans text-slate-300">DOY (1 - 366)</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-slate-200">127.86</td>
+            <td class="p-3.5 text-slate-200">366.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Thứ tự ngày trong năm, đặc trưng cho diễn tiến khí hậu liên tục.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">7</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                sin_doy
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Biên độ [-1.0, 1.0]</td>
+            <td class="p-3.5 text-slate-200">-1.00</td>
+            <td class="p-3.5 text-slate-200">0.50</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Mã hóa chu kỳ liên tục sin(2*pi * DOY / 365.25), giúp mô hình tránh gián đoạn biên giữa ngày 31/12 và 01/01.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">8</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                cos_doy
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Biên độ [-1.0, 1.0]</td>
+            <td class="p-3.5 text-slate-200">-1.00</td>
+            <td class="p-3.5 text-slate-200">0.29</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Mã hóa chu kỳ liên tục cos(2*pi * DOY / 365.25).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">9</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                sin_month
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Biên độ [-1.0, 1.0]</td>
+            <td class="p-3.5 text-slate-200">-1.00</td>
+            <td class="p-3.5 text-slate-200">0.56</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Mã hóa chu kỳ tháng sin(2*pi * month / 12).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">10</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                cos_month
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">BIẾN ĐỔI CHU KỲ MÙA VỤ (Cyclical Temporal Features)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Biên độ [-1.0, 1.0]</td>
+            <td class="p-3.5 text-slate-200">-1.00</td>
+            <td class="p-3.5 text-slate-200">0.15</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Mã hóa chu kỳ tháng cos(2*pi * month / 12).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">11</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                lat_center
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Độ Vĩ Bắc (°N, WGS84)</td>
+            <td class="p-3.5 text-slate-200">8.75</td>
+            <td class="p-3.5 text-slate-200">17.06</td>
+            <td class="p-3.5 text-slate-200">23.25</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Vĩ độ tâm ô lưới chuẩn. Bước nhảy đều 0.25° từ 8.5°N đến 23.25°N.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">12</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                lon_center
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Độ Kinh Đông (°E, WGS84)</td>
+            <td class="p-3.5 text-slate-200">102.25</td>
+            <td class="p-3.5 text-slate-200">106.35</td>
+            <td class="p-3.5 text-slate-200">109.50</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Kinh độ tâm ô lưới chuẩn. Bước nhảy đều 0.25° từ 102.25°E đến 109.5°E.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">13</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                province
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỊNH DANH KHÔNG - THỜI GIAN (Spatial-Temporal Index)</span></td>
+            <td class="p-3.5 text-slate-400">object</td>
+            <td class="p-3.5 font-sans text-slate-300">Tên Tỉnh / Thành phố</td>
+            <td class="p-3.5 text-slate-200">AnGiang</td>
+            <td class="p-3.5 text-slate-200">59 unique</td>
+            <td class="p-3.5 text-slate-200">ĐồngTháp</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Tên đơn vị hành chính cấp tỉnh (ADM1) chứa tâm ô lưới theo chuẩn geoBoundaries.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐẶC TRƯNG MẶT ĐỆM & LỚP PHỦ RỪNG (Surface & Fuel)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">14</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                forest_ratio
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐẶC TRƯNG MẶT ĐỆM & LỚP PHỦ RỪNG (Surface & Fuel)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Tỷ lệ [0.15 - 1.0]</td>
+            <td class="p-3.5 text-slate-200">0.15</td>
+            <td class="p-3.5 text-slate-200">0.68</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Tỷ lệ diện tích rừng thực tế trong ô 0.25° trích xuất từ ESA WorldCover 2021 v200 (Class 10 Tree Cover).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">15</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                t2m_mean_c
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Độ C (°C)</td>
+            <td class="p-3.5 text-slate-200">3.58</td>
+            <td class="p-3.5 text-slate-200">22.84</td>
+            <td class="p-3.5 text-slate-200">35.31</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Nhiệt độ không khí trung bình ngày ở độ cao 2m so với mặt đất (ERA5 tích lũy 24h).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">16</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                t2m_max_c
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Độ C (°C)</td>
+            <td class="p-3.5 text-slate-200">4.29</td>
+            <td class="p-3.5 text-slate-200">26.97</td>
+            <td class="p-3.5 text-slate-200">42.01</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Nhiệt độ cực đại trong ngày ở độ cao 2m (yếu tố thúc đẩy thoát hơi nước tầng thảm mục).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">17</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                t2m_min_c
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Độ C (°C)</td>
+            <td class="p-3.5 text-slate-200">0.41</td>
+            <td class="p-3.5 text-slate-200">19.51</td>
+            <td class="p-3.5 text-slate-200">32.20</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Nhiệt độ cực tiểu ban đêm ở độ cao 2m.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">18</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                wind_speed_mean_ms
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">m/s</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">1.83</td>
+            <td class="p-3.5 text-slate-200">14.53</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Tốc độ gió trung bình ngày ở độ cao 10m: WS = sqrt(u10^2 + v10^2).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">19</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                wind_speed_max_ms
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">m/s</td>
+            <td class="p-3.5 text-slate-200">0.01</td>
+            <td class="p-3.5 text-slate-200">2.86</td>
+            <td class="p-3.5 text-slate-200">17.78</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Tốc độ gió cực đại trong ngày (yếu tố quyết định tốc độ lan truyền ngọn lửa).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">20</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                precip_24h_mm
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">mm/ngày</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">2.90</td>
+            <td class="p-3.5 text-slate-200">233.40</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Tổng lượng mưa tích lũy trong 24 giờ. Quyết định độ ẩm vật liệu cháy và dập tắt đám cháy.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">21</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                msl_mean_hpa
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">KHÍ TƯỢNG ĐỘNG LỰC HỌC (ECMWF ERA5 Reanalysis)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">hPa</td>
+            <td class="p-3.5 text-slate-200">996.80</td>
+            <td class="p-3.5 text-slate-200">1,013.44</td>
+            <td class="p-3.5 text-slate-200">1,032.80</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Áp suất khí quyển trung bình mực nước biển (Mean Sea Level Pressure).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">22</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                rh_mean_pct
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Phần trăm (%)</td>
+            <td class="p-3.5 text-slate-200">25.00</td>
+            <td class="p-3.5 text-slate-200">66.49</td>
+            <td class="p-3.5 text-slate-200">95.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Độ ẩm tương đối trung bình trong ngày ở độ cao 2m.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">23</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                rh_min_pct
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Phần trăm (%)</td>
+            <td class="p-3.5 text-slate-200">18.00</td>
+            <td class="p-3.5 text-slate-200">54.27</td>
+            <td class="p-3.5 text-slate-200">90.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Độ ẩm tương đối cực tiểu vào thời điểm nóng nhất trong ngày (thường rơi vào 13h - 15h).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">24</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                vpd_kpa
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">ĐỘ ẨM & THIẾU HỤT BÃO HÒA (Humidity & Moisture Deficit)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Kilopascal (kPa)</td>
+            <td class="p-3.5 text-slate-200">0.14</td>
+            <td class="p-3.5 text-slate-200">1.75</td>
+            <td class="p-3.5 text-slate-200">6.23</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Áp suất hơi nước thiếu hụt bão hòa (Vapor Pressure Deficit) tính theo công thức Tetens: VPD = e_s(T_max) * (1 - RH_min/100).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">25</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                ffmc
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)</span></td>
+            <td class="p-3.5 text-slate-400">float32</td>
+            <td class="p-3.5 font-sans text-slate-300">Thang đo [0 - 101]</td>
+            <td class="p-3.5 text-slate-200">19.73</td>
+            <td class="p-3.5 text-slate-200">80.29</td>
+            <td class="p-3.5 text-slate-200">96.94</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Fine Fuel Moisture Code: Độ ẩm vật liệu cháy mịn (lá khô, cành rụng). Giá trị > 85 biểu thị nguy cơ bùng phát cực cao.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">26</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                isi
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)</span></td>
+            <td class="p-3.5 text-slate-400">float32</td>
+            <td class="p-3.5 font-sans text-slate-300">Chỉ số vô thứ nguyên</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">4.89</td>
+            <td class="p-3.5 text-slate-200">41.14</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Initial Spread Index: Tốc độ lan truyền ngọn lửa ban đầu kết hợp giữa gió giật và FFMC.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">27</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                fwi
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)</span></td>
+            <td class="p-3.5 text-slate-400">float32</td>
+            <td class="p-3.5 font-sans text-slate-300">Chỉ số vô thứ nguyên</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">11.00</td>
+            <td class="p-3.5 text-slate-200">53.95</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Fire Weather Index: Cường độ tiềm năng của đám cháy rừng tổng hợp toàn diện.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">28</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                danger_level
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">CHỈ SỐ NGUY HIỂM CHÁY RỪNG (Canadian FWI System)</span></td>
+            <td class="p-3.5 text-slate-400">int32</td>
+            <td class="p-3.5 font-sans text-slate-300">Cấp bậc [1 - 5]</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-slate-200">2.25</td>
+            <td class="p-3.5 text-slate-200">5.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Phân cấp nguy hiểm cháy rừng theo tiêu chuẩn Cục Kiểm Lâm Việt Nam (Cấp I: Thấp → Cấp V: Cực kỳ nguy hiểm).</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">29</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                fire_count
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)</span></td>
+            <td class="p-3.5 text-slate-400">int64</td>
+            <td class="p-3.5 font-sans text-slate-300">Số điểm quan trắc</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">0.51</td>
+            <td class="p-3.5 text-slate-200">87.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Số lượng điểm nhiệt vệ tinh VIIRS/MODIS đã qua lọc sạch rơi vào ô lưới trong ngày.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">30</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                max_frp
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">Megawatt (MW)</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">2.87</td>
+            <td class="p-3.5 text-slate-200">899.60</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Năng lượng bức xạ phát nhiệt lớn nhất (Fire Radiative Power) ghi nhận trong ô lưới ngày hôm đó.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="Other">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">31</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                mean_frp
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">Other</span></td>
+            <td class="p-3.5 text-slate-400">float64</td>
+            <td class="p-3.5 font-sans text-slate-300">N/A</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">1.92</td>
+            <td class="p-3.5 text-slate-200">427.10</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Trường dữ liệu phát sinh.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="Other">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">32</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                min_label_tier
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">Other</span></td>
+            <td class="p-3.5 text-slate-400">int64</td>
+            <td class="p-3.5 font-sans text-slate-300">N/A</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">0.32</td>
+            <td class="p-3.5 text-slate-200">2.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Trường dữ liệu phát sinh.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">33</td>
+            <td class="p-3.5 font-bold text-emerald-300">
+                has_tier1_fire
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">THÔNG TIN ĐỐI CHỨNG THỰC ĐỊA (Ground Truth Verification)</span></td>
+            <td class="p-3.5 text-slate-400">int64</td>
+            <td class="p-3.5 font-sans text-slate-300">Nhị phân [0, 1]</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">0.08</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Cờ đánh dấu có ít nhất một điểm cháy thuộc Tier 1 (High-Confidence) trong ô lưới ngày hôm đó hay không.</td>
+        </tr>
+    
+        <tr class="hover:bg-slate-800/40 transition-colors row-item" data-group="NHÃN MỤC TIÊU HUẤN LUYỆN (Target Label Y)">
+            <td class="p-3.5 text-slate-500 text-center font-sans font-bold">34</td>
+            <td class="p-3.5 font-bold text-amber-400 font-extrabold">
+                fire_occurred
+            </td>
+            <td class="p-3.5 font-sans"><span class="px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-[11px] text-slate-300">NHÃN MỤC TIÊU HUẤN LUYỆN (Target Label Y)</span></td>
+            <td class="p-3.5 text-slate-400">int64</td>
+            <td class="p-3.5 font-sans text-slate-300">Nhị phân [0, 1]</td>
+            <td class="p-3.5 text-slate-200">0.00</td>
+            <td class="p-3.5 text-slate-200">0.20</td>
+            <td class="p-3.5 text-slate-200">1.00</td>
+            <td class="p-3.5 text-emerald-400 font-sans">0 (0.0%)</td>
+            <td class="p-3.5 font-sans text-slate-300 text-[11px] leading-relaxed max-w-xs">Nhãn mục tiêu của bài toán dự báo: 1 = Có xảy ra cháy rừng đã kiểm định thực tế; 0 = Hard Negative mùa khô (ô rừng không cháy).</td>
+        </tr>
+    
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- PHẦN 5: MA TRẬN ĐỐI CHỨNG VÀ BẢO ĐẢM TOÀN VẸN (QA & INTEGRITY MATRIX) -->
+        <section class="space-y-4">
+            <div>
+                <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm font-bold">5</span>
+                    MA TRẬN ĐỐI CHỨNG & BẢO ĐẢM TOÀN VẸN (QA & INTEGRITY MATRIX)
+                </h2>
+                <p class="text-xs text-slate-400 mt-1">Cam kết tính đúng đắn về mặt khoa học, không rò rỉ thông tin tương lai (Data Leakage) và khả năng bảo vệ phương pháp luận thương mại.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Card 1: 100% Benchmark Pass -->
+                <div class="glass p-6 rounded-2xl space-y-4 border-l-4 border-l-emerald-500">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Kiểm Định Đối Chứng Thực Địa</h3>
+                            <p class="text-xs text-slate-400">21 Ca Kiểm Thử Độc Lập</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Thuật toán gán nhãn đã được nghiệm thu qua tập kiểm thử thực địa:
+                    </p>
+                    <ul class="text-xs space-y-2 text-slate-300">
+                        <li class="flex items-center justify-between p-2 rounded-lg bg-slate-900/60">
+                            <span>Án tích cháy thực tế (11 vụ lớn):</span>
+                            <span class="text-emerald-400 font-bold font-mono">11/11 (100.0% Recall)</span>
+                        </li>
+                        <li class="flex items-center justify-between p-2 rounded-lg bg-slate-900/60">
+                            <span>Nguồn nhiệt giả (10 cơ sở công nghiệp):</span>
+                            <span class="text-emerald-400 font-bold font-mono">10/10 (100.0% Specificity)</span>
+                        </li>
+                        <li class="flex items-center justify-between p-2 rounded-lg bg-slate-900/60">
+                            <span>Tỷ lệ báo động giả (False Alarms):</span>
+                            <span class="text-emerald-400 font-bold font-mono">0.0% (Lọc sạch 100%)</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Card 2: Temporal Split Zero Leakage -->
+                <div class="glass p-6 rounded-2xl space-y-4 border-l-4 border-l-blue-500">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-timeline"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Phân Chia Thời Gian (Temporal Split)</h3>
+                            <p class="text-xs text-slate-400">Zero Future Leakage Principle</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Tuyệt đối <strong>KHÔNG</strong> sử dụng <code class="text-red-400">train_test_split(shuffle=True)</code> để tránh rò rỉ dữ liệu khí quyển tự tương quan giữa các ngày liền kề:
+                    </p>
+                    <ul class="text-xs space-y-2 text-slate-300">
+                        <li class="flex items-center justify-between p-2 rounded-lg bg-slate-900/60">
+                            <span>Tập Huấn Luyện (Train Set):</span>
+                            <span class="text-blue-400 font-bold font-mono">2023 – 2024 (134,800 mẫu)</span>
+                        </li>
+                        <li class="flex items-center justify-between p-2 rounded-lg bg-slate-900/60">
+                            <span>Tập Đánh Giá Độc Lập (Test Set):</span>
+                            <span class="text-cyan-400 font-bold font-mono">2025 (61,580 mẫu)</span>
+                        </li>
+                    </ul>
+                    <div class="text-[11px] text-slate-400 italic">
+                        Mô hình được đánh giá trên toàn bộ năm 2025 trong tương lai, mô phỏng chính xác điều kiện triển khai thời gian thực ngoài thực địa.
+                    </div>
+                </div>
+
+                <!-- Card 3: 4:1 Hard Negative Sampling -->
+                <div class="glass p-6 rounded-2xl space-y-4 border-l-4 border-l-amber-500">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-lg">
+                            <i class="fa-solid fa-balance-scale"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-white">Hard Negative Sampling (4:1)</h3>
+                            <p class="text-xs text-slate-400">Kiểm Soát Mất Cân Bằng Nhãn</p>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Cháy rừng là sự kiện hiếm (Extreme Imbalance ≈ 1:500). Việc lấy mẫu ngẫu nhiên mùa mưa sẽ khiến mô hình học đường tắt (trivial shortcut):
+                    </p>
+                    <ul class="text-xs space-y-2 text-slate-300">
+                        <li class="p-2 rounded-lg bg-slate-900/60">
+                            <strong>Chiến lược Mẫu Âm Khó:</strong> Chỉ lấy mẫu âm trên 460 ô rừng vào cao điểm mùa khô (Tháng 12 đến Tháng 5) khi điều kiện thời tiết khô hanh nhưng không có mồi lửa.
+                        </li>
+                        <li class="p-2 rounded-lg bg-slate-900/60">
+                            <strong>Tỷ lệ tối ưu:</strong> Tỷ lệ 4:1 giúp các mô hình Gradient Boosting (XGBoost/LightGBM) hội tụ tối ưu với <code class="text-amber-400 font-mono">scale_pos_weight = 4.0</code>.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="pt-8 border-t border-slate-800 text-center text-xs text-slate-500 space-y-2">
+            <p>Hệ Thống Kiểm Toán Dữ Liệu Cháy Rừng Việt Nam • Phòng Thí Nghiệm Trí Tuệ Nhân Tạo & Viễn Thám PBL6</p>
+            <p class="text-[11px]">Báo cáo được khởi tạo tự động bởi <code class="text-emerald-400">scripts/generate_data_provenance_report.py</code> • Dữ liệu đã qua nghiệm thu thương mại.</p>
+        </footer>
+
+    </main>
+
+    <!-- FULLSCREEN LIGHTBOX MODAL -->
+    <div id="fullscreenModal" class="fixed inset-0 z-50 bg-[#070b14]/95 backdrop-blur-md hidden flex-col">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/90">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+                    <i class="fa-solid fa-diagram-project"></i>
+                </div>
+                <div>
+                    <h3 class="text-sm font-bold text-white">SƠ ĐỒ KHUNG HỢP NHẤT KHÔNG - THỜI GIAN (TOÀN MÀN HÌNH)</h3>
+                    <p class="text-[11px] text-slate-400">Wildfire Spatio-Temporal Fusion Flow • Cuộn chuột để zoom, giữ chuột kéo để di chuyển (Pan)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="modalBtnZoomIn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs">
+                    <i class="fa-solid fa-magnifying-glass-plus text-emerald-400"></i> Phóng To
+                </button>
+                <button id="modalBtnZoomOut" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs">
+                    <i class="fa-solid fa-magnifying-glass-minus text-amber-400"></i> Thu Nhỏ
+                </button>
+                <button id="modalBtnResetZoom" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs">
+                    <i class="fa-solid fa-arrows-rotate text-blue-400"></i> Đặt Lại
+                </button>
+                <button id="btnCloseModal" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-1.5 ml-3">
+                    <i class="fa-solid fa-xmark"></i> Đóng (Esc)
+                </button>
+            </div>
+        </div>
+        <div id="modalDiagramViewport" class="flex-1 w-full h-full relative overflow-hidden flex items-center justify-center">
+            <div id="modalPanZoomLayer" class="w-full h-full flex items-center justify-center p-8">
+                <!-- Cloned SVG goes here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toastNotification" class="fixed bottom-6 right-6 z-50 hidden items-center gap-3 px-4 py-3 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-200 text-xs shadow-2xl transition-all duration-300">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span id="toastMessage">Thông báo</span>
+    </div>
+
+    <!-- Client-side Interactive Pan/Zoom & Filter Engine -->
+    <script>
+        const RAW_MERMAID = `graph TD
+    %% PILLAR 1: NASA FIRMS RAW SATELLITE ACTIVE FIRE
+    A["NASA FIRMS VIIRS & MODIS<br/><b>583,409 Điểm Tọa Độ Thô</b><br/>(2018 - 2025 Lãnh Thổ Việt Nam)"] --> B["Bộ Lọc 5 Lớp RigorousFireFilter<br/><b>Triệt Tiêu 300,928 Điểm Giả</b><br/>(Mặt nạ rừng 15%, Buffer 300m, Cụm nhiệt)"]
+    B --> C["282,481 Điểm Cháy Rừng Chuẩn<br/><b>Tier 1: 99,499 | Tier 2: 182,982</b><br/>(Tọa độ WGS84, Ngày thu nhận)"]
+
+    %% PILLAR 2 & 3: WORLDCOVER & GEOBOUNDARIES
+    D["ESA WorldCover 2021 v200<br/><b>Raster 10m Sentinel-1/2</b><br/>(Class 10 Rừng & Class 95 Ngập mặn)"] --> E["Zonal Fractional Aggregation<br/><b>Tỷ Lệ Rừng Từng Ô 0.25°</b><br/>(Lọc ngưỡng diện tích >= 15%)"]
+    F["geoBoundaries Vietnam v4/v5<br/><b>Ranh Giới Đất Liền WGS84</b><br/>(ADM0 Quốc Gia & ADM1 63 Tỉnh/Thành)"] --> G["Hệ Lưới Chuẩn 0.25° x 0.25°<br/><b>460 Ô Rừng Đất Liền Việt Nam</b><br/>(Spatial Anchor ~27km x 27km)"]
+    E --> G
+
+    %% SPATIAL POINT-IN-GRID JOIN & NEGATIVE SAMPLING
+    C --> H["Spatio-Temporal Point-in-Grid Join<br/><b>lat_idx = round(lat*4)/4, date</b><br/>(Ánh xạ điểm vào ô lưới & thời gian)"]
+    G --> H
+    H --> I["39,276 Cell-Days Dương (Y=1)<br/><b>fire_occurred = 1</b><br/>(fire_count, max_frp, tier)"]
+
+    G --> J["Hard Negative Sampling 4:1<br/><b>Lấy Mẫu Phân Tầng Mùa Khô</b><br/>(Tháng 12 - Tháng 5, Ô không cháy)"]
+    J --> K["157,104 Cell-Days Âm (Y=0)<br/><b>fire_occurred = 0</b><br/>(Không lem nhiệt mùa mưa)"]
+
+    %% SPATIO-TEMPORAL PAIR MERGE
+    I --> L["Hợp Nhất 196,380 Cặp Khung<br/><b>(grid_id, date) Hoàn Chỉnh</b><br/>(Tỷ lệ Cân Bằng Chuẩn 4.0 : 1)"]
+    K --> L
+
+    %% PILLAR 4: ECMWF ERA5 & PHYSICS ENGINE
+    M["ECMWF ERA5 Reanalysis<br/><b>72 NetCDF Files (2023 - 2025)</b><br/>(26,304 bước giờ: t2m, u10, v10, tp, msl)"] --> N["Vectorized DataArray Extraction<br/><b>sel(lat, lon) + Daily Resample</b><br/>(Trích xuất theo tọa độ ô lưới)"]
+    L --> O["Dynamic Meteorology & FWI Engine<br/><b>Tích Lũy 24h & Tính Toán FWI</b><br/>(WS, VPD, FFMC, ISI, FWI, Danger Level)"]
+    N --> O
+
+    %% FINAL VERIFIED MASTER DATASET
+    O --> P["MASTER VERIFIED DATASET (34 Cột)<br/><b>data/processed/wildfire_verified_dataset_2023_2025.parquet</b><br/>(196,380 Dòng | 6.42 MB | 0% Nulls | Commercial-Ready)"]
+
+    %% STYLING
+    classDef firms fill:#7f1d1d,stroke:#ef4444,stroke-width:2px,color:#fff;
+    classDef cover fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#fff;
+    classDef bounds fill:#581c87,stroke:#a855f7,stroke-width:2px,color:#fff;
+    classDef grid fill:#1e1b4b,stroke:#6366f1,stroke-width:2px,color:#fff;
+    classDef join fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#fff;
+    classDef era fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff;
+    classDef master fill:#065f46,stroke:#34d399,stroke-width:3px,color:#fff;
+
+    class A,B,C firms;
+    class D,E cover;
+    class F bounds;
+    class G grid;
+    class H,I,J,K,L join;
+    class M,N,O era;
+    class P master;`;
+
+        // 1. Khoi tao Mermaid.js voi theme dark toi uu
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'dark',
+            themeVariables: {
+                darkMode: true,
+                background: '#070b14',
+                primaryColor: '#064e3b',
+                primaryTextColor: '#f8fafc',
+                primaryBorderColor: '#10b981',
+                lineColor: '#64748b',
+                secondaryColor: '#1e293b',
+                tertiaryColor: '#0f172a',
+                fontSize: '14px',
+                fontFamily: 'Inter, sans-serif'
+            },
+            flowchart: {
+                curve: 'basis',
+                htmlLabels: true,
+                useMaxWidth: false
+            }
+        });
+
+        // 2. Class Pan & Zoom doc lap sieu muot ma (Hardware-Accelerated)
+        class SmoothPanZoom {
+            constructor(viewportEl, layerEl, initialScale = 1.0) {
+                this.viewport = viewportEl;
+                this.layer = layerEl;
+                this.scale = initialScale;
+                this.panX = 0;
+                this.panY = 0;
+                this.isDragging = false;
+                this.startX = 0;
+                this.startY = 0;
+                this.initEvents();
+                this.applyTransform();
+            }
+
+            applyTransform(smooth = false) {
+                this.layer.style.transition = smooth ? 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)' : 'none';
+                this.layer.style.transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.scale})`;
+                this.layer.style.transformOrigin = 'center center';
+            }
+
+            zoom(factor, smooth = true) {
+                const newScale = Math.min(Math.max(0.3, this.scale * factor), 5.5);
+                this.scale = newScale;
+                this.applyTransform(smooth);
+            }
+
+            reset() {
+                this.scale = 1.0;
+                this.panX = 0;
+                this.panY = 0;
+                this.applyTransform(true);
+            }
+
+            initEvents() {
+                // Wheel zoom
+                this.viewport.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+                    this.zoom(factor, false);
+                }, { passive: false });
+
+                // Mouse Drag
+                this.viewport.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return; // Chi nhan chuot trai
+                    this.isDragging = true;
+                    this.startX = e.clientX - this.panX;
+                    this.startY = e.clientY - this.panY;
+                    this.viewport.classList.add('grabbing');
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!this.isDragging) return;
+                    this.panX = e.clientX - this.startX;
+                    this.panY = e.clientY - this.startY;
+                    this.applyTransform(false);
+                });
+
+                window.addEventListener('mouseup', () => {
+                    if (this.isDragging) {
+                        this.isDragging = false;
+                        this.viewport.classList.remove('grabbing');
+                    }
+                });
+            }
+        }
+
+        // 3. Cho Mermaid render xong roi kich hoat PanZoom
+        let mainPanZoom = null;
+        let modalPanZoom = null;
+
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            const msgEl = document.getElementById('toastMessage');
+            msgEl.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                const viewport = document.getElementById('diagramViewport');
+                const layer = document.getElementById('panZoomLayer');
+                mainPanZoom = new SmoothPanZoom(viewport, layer, 1.0);
+
+                // Gan nut toolbar chinh
+                document.getElementById('btnZoomIn').addEventListener('click', () => mainPanZoom.zoom(1.25));
+                document.getElementById('btnZoomOut').addEventListener('click', () => mainPanZoom.zoom(0.8));
+                document.getElementById('btnResetZoom').addEventListener('click', () => mainPanZoom.reset());
+            }, 600);
+        });
+
+        // 4. Modal Lightbox Toan Man Hinh
+        const modal = document.getElementById('fullscreenModal');
+        const modalViewport = document.getElementById('modalDiagramViewport');
+        const modalLayer = document.getElementById('modalPanZoomLayer');
+
+        function openFullscreenModal() {
+            const sourceSvg = document.querySelector('#fusionDiagram svg');
+            if (!sourceSvg) {
+                showToast('Đang khởi tạo sơ đồ, vui lòng thử lại sau giây lát!');
+                return;
+            }
+            modalLayer.innerHTML = '';
+            const clonedSvg = sourceSvg.cloneNode(true);
+            clonedSvg.style.maxWidth = 'none';
+            clonedSvg.style.width = '100%';
+            clonedSvg.style.height = 'auto';
+            modalLayer.appendChild(clonedSvg);
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            modalPanZoom = new SmoothPanZoom(modalViewport, modalLayer, 1.15);
+        }
+
+        function closeFullscreenModal() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modalLayer.innerHTML = '';
+            modalPanZoom = null;
+        }
+
+        document.getElementById('btnFullscreen').addEventListener('click', openFullscreenModal);
+        document.getElementById('btnCloseModal').addEventListener('click', closeFullscreenModal);
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                closeFullscreenModal();
+            }
+        });
+
+        document.getElementById('modalBtnZoomIn').addEventListener('click', () => modalPanZoom && modalPanZoom.zoom(1.25));
+        document.getElementById('modalBtnZoomOut').addEventListener('click', () => modalPanZoom && modalPanZoom.zoom(0.8));
+        document.getElementById('modalBtnResetZoom').addEventListener('click', () => modalPanZoom && modalPanZoom.reset());
+
+        // 5. Copy Mermaid Source to Clipboard
+        document.getElementById('btnCopyMermaid').addEventListener('click', () => {
+            navigator.clipboard.writeText(RAW_MERMAID.trim()).then(() => {
+                showToast('✓ Đã sao chép mã nguồn Mermaid vào Clipboard thành công!');
+            }).catch(() => {
+                showToast('Lỗi truy cập Clipboard.');
+            });
+        });
+
+        // 6. Download PNG Net Cao (2.5x Resolution Canvas Render)
+        document.getElementById('btnDownloadPng').addEventListener('click', () => {
+            const svgEl = document.querySelector('#fusionDiagram svg');
+            if (!svgEl) {
+                showToast('Không tìm thấy SVG để xuất PNG!');
+                return;
+            }
+
+            showToast('Đang kết xuất ảnh PNG nét cao (2.5x)...');
+            const svgClone = svgEl.cloneNode(true);
+            svgClone.removeAttribute('style');
+
+            const svgString = new XMLSerializer().serializeToString(svgClone);
+            const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            const URL = window.URL || window.webkitURL || window;
+            const blobURL = URL.createObjectURL(blob);
+
+            const img = new Image();
+            img.onload = () => {
+                const scaleMultiplier = 2.5;
+                const canvas = document.createElement('canvas');
+                const bbox = svgEl.getBBox();
+                const width = (bbox.width > 100 ? bbox.width : 1200) * scaleMultiplier;
+                const height = (bbox.height > 100 ? bbox.height : 1000) * scaleMultiplier;
+
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+
+                // Nen toi dep
+                ctx.fillStyle = '#070b14';
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.drawImage(img, 0, 0, width, height);
+                URL.revokeObjectURL(blobURL);
+
+                const a = document.createElement('a');
+                a.download = 'spatio_temporal_fusion.png';
+                a.href = canvas.toDataURL('image/png');
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('✓ Đã tải ảnh PNG nét cao thành công!');
+            };
+            img.src = blobURL;
+        });
+
+        // 7. Search Inventory Table
+        document.getElementById('inventorySearch').addEventListener('input', function(e) {
+            const term = e.target.value.toLowerCase();
+            const rows = document.querySelectorAll('#inventoryTable tbody tr');
+            rows.forEach(row => {
+                const text = row.innerText.toLowerCase();
+                row.style.display = text.includes(term) ? '' : 'none';
+            });
+        });
+
+        // 8. Filter Data Dictionary
+        const dictSearch = document.getElementById('dictSearch');
+        const groupFilter = document.getElementById('groupFilter');
+
+        function filterDictionary() {
+            const term = dictSearch.value.toLowerCase();
+            const selectedGroup = groupFilter.value;
+            const rows = document.querySelectorAll('#dictTable tbody tr');
+
+            rows.forEach(row => {
+                const rowGroup = row.getAttribute('data-group');
+                const text = row.innerText.toLowerCase();
+                const matchGroup = (selectedGroup === 'ALL' || rowGroup === selectedGroup);
+                const matchTerm = text.includes(term);
+
+                row.style.display = (matchGroup && matchTerm) ? '' : 'none';
+            });
+        }
+
+        dictSearch.addEventListener('input', filterDictionary);
+        groupFilter.addEventListener('change', filterDictionary);
+    </script>
+</body>
+</html>

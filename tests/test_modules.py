@@ -15,12 +15,12 @@ import pandas as pd
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from crawlers.checkpoint_manager import CheckpointManager
-from processing.cleaner import WildfireDataCleaner
-from processing.fwi_engine import FWIEngine
-from processing.geo_spatial import filter_by_vietnam_bounds
-from visualization.windy_satellite_map import WindySatelliteMapBuilder
-from visualization.static_plots import StaticPlotGenerator
+from src.core.utils.checkpoint_manager import CheckpointManager
+from src.analytics.preprocessing.cleaner import WildfireDataCleaner
+from src.analytics.physics_fwi.fwi_engine import FWIEngine
+from src.core.utils.geo_spatial import filter_by_vietnam_bounds
+from src.presentation.webgis_windy.windy_satellite_map import WindySatelliteMapBuilder
+from src.presentation.static_eda.static_plots import StaticPlotGenerator
 
 
 class TestWildfireArchitecture(unittest.TestCase):

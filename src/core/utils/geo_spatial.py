@@ -16,7 +16,8 @@ from src.core.config.settings import EXISTING_GIS_PATH, VIETNAM_BBOX, SOVEREIGN_
 def load_provinces_gdf(geojson_path: Path = None) -> gpd.GeoDataFrame:
     """Tải GeoDataFrame ranh giới các tỉnh thành Việt Nam."""
     if geojson_path is None:
-        geojson_path = EXISTING_GIS_PATH / "vietnam_provinces.geojson"
+        p63 = EXISTING_GIS_PATH / "vietnam_provinces_63.geojson"
+        geojson_path = p63 if p63.exists() else EXISTING_GIS_PATH / "vietnam_provinces.geojson"
 
     if not geojson_path.exists():
         return gpd.GeoDataFrame()

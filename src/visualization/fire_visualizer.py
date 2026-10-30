@@ -23,7 +23,7 @@ import seaborn as sns
 import folium
 from folium.plugins import MarkerCluster, HeatMap
 
-from config.settings import OUTPUTS_DIR, VIETNAM_BBOX
+from src.core.config.settings import OUTPUTS_DIR, VIETNAM_BBOX
 from src.utils.geo_utils import load_vietnam_provinces, assign_provinces_to_fire_points, VIETNAM_SOVEREIGN_ISLANDS
 
 # Set clean aesthetic styling

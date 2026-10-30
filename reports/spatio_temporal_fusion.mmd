@@ -1,0 +1,46 @@
+graph TD
+    %% PILLAR 1: NASA FIRMS RAW SATELLITE ACTIVE FIRE
+    A["NASA FIRMS VIIRS & MODIS<br/><b>583,409 Điểm Tọa Độ Thô</b><br/>(2018 - 2025 Lãnh Thổ Việt Nam)"] --> B["Bộ Lọc 5 Lớp RigorousFireFilter<br/><b>Triệt Tiêu 300,928 Điểm Giả</b><br/>(Mặt nạ rừng 15%, Buffer 300m, Cụm nhiệt)"]
+    B --> C["282,481 Điểm Cháy Rừng Chuẩn<br/><b>Tier 1: 99,499 | Tier 2: 182,982</b><br/>(Tọa độ WGS84, Ngày thu nhận)"]
+
+    %% PILLAR 2 & 3: WORLDCOVER & GEOBOUNDARIES
+    D["ESA WorldCover 2021 v200<br/><b>Raster 10m Sentinel-1/2</b><br/>(Class 10 Rừng & Class 95 Ngập mặn)"] --> E["Zonal Fractional Aggregation<br/><b>Tỷ Lệ Rừng Từng Ô 0.25°</b><br/>(Lọc ngưỡng diện tích >= 15%)"]
+    F["geoBoundaries Vietnam v4/v5<br/><b>Ranh Giới Đất Liền WGS84</b><br/>(ADM0 Quốc Gia & ADM1 63 Tỉnh/Thành)"] --> G["Hệ Lưới Chuẩn 0.25° x 0.25°<br/><b>460 Ô Rừng Đất Liền Việt Nam</b><br/>(Spatial Anchor ~27km x 27km)"]
+    E --> G
+
+    %% SPATIAL POINT-IN-GRID JOIN & NEGATIVE SAMPLING
+    C --> H["Spatio-Temporal Point-in-Grid Join<br/><b>lat_idx = round(lat*4)/4, date</b><br/>(Ánh xạ điểm vào ô lưới & thời gian)"]
+    G --> H
+    H --> I["39,276 Cell-Days Dương (Y=1)<br/><b>fire_occurred = 1</b><br/>(fire_count, max_frp, tier)"]
+
+    G --> J["Hard Negative Sampling 4:1<br/><b>Lấy Mẫu Phân Tầng Mùa Khô</b><br/>(Tháng 12 - Tháng 5, Ô không cháy)"]
+    J --> K["157,104 Cell-Days Âm (Y=0)<br/><b>fire_occurred = 0</b><br/>(Không lem nhiệt mùa mưa)"]
+
+    %% SPATIO-TEMPORAL PAIR MERGE
+    I --> L["Hợp Nhất 196,380 Cặp Khung<br/><b>(grid_id, date) Hoàn Chỉnh</b><br/>(Tỷ lệ Cân Bằng Chuẩn 4.0 : 1)"]
+    K --> L
+
+    %% PILLAR 4: ECMWF ERA5 & PHYSICS ENGINE
+    M["ECMWF ERA5 Reanalysis<br/><b>72 NetCDF Files (2023 - 2025)</b><br/>(26,304 bước giờ: t2m, u10, v10, tp, msl)"] --> N["Vectorized DataArray Extraction<br/><b>sel(lat, lon) + Daily Resample</b><br/>(Trích xuất theo tọa độ ô lưới)"]
+    L --> O["Dynamic Meteorology & FWI Engine<br/><b>Tích Lũy 24h & Tính Toán FWI</b><br/>(WS, VPD, FFMC, ISI, FWI, Danger Level)"]
+    N --> O
+
+    %% FINAL VERIFIED MASTER DATASET
+    O --> P["MASTER VERIFIED DATASET (34 Cột)<br/><b>data/processed/wildfire_verified_dataset_2023_2025.parquet</b><br/>(196,380 Dòng | 6.42 MB | 0% Nulls | Commercial-Ready)"]
+
+    %% STYLING
+    classDef firms fill:#7f1d1d,stroke:#ef4444,stroke-width:2px,color:#fff;
+    classDef cover fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#fff;
+    classDef bounds fill:#581c87,stroke:#a855f7,stroke-width:2px,color:#fff;
+    classDef grid fill:#1e1b4b,stroke:#6366f1,stroke-width:2px,color:#fff;
+    classDef join fill:#78350f,stroke:#f59e0b,stroke-width:2px,color:#fff;
+    classDef era fill:#1e3a8a,stroke:#3b82f6,stroke-width:2px,color:#fff;
+    classDef master fill:#065f46,stroke:#34d399,stroke-width:3px,color:#fff;
+
+    class A,B,C firms;
+    class D,E cover;
+    class F bounds;
+    class G grid;
+    class H,I,J,K,L join;
+    class M,N,O era;
+    class P master;

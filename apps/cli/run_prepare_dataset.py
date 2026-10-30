@@ -32,30 +32,42 @@ def main():
     parser.add_argument("--neg-ratio", type=float, default=1.0, help="Tỷ lệ mẫu âm / mẫu dương")
     args = parser.parse_args()
 
-    cleaned_path = PROCESSED_DATA_DIR / "vietnam_wildfire_cleaned_all.csv"
-    if not cleaned_path.exists():
-        print(f"[!] File not found: {cleaned_path}")
-        print("    Please run `python apps/cli/run_crawl.py` first.")
-        sys.exit(1)
-
-    print(f"[*] Loading raw dataset from {cleaned_path.name}...")
-    raw_df = pd.read_csv(cleaned_path)
-    print(f"[OK] Loaded {len(raw_df):,} fire points from 2018 to 2025.")
-
-    # 1. Trực quan hóa dữ liệu TRƯỚC khi xử lý
-    print("\n[*] 1/4. Generating PRE-PROCESSING EDA charts...")
     eda_vis = ModelingEDAVisualizer()
-    before_fig = eda_vis.plot_before_processing(raw_df)
+    real_path = PROCESSED_DATA_DIR / "vietnam_wildfire_100pct_real_ecmwf_gfs_dataset.csv"
+    cleaned_path = PROCESSED_DATA_DIR / "vietnam_wildfire_cleaned_all.csv"
 
-    # 2. Sinh mẫu âm (Pseudo-Absence Sampling)
-    print("\n[*] 2/4. Generating pseudo-absence samples (Non-fire class)...")
-    sampler = WildfireNegativeSampler(random_state=42)
-    balanced_df = sampler.generate_balanced_dataset(raw_df, negative_ratio=args.neg_ratio, max_samples=args.max_samples)
+    if real_path.exists():
+        print(f"[*] Loading 100% REAL ECMWF/GFS dataset directly from {real_path.name}...")
+        dataset_df = pd.read_csv(real_path)
+        print(f"[OK] Loaded {len(dataset_df):,} real wildfire & non-fire samples with ECMWF weather.")
+        
+        # 1. Trích xuất đặc trưng Khí quyển & Vật lý FWI từ thời tiết thực tế
+        print("\n[*] Engineering meteorological, cyclical and Canadian FWI features (100% Real Weather)...")
+        pipeline = WildfireFeaturePipeline()
+        feature_df = pipeline.engineer_features(dataset_df)
+    else:
+        if not cleaned_path.exists():
+            print(f"[!] File not found: {cleaned_path}")
+            print("    Please run `python apps/cli/run_crawl.py` first.")
+            sys.exit(1)
 
-    # 3. Trích xuất đặc trưng Khí quyển & Vật lý FWI
-    print("\n[*] 3/4. Engineering meteorological, cyclical and Canadian FWI features...")
-    pipeline = WildfireFeaturePipeline()
-    feature_df = pipeline.engineer_features(balanced_df)
+        print(f"[*] Loading raw dataset from {cleaned_path.name}...")
+        raw_df = pd.read_csv(cleaned_path)
+        print(f"[OK] Loaded {len(raw_df):,} fire points from 2018 to 2025.")
+
+        # 1. Trực quan hóa dữ liệu TRƯỚC khi xử lý
+        print("\n[*] 1/4. Generating PRE-PROCESSING EDA charts...")
+        before_fig = eda_vis.plot_before_processing(raw_df)
+
+        # 2. Sinh mẫu âm (Pseudo-Absence Sampling)
+        print("\n[*] 2/4. Generating pseudo-absence samples (Non-fire class)...")
+        sampler = WildfireNegativeSampler(random_state=42)
+        balanced_df = sampler.generate_balanced_dataset(raw_df, negative_ratio=args.neg_ratio, max_samples=args.max_samples)
+
+        # 3. Trích xuất đặc trưng Khí quyển & Vật lý FWI
+        print("\n[*] 3/4. Engineering meteorological, cyclical and Canadian FWI features...")
+        pipeline = WildfireFeaturePipeline()
+        feature_df = pipeline.engineer_features(balanced_df)
 
     # 4. Phân chia Train - Val - Test chống rò rỉ thời gian
     print("\n[*] 4/4. Performing zero-leakage Temporal Split (Train/Val/Test)...")

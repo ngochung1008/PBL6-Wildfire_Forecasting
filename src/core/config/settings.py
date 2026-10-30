@@ -19,6 +19,7 @@ CHECKPOINTS_DIR = STORAGE_DIR / "checkpoints"
 EXPORTS_DIR = STORAGE_DIR / "exports"
 FIGURES_DIR = EXPORTS_DIR / "figures"
 WINDY_OUTPUT_DIR = EXPORTS_DIR / "windy_satellite"
+OUTPUTS_DIR = EXPORTS_DIR
 
 # Tự động khởi tạo thư mục
 for d in [STORAGE_DIR, RAW_DATA_DIR, PROCESSED_DATA_DIR, CHECKPOINTS_DIR, EXPORTS_DIR, FIGURES_DIR, WINDY_OUTPUT_DIR]:
@@ -111,9 +112,16 @@ FIRMS_COUNTRY_URL_TEMPLATES = {
     "modis": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/{year}/modis_{year}_{country}.csv"
 }
 
-# Nguồn dữ liệu kế thừa từ Rainfall_Nowcasting
-EXISTING_ERA5_PATH = Path("d:/pbl6/Rainfall_Nowcasting/ERA5/era5_data")
-EXISTING_GIS_PATH = Path("d:/pbl6/Rainfall_Nowcasting/ERA5/gis_data")
+# Kho dữ liệu tập trung nội bộ (Unified Data Lake bên trong storage/raw)
+FIRMS_DATA_DIR = RAW_DATA_DIR / "firms"
+ERA5_DATA_DIR = RAW_DATA_DIR / "meteorology" / "ecmwf_era5"
+GIS_DATA_DIR = RAW_DATA_DIR / "spatial_gis"
+NWP_FORECAST_DIR = RAW_DATA_DIR / "meteorology" / "forecast_nwp"
+
+# Tương thích ngược (Backward compatibility)
+EXISTING_ERA5_PATH = ERA5_DATA_DIR if ERA5_DATA_DIR.exists() else Path("d:/pbl6/Rainfall_Nowcasting/ERA5/era5_data")
+EXISTING_GIS_PATH = GIS_DATA_DIR if GIS_DATA_DIR.exists() else Path("d:/pbl6/Rainfall_Nowcasting/ERA5/gis_data")
 
 # File checkpoint mặc định
 DEFAULT_CHECKPOINT_FILE = CHECKPOINTS_DIR / "crawler_checkpoint_vietnam.json"
+

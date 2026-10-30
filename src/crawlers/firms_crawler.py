@@ -23,7 +23,7 @@ import urllib.request
 import urllib.error
 import pandas as pd
 
-from config.settings import (
+from src.core.config.settings import (
     RAW_DATA_DIR,
     CHECKPOINTS_DIR,
     FIRMS_COUNTRY_URL_TEMPLATES,

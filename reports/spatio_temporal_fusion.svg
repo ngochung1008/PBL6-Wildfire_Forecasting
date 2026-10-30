@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1060" width="100%" height="100%">
+  <defs>
+    <!-- Dark Background Gradients -->
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <!-- Node Gradients -->
+    <linearGradient id="grad-firms" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7f1d1d"/>
+      <stop offset="100%" stop-color="#450a0a"/>
+    </linearGradient>
+    <linearGradient id="grad-worldcover" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064e3b"/>
+      <stop offset="100%" stop-color="#022c22"/>
+    </linearGradient>
+    <linearGradient id="grad-geoboundaries" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#581c87"/>
+      <stop offset="100%" stop-color="#3b0764"/>
+    </linearGradient>
+    <linearGradient id="grad-grid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="grad-join" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#78350f"/>
+      <stop offset="100%" stop-color="#451a03"/>
+    </linearGradient>
+    <linearGradient id="grad-era5" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="grad-engine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#134e4a"/>
+      <stop offset="100%" stop-color="#042f2e"/>
+    </linearGradient>
+    <linearGradient id="grad-master" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#065f46"/>
+      <stop offset="100%" stop-color="#064e3b"/>
+    </linearGradient>
+
+    <!-- Filters -->
+    <filter id="box-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity="0.5"/>
+    </filter>
+    <filter id="glow-master" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="8" flood-color="#10b981" flood-opacity="0.45"/>
+    </filter>
+
+    <!-- Marker Arrowheads -->
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    .node-title { font-weight: 700; font-size: 13.5px; fill: #ffffff; }
+    .node-sub { font-weight: 400; font-size: 11px; fill: #cbd5e1; }
+    .node-pill { font-weight: 600; font-size: 10px; font-family: monospace; }
+    .conn-path { fill: none; stroke: #64748b; stroke-width: 2; marker-end: url(#arrow-slate); }
+  </style>
+
+  <!-- Canvas Background -->
+  <rect width="1240" height="1060" rx="16" fill="url(#bg-grad)" stroke="#1e293b" stroke-width="2"/>
+
+  <!-- Top Title Banner -->
+  <g transform="translate(40, 30)">
+    <rect width="40" height="40" rx="10" fill="#065f46" stroke="#10b981" stroke-width="1.5"/>
+    <text x="20" y="26" text-anchor="middle" font-size="20" fill="#34d399">🔥</text>
+    <text x="52" y="22" font-size="18" font-weight="800" fill="#f8fafc" letter-spacing="0.5">SƠ ĐỒ KHUNG HỢP NHẤT KHÔNG - THỜI GIAN (SPATIO-TEMPORAL FUSION FLOW)</text>
+    <text x="52" y="38" font-size="12" fill="#94a3b8">Kiến trúc Tích hợp 4 Trụ cột Đa phương thức &amp; Động cơ Sinh nhãn Chuẩn cho Bài toán Dự báo Cháy Rừng Việt Nam</text>
+    
+    <!-- Verified Badge -->
+    <rect x="850" y="8" width="310" height="28" rx="14" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+    <text x="1005" y="26" text-anchor="middle" font-size="11" font-weight="700" fill="#a7f3d0" letter-spacing="0.5">QA VERIFIED 100% • 196,380 CELL-DAYS</text>
+  </g>
+
+  <!-- ==================== CONNECTING PATHS ==================== -->
+  <!-- A -> B -->
+  <path d="M 165 196 L 165 236" class="conn-path"/>
+  <!-- B -> C -->
+  <path d="M 165 312 L 165 352" class="conn-path"/>
+  <!-- D -> E -->
+  <path d="M 455 196 L 455 236" class="conn-path"/>
+  <!-- E -> G -->
+  <path d="M 455 312 C 455 332, 540 332, 540 352" class="conn-path"/>
+  <!-- F -> G -->
+  <path d="M 745 196 C 745 280, 660 270, 660 352" class="conn-path"/>
+  <!-- C -> H -->
+  <path d="M 165 428 C 165 455, 290 450, 290 475" class="conn-path"/>
+  <!-- G -> H -->
+  <path d="M 540 428 C 540 455, 390 450, 390 475" class="conn-path"/>
+  <!-- G -> J -->
+  <path d="M 660 428 C 660 455, 695 450, 695 475" class="conn-path"/>
+  <!-- H -> I -->
+  <path d="M 345 549 L 345 590" class="conn-path" style="stroke: #f59e0b; marker-end: url(#arrow-amber);"/>
+  <!-- J -> K -->
+  <path d="M 695 549 L 695 590" class="conn-path" style="stroke: #f59e0b; marker-end: url(#arrow-amber);"/>
+  <!-- I -> L -->
+  <path d="M 345 664 C 345 685, 460 685, 460 705" class="conn-path"/>
+  <!-- K -> L -->
+  <path d="M 695 664 C 695 685, 580 685, 580 705" class="conn-path"/>
+  <!-- M -> N -->
+  <path d="M 1055 196 L 1055 352" class="conn-path" style="stroke: #3b82f6; marker-end: url(#arrow-blue);"/>
+  <!-- L -> O -->
+  <path d="M 520 779 L 520 820" class="conn-path"/>
+  <!-- N -> O (Bézier Curve) -->
+  <path d="M 1055 428 C 1055 650, 1050 780, 800 820" class="conn-path" style="stroke: #3b82f6; marker-end: url(#arrow-blue); stroke-dasharray: 6 3;"/>
+  <!-- O -> P -->
+  <path d="M 620 898 L 620 940" class="conn-path" style="stroke: #10b981; stroke-width: 2.5; marker-end: url(#arrow-emerald);"/>
+
+  <!-- ==================== NODES ==================== -->
+
+  <!-- NODE A: NASA FIRMS -->
+  <g transform="translate(40, 120)" filter="url(#box-shadow)">
+    <rect width="250" height="76" rx="12" fill="url(#grad-firms)" stroke="#ef4444" stroke-width="2"/>
+    <text x="125" y="28" text-anchor="middle" class="node-title">NASA FIRMS VIIRS/MODIS</text>
+    <text x="125" y="47" text-anchor="middle" class="node-sub">583,409 Điểm Tọa Độ Thô</text>
+    <text x="125" y="63" text-anchor="middle" class="node-pill" fill="#fca5a5">2018 - 2025 • Toàn Lãnh Thổ VN</text>
+  </g>
+
+  <!-- NODE B: RigorousFireFilter -->
+  <g transform="translate(40, 236)" filter="url(#box-shadow)">
+    <rect width="250" height="76" rx="12" fill="url(#grad-firms)" stroke="#ef4444" stroke-width="1.8"/>
+    <text x="125" y="27" text-anchor="middle" class="node-title">Bộ Lọc 5 Lớp RigorousFilter</text>
+    <text x="125" y="46" text-anchor="middle" class="node-sub">Loại bỏ 300,928 Điểm Nhiệt Giả</text>
+    <text x="125" y="63" text-anchor="middle" class="node-pill" fill="#fca5a5">Mặt nạ rừng 15% • Buffer 300m</text>
+  </g>
+
+  <!-- NODE C: Verified Fire Points -->
+  <g transform="translate(40, 352)" filter="url(#box-shadow)">
+    <rect width="250" height="76" rx="12" fill="url(#grad-firms)" stroke="#ef4444" stroke-width="2"/>
+    <text x="125" y="27" text-anchor="middle" class="node-title">282,481 Điểm Cháy Chuẩn</text>
+    <text x="125" y="46" text-anchor="middle" class="node-sub">Tier 1: 99,499 | Tier 2: 182,982</text>
+    <text x="125" y="63" text-anchor="middle" class="node-pill" fill="#fca5a5">Tọa Độ WGS84 • Ngày Thu Nhận</text>
+  </g>
+
+  <!-- NODE D: ESA WorldCover -->
+  <g transform="translate(330, 120)" filter="url(#box-shadow)">
+    <rect width="250" height="76" rx="12" fill="url(#grad-worldcover)" stroke="#10b981" stroke-width="2"/>
+    <text x="125" y="28" text-anchor="middle" class="node-title">ESA WorldCover 2021 v200</text>
+    <text x="125" y="47" text-anchor="middle" class="node-sub">Raster 10m Sentinel-1/2</text>
+    <text x="125" y="63" text-anchor="middle" class="node-pill" fill="#6ee7b7">Class 10 Tree Cover &amp; Class 95</text>
+  </g>
+
+  <!-- NODE E: Zonal Aggregation -->
+  <g transform="translate(330, 236)" filter="url(#box-shadow)">
+    <rect width="250" height="76" rx="12" fill="url(#grad-worldcover)" stroke="#10b981" stroke-width="1.8"/>
+    <text x="125" y="27" text-anchor="middle" class="node-title">Zonal Aggregation (Tỷ Lệ)</text>
+    <text x="125" y="46" text-anchor="middle" class="node-sub">Tính Tỷ Lệ Rừng Từng Ô 0.25°</text>
+    <text x="125" y="63" text-anchor="middle" class="node-pill" fill="#6ee7b7">Lọc Ngưỡng Diện Tích &gt;= 15%</text>
+  </g>
+
+  <!-- NODE F: geoBoundaries -->
+  <g transform="translate(620, 120)" filter="url(#box-shadow)">
+    <rect width="250" height="76" rx="12" fill="url(#grad-geoboundaries)" stroke="#a855f7" stroke-width="2"/>
+    <text x="125" y="28" text-anchor="middle" class="node-title">geoBoundaries Vietnam</text>
+    <text x="125" y="47" text-anchor="middle" class="node-sub">Ranh Giới Đất Liền WGS84</text>
+    <text x="125" y="63" text-anchor="middle" class="node-pill" fill="#d8b4fe">ADM0 Quốc Gia • ADM1 63 Tỉnh</text>
+  </g>
+
+  <!-- NODE G: Standard Grid 0.25 -->
+  <g transform="translate(475, 352)" filter="url(#box-shadow)">
+    <rect width="250" height="76" rx="12" fill="url(#grad-grid)" stroke="#6366f1" stroke-width="2"/>
+    <text x="125" y="27" text-anchor="middle" class="node-title">Hệ Lưới Chuẩn 0.25° x 0.25°</text>
+    <text x="125" y="46" text-anchor="middle" class="node-sub">460 Ô Rừng Đất Liền Việt Nam</text>
+    <text x="125" y="63" text-anchor="middle" class="node-pill" fill="#a5b4fc">Spatial Anchor ~27km x 27km</text>
+  </g>
+
+  <!-- NODE H: Point-in-Grid Join -->
+  <g transform="translate(220, 475)" filter="url(#box-shadow)">
+    <rect width="250" height="74" rx="12" fill="url(#grad-join)" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="125" y="26" text-anchor="middle" class="node-title">Point-in-Grid Spatial Join</text>
+    <text x="125" y="44" text-anchor="middle" class="node-sub">lat_idx = round(lat*4)/4, date</text>
+    <text x="125" y="61" text-anchor="middle" class="node-pill" fill="#fcd34d">Ánh Xạ Điểm Vào Ô Lưới &amp; Ngày</text>
+  </g>
+
+  <!-- NODE J: Hard Negative Sampling -->
+  <g transform="translate(570, 475)" filter="url(#box-shadow)">
+    <rect width="250" height="74" rx="12" fill="url(#grad-join)" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="125" y="26" text-anchor="middle" class="node-title">Hard Negative Sampling 4:1</text>
+    <text x="125" y="44" text-anchor="middle" class="node-sub">Lấy Mẫu Phân Tầng Mùa Khô</text>
+    <text x="125" y="61" text-anchor="middle" class="node-pill" fill="#fcd34d">Tháng 12 - Tháng 5 • Ô Rừng Không Cháy</text>
+  </g>
+
+  <!-- NODE I: Positive Samples (Y=1) -->
+  <g transform="translate(220, 590)" filter="url(#box-shadow)">
+    <rect width="250" height="74" rx="12" fill="url(#grad-join)" stroke="#f59e0b" stroke-width="2"/>
+    <text x="125" y="26" text-anchor="middle" class="node-title">39,276 Cell-Days Dương</text>
+    <text x="125" y="44" text-anchor="middle" class="node-sub" font-weight="700" fill="#fef08a">Nhãn Mục Tiêu: fire_occurred = 1</text>
+    <text x="125" y="61" text-anchor="middle" class="node-pill" fill="#fcd34d">fire_count, max_frp, tier</text>
+  </g>
+
+  <!-- NODE K: Negative Samples (Y=0) -->
+  <g transform="translate(570, 590)" filter="url(#box-shadow)">
+    <rect width="250" height="74" rx="12" fill="url(#grad-join)" stroke="#f59e0b" stroke-width="2"/>
+    <text x="125" y="26" text-anchor="middle" class="node-title">157,104 Cell-Days Âm Khó</text>
+    <text x="125" y="44" text-anchor="middle" class="node-sub" font-weight="700" fill="#fef08a">Nhãn Mục Tiêu: fire_occurred = 0</text>
+    <text x="125" y="61" text-anchor="middle" class="node-pill" fill="#fcd34d">Triệt Tiêu Trivial Shortcuts Mùa Mưa</text>
+  </g>
+
+  <!-- NODE L: Pair Merge -->
+  <g transform="translate(375, 705)" filter="url(#box-shadow)">
+    <rect width="290" height="74" rx="12" fill="url(#grad-join)" stroke="#f59e0b" stroke-width="2"/>
+    <text x="145" y="26" text-anchor="middle" class="node-title">Hợp Nhất 196,380 Cặp Khung</text>
+    <text x="145" y="44" text-anchor="middle" class="node-sub">(grid_id, date) Hoàn Chỉnh</text>
+    <text x="145" y="61" text-anchor="middle" class="node-pill" fill="#fed7aa">Tỷ Lệ Mẫu Âm / Dương Chuẩn 4.0 : 1</text>
+  </g>
+
+  <!-- NODE M: ECMWF ERA5 -->
+  <g transform="translate(910, 120)" filter="url(#box-shadow)">
+    <rect width="290" height="76" rx="12" fill="url(#grad-era5)" stroke="#3b82f6" stroke-width="2"/>
+    <text x="145" y="28" text-anchor="middle" class="node-title">ECMWF ERA5 Reanalysis</text>
+    <text x="145" y="47" text-anchor="middle" class="node-sub">72 NetCDF Files (2023 - 2025)</text>
+    <text x="145" y="63" text-anchor="middle" class="node-pill" fill="#93c5fd">26,304 Bước Giờ: t2m, u10, v10, tp, msl</text>
+  </g>
+
+  <!-- NODE N: Vectorized Extraction -->
+  <g transform="translate(910, 352)" filter="url(#box-shadow)">
+    <rect width="290" height="76" rx="12" fill="url(#grad-era5)" stroke="#3b82f6" stroke-width="2"/>
+    <text x="145" y="27" text-anchor="middle" class="node-title">Vectorized DataArray Extraction</text>
+    <text x="145" y="46" text-anchor="middle" class="node-sub">sel(lat, lon) + Daily Resample 24h</text>
+    <text x="145" y="63" text-anchor="middle" class="node-pill" fill="#93c5fd">Trích Xuất Trực Tiếp Theo Ô Lưới</text>
+  </g>
+
+  <!-- NODE O: Dynamic Weather & FWI Engine -->
+  <g transform="translate(320, 820)" filter="url(#box-shadow)">
+    <rect width="600" height="78" rx="14" fill="url(#grad-engine)" stroke="#14b8a6" stroke-width="2"/>
+    <text x="300" y="28" text-anchor="middle" class="node-title" font-size="14.5px">Dynamic Meteorology &amp; Canadian FWI Engine</text>
+    <text x="300" y="48" text-anchor="middle" class="node-sub">Tích Lũy 24h: WS10, Tetens VPD, FFMC, ISI, FWI Tổng Hợp</text>
+    <text x="300" y="66" text-anchor="middle" class="node-pill" fill="#5eead4">Phân Cấp Nguy Hiểm Cháy Cục Kiểm Lâm (Cấp I - Cấp V)</text>
+  </g>
+
+  <!-- NODE P: Master Parquet Dataset -->
+  <g transform="translate(270, 940)" filter="url(#glow-master)">
+    <rect width="700" height="86" rx="16" fill="url(#grad-master)" stroke="#34d399" stroke-width="3"/>
+    <text x="350" y="32" text-anchor="middle" class="node-title" font-size="16px" fill="#a7f3d0">MASTER VERIFIED DATASET (34 THUỘC TÍNH)</text>
+    <text x="350" y="53" text-anchor="middle" class="node-sub" font-size="12px">data/processed/wildfire_verified_dataset_2023_2025.parquet</text>
+    <text x="350" y="73" text-anchor="middle" class="node-pill" font-size="11px" fill="#d1fae5">196,380 BẢN GHI • 6.42 MB • 0.0% NULL/NAN • SẴN SÀNG CHO AI TRAINING</text>
+  </g>
+
+</svg>
