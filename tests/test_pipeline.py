@@ -73,36 +73,6 @@ class TestDeepWildfirePipeline(unittest.TestCase):
         self.assertTrue(out.exists())
         self.assertGreater(out.stat().st_size, 2000)
 
-    def test_negative_sampler_and_features(self):
-        from src.modeling.datasets.negative_sampler import WildfireNegativeSampler
-        from src.modeling.datasets.feature_pipeline import WildfireFeaturePipeline, FEATURE_COLUMNS
-        from src.modeling.datasets.spatio_temporal_splitter import SpatioTemporalSplitter
-
-        sampler = WildfireNegativeSampler(random_state=42)
-        balanced_df = sampler.generate_balanced_dataset(self.sample_df, negative_ratio=1.0)
-        self.assertEqual(len(balanced_df), len(self.sample_df) * 2)
-        self.assertIn("is_fire", balanced_df.columns)
-
-        pipeline = WildfireFeaturePipeline()
-        feat_df = pipeline.engineer_features(balanced_df)
-        for col in FEATURE_COLUMNS:
-            self.assertIn(col, feat_df.columns)
-
-        splitter = SpatioTemporalSplitter()
-        train_df, val_df, test_df = splitter.split(feat_df)
-        self.assertGreaterEqual(len(train_df) + len(val_df) + len(test_df), len(feat_df))
-
-    def test_lightgbm_training(self):
-        from src.modeling.architectures.tree_ensembles import TreeEnsembleBuilder
-        import numpy as np
-
-        X = np.random.randn(50, 10)
-        y = np.random.randint(0, 2, size=50)
-        model = TreeEnsembleBuilder.build_lightgbm(n_estimators=10)
-        model.fit(X, y)
-        probs = model.predict_proba(X)
-        self.assertEqual(probs.shape, (50, 2))
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -65,3 +65,7 @@ desktop.ini
 # Model training checkpoints & binary bundles
 checkpoints/
 *.bin
+data/raw/
+data/static/
+reports/
+data/processed/exploration_summary.json

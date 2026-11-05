@@ -1,6 +1,0 @@
-.env
-.deps/
-raw/
-__pycache__/
-*.log
-

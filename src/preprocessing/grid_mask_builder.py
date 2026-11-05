@@ -73,7 +73,7 @@ class StandardGrid025Builder:
         # Tim file ranh gioi geoBoundaries ADM0
         candidate_boundaries = [
             boundary_path,
-            Path("dataset_preview_10days_2026-10-30/processed/boundary.json"),
+            Path("web/dataset_preview/processed/boundary.json"),
             Path("storage/raw/spatial_gis/vietnam_provinces_63.geojson"),
             Path("storage/raw/spatial_gis/vietnam_provinces.geojson"),
         ]
@@ -90,7 +90,7 @@ class StandardGrid025Builder:
         # Tim file raster WorldCover preview (2998 x 1464)
         candidate_wc_tifs = [
             worldcover_tif_path,
-            Path("dataset_preview_10days_2026-10-30/processed/worldcover_preview.tif"),
+            Path("web/dataset_preview/processed/worldcover_preview.tif"),
             Path("storage/raw/worldcover/worldcover_preview.tif"),
         ]
         self.wc_tif_path = next((Path(p) for p in candidate_wc_tifs if p and Path(p).exists()), None)
@@ -98,7 +98,7 @@ class StandardGrid025Builder:
         # Tim file metadata WorldCover
         candidate_wc_meta = [
             worldcover_meta_path,
-            Path("dataset_preview_10days_2026-10-30/processed/worldcover.json"),
+            Path("web/dataset_preview/processed/worldcover.json"),
         ]
         self.wc_meta_path = next((Path(p) for p in candidate_wc_meta if p and Path(p).exists()), None)
 

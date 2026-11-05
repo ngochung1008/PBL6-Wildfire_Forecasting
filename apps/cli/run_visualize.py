@@ -37,7 +37,7 @@ def main():
         cleaner = WildfireDataCleaner()
         df = cleaner.load_and_standardize_all(attach_province_names=True)
         if df.empty:
-            print("[!] No data found. Run `python apps/cli/run_crawl.py` first!")
+            print("[!] No data found. Run `python -m src.data_ingestion.download_firms` first!")
             sys.exit(1)
         cleaner.save_processed(df)
 

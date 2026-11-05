@@ -119,8 +119,8 @@ GIS_DATA_DIR = RAW_DATA_DIR / "spatial_gis"
 NWP_FORECAST_DIR = RAW_DATA_DIR / "meteorology" / "forecast_nwp"
 
 # Tương thích ngược (Backward compatibility)
-EXISTING_ERA5_PATH = ERA5_DATA_DIR if ERA5_DATA_DIR.exists() else Path("d:/pbl6/Rainfall_Nowcasting/ERA5/era5_data")
-EXISTING_GIS_PATH = GIS_DATA_DIR if GIS_DATA_DIR.exists() else Path("d:/pbl6/Rainfall_Nowcasting/ERA5/gis_data")
+EXISTING_ERA5_PATH = ERA5_DATA_DIR
+EXISTING_GIS_PATH = GIS_DATA_DIR
 
 # File checkpoint mặc định
 DEFAULT_CHECKPOINT_FILE = CHECKPOINTS_DIR / "crawler_checkpoint_vietnam.json"

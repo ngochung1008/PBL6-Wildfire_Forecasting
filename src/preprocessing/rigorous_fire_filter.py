@@ -57,14 +57,14 @@ class RigorousFireFilter:
         # Tim raster WorldCover
         candidate_tifs = [
             worldcover_tif_path,
-            Path("dataset_preview_10days_2026-10-30/processed/worldcover_preview.tif"),
+            Path("web/dataset_preview/processed/worldcover_preview.tif"),
             Path("storage/raw/worldcover/worldcover_preview.tif"),
         ]
         self.wc_tif_path = next((Path(p) for p in candidate_tifs if p and Path(p).exists()), None)
 
         candidate_meta = [
             worldcover_meta_path,
-            Path("dataset_preview_10days_2026-10-30/processed/worldcover.json"),
+            Path("web/dataset_preview/processed/worldcover.json"),
         ]
         self.wc_meta_path = next((Path(p) for p in candidate_meta if p and Path(p).exists()), None)
 
