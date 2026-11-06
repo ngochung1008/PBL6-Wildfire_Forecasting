@@ -62,6 +62,10 @@ class TestFeatures(unittest.TestCase):
         history = [np.array([1.0]), np.array([np.nan]), np.array([1.0])]
         self.assertTrue(np.isnan(rolling_past(history, 3)[0]))
 
+    def test_rolling_fills_short_gap_from_mean(self):
+        history = [np.array([2.0])] * 9 + [np.array([np.nan])]
+        np.testing.assert_allclose(rolling_past(history, 10), [20.0])
+
     def test_vpd(self):
         self.assertAlmostEqual(float(vpd_kpa(np.array([30.0]), np.array([100.0]))[0]), 0.0, places=6)
         self.assertAlmostEqual(float(vpd_kpa(np.array([30.0]), np.array([50.0]))[0]), 2.12, delta=0.03)

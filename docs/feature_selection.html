@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lọc feature và gán nhãn</title>
+<style>
+/* Trang tra cứu cho nhóm: một cột, tóm tắt trước, biểu đồ và bảng số liệu đi kèm từng phần. */
+:root {
+  color-scheme: light;
+  --page: #f9f9f7; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #6f6d68;
+  --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,.10);
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --none: #e9e8e2;
+  --q1: #cde2fb; --q2: #9ec5f4; --q3: #6da7ec; --q4: #3987e5; --q5: #256abf; --q6: #184f95; --q7: #0d366b;
+  --good: #006300; --warn: #8a5a00; --bad: #b02a2a;
+  --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #a09e96;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --none: #2a2a28;
+    --q1: #104281; --q2: #184f95; --q3: #256abf; --q4: #3987e5; --q5: #6da7ec; --q6: #9ec5f4; --q7: #cde2fb;
+    --good: #0ca30c; --warn: #fab219; --bad: #e66767;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #a09e96;
+  --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,.10);
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --none: #2a2a28;
+  --q1: #104281; --q2: #184f95; --q3: #256abf; --q4: #3987e5; --q5: #6da7ec; --q6: #9ec5f4; --q7: #cde2fb;
+  --good: #0ca30c; --warn: #fab219; --bad: #e66767;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 var(--sans); }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; display: grid; gap: 40px; }
+header { display: grid; gap: 10px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0; text-wrap: balance; }
+h2 { font-size: 21px; line-height: 1.3; margin: 0; text-wrap: balance; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0; max-width: 72ch; color: var(--ink-2); }
+section { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; min-width: 0; display: grid; gap: 10px; }
+.findings { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.findings li { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 16px; }
+.findings strong { display: block; color: var(--ink); }
+.findings span { color: var(--ink-2); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pill { display: inline-block; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.pill.good { color: var(--good); } .pill.warn { color: var(--warn); } .pill.bad { color: var(--bad); }
+.pill::before { margin-right: 5px; }
+.pill.good::before { content: "✓"; } .pill.warn::before { content: "!"; } .pill.bad::before { content: "✕"; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
+details[open] summary { margin-bottom: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; color: var(--ink-2); }
+select { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 8px; max-width: 100%; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+svg { display: block; width: 100%; height: auto; }
+svg text { fill: var(--muted); font: 11px var(--sans); font-variant-numeric: tabular-nums; }
+svg text.v { fill: var(--ink); }
+.mapwrap { display: grid; grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 640px) { .mapwrap { grid-template-columns: 1fr; } h1 { font-size: 25px; } }
+.note { font-size: 14px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.tile b { display: block; font-size: 27px; line-height: 1.2; }
+.tile span { font-size: 14px; color: var(--ink-2); }
+#tip { position: fixed; pointer-events: none; display: none; z-index: 5; max-width: 280px; background: var(--surface); color: var(--ink); border: 1px solid var(--axis); border-radius: 6px; padding: 6px 9px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+footer p { font-size: 13px; }
+code { font-size: .92em; }
+</style>
+</head><body>
+<main>
+<header>
+  <h1>Lọc feature và gán nhãn</h1>
+  <p id="lead"></p>
+</header>
+
+<section aria-label="Tóm tắt">
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section>
+  <h2>1. Số feature còn lại sau mỗi bước</h2>
+  <p>Chỉ dùng dữ liệu 2021–2023. Năm 2024 và 2025 chưa được nhìn tới, để còn làm validation và test.</p>
+  <div class="card"><svg id="funnel" role="img" aria-label="Số feature còn lại sau mỗi bước"></svg></div>
+</section>
+
+<section>
+  <h2>2. Chọn bao nhiêu feature</h2>
+  <p>Mỗi vòng train lại mô hình rồi bỏ feature đóng góp ít nhất. PR-AUC đo bằng cách train 2 năm, đo năm còn lại. Chọn bộ nhỏ nhất mà PR-AUC kém bộ tốt nhất không quá 1 sai số chuẩn.</p>
+  <div class="card">
+    <div class="legend"><span><i style="background:var(--s1)"></i>PR-AUC trung bình 3 năm</span><span><i style="background:var(--s2)"></i>Bộ được chọn</span><span><i style="background:var(--none);border:1px solid var(--axis)"></i>Vùng không kém bộ tốt nhất</span></div>
+    <svg id="curve" role="img" aria-label="PR-AUC theo số feature"></svg>
+  </div>
+</section>
+
+<section>
+  <h2>3. Feature được chọn</h2>
+  <p>Độ dài thanh: PR-AUC giảm bao nhiêu khi xáo trộn feature đó. Thanh càng dài, feature càng quan trọng.</p>
+  <div class="card"><svg id="imp" role="img" aria-label="Mức đóng góp của từng feature được chọn"></svg></div>
+</section>
+
+<section>
+  <h2>4. Nhóm nào quan trọng</h2>
+  <p>PR-AUC giảm bao nhiêu khi bỏ cả nhóm. Vạch đen là khoảng tin cậy 95%. Nhóm tô xanh là nhóm chắc chắn có ích, vì cả khoảng nằm bên phải số 0.</p>
+  <div class="card"><svg id="groups" role="img" aria-label="Mức giảm PR-AUC khi bỏ từng nhóm"></svg></div>
+</section>
+
+<section>
+  <h2>5. Nhãn</h2>
+  <ul class="findings" id="labelnotes"></ul>
+  <div class="card">
+    <h3>Thêm nhãn phụ khi train có giúp đoán đúng nhãn chính hơn không</h3>
+    <p class="note">Chênh lệch PR-AUC so với chỉ train bằng nhãn chính, kèm khoảng tin cậy 95%. Chỉ nhận cách nào có cả khoảng nằm bên phải số 0.</p>
+    <svg id="variants" role="img" aria-label="Chênh lệch PR-AUC của từng cách dùng nhãn phụ"></svg>
+  </div>
+</section>
+
+<section>
+  <h2>6. Đồng nhất thời gian</h2>
+  <p>Mọi feature của dòng ngày d đều có trước 16:00 ngày d, áp dụng cùng một quy tắc cho mọi năm.</p>
+  <div class="card scroll"><table id="timing"></table></div>
+</section>
+
+<section>
+  <h2>7. Bộ dữ liệu</h2>
+  <p id="dsnote"></p>
+  <div class="card scroll"><table id="years"></table></div>
+  <details class="card"><summary>Xem cả 67 feature ứng viên</summary><div class="scroll"><table id="all"></table></div></details>
+</section>
+
+<footer><p>Tạo bởi <code>scripts/report_feature_selection.py</code> từ kết quả của <code>scripts/select_features.py</code>. Bản chữ: <code>docs/FEATURE_SELECTION.md</code>.</p></footer>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const D = {"summary": {"rows": 466900, "years": ["2021", "2022", "2023"], "positive_rate": 0.0266, "n_candidates": 67, "after_quality": 67, "after_redundancy": 57, "selected": ["rh_min", "ffmc", "days_since_fire", "fire_prev_30d", "vpd_mean", "gfa_climatology", "tcdc_mean", "dswrf", "rain_3d", "forest_loss_ratio_2001_2020", "sin_doy", "tree_cover_mean", "t2m_max_7d", "slope_mean", "vietnam_fraction", "lon_center", "lat_center"], "elimination_order": ["t2m_range", "soilw", "dry_days", "rain_14d", "ndvi_change", "ndvi_age", "rh_min_7d", "fire_prev_7d", "rain_30d", "wetland_ratio", "oni", "rain_7d", "road_density", "ndvi_all", "bare_ratio", "shrub_ratio", "dc", "fire_prev_1d", "water_ratio", "mangrove_ratio", "t2m_max", "nonforest_fire_prev_7d", "tree_ratio", "elevation_mean", "evi_forest", "crop_ratio", "population_density", "elevation_std", "wind_max", "gust_max", "dmc", "ndvi_forest", "t2m_min", "soilw_change_7d", "urban_ratio", "grass_ratio", "v10_mean", "u10_mean", "cos_doy", "rain_24h", "vietnam_fraction", "lon_center", "rain_3d", "tcdc_mean", "sin_doy", "tree_cover_mean", "fire_prev_30d", "t2m_max_7d", "vpd_mean", "lat_center", "gfa_climatology", "dswrf", "slope_mean", "forest_loss_ratio_2001_2020", "rh_min", "ffmc", "days_since_fire"], "selected_pr_auc": 0.2534, "selected_pr_auc_by_year": {"2021": 0.2831, "2022": 0.18, "2023": 0.2972}}, "steps": [{"n_features": 57, "pr_auc": 0.2481, "pr_auc_2021": 0.2766, "pr_auc_2022": 0.1824, "pr_auc_2023": 0.2854, "delta_vs_best": -0.007, "se": 0.0023, "chosen": false, "best": false}, {"n_features": 51, "pr_auc": 0.2534, "pr_auc_2021": 0.2867, "pr_auc_2022": 0.1848, "pr_auc_2023": 0.2887, "delta_vs_best": -0.002, "se": 0.0018, "chosen": false, "best": false}, {"n_features": 46, "pr_auc": 0.2527, "pr_auc_2021": 0.2847, "pr_auc_2022": 0.184, "pr_auc_2023": 0.2893, "delta_vs_best": -0.0029, "se": 0.0015, "chosen": false, "best": false}, {"n_features": 41, "pr_auc": 0.2526, "pr_auc_2021": 0.2844, "pr_auc_2022": 0.1825, "pr_auc_2023": 0.2908, "delta_vs_best": -0.0029, "se": 0.0011, "chosen": false, "best": false}, {"n_features": 37, "pr_auc": 0.2557, "pr_auc_2021": 0.2887, "pr_auc_2022": 0.1859, "pr_auc_2023": 0.2924, "delta_vs_best": 0.0, "se": 0.0, "chosen": false, "best": true}, {"n_features": 33, "pr_auc": 0.2548, "pr_auc_2021": 0.2892, "pr_auc_2022": 0.1845, "pr_auc_2023": 0.2907, "delta_vs_best": -0.0008, "se": 0.0012, "chosen": false, "best": false}, {"n_features": 30, "pr_auc": 0.253, "pr_auc_2021": 0.286, "pr_auc_2022": 0.1834, "pr_auc_2023": 0.2895, "delta_vs_best": -0.0025, "se": 0.0015, "chosen": false, "best": false}, {"n_features": 27, "pr_auc": 0.2511, "pr_auc_2021": 0.2854, "pr_auc_2022": 0.183, "pr_auc_2023": 0.2848, "delta_vs_best": -0.0045, "se": 0.0016, "chosen": false, "best": false}, {"n_features": 24, "pr_auc": 0.2503, "pr_auc_2021": 0.2809, "pr_auc_2022": 0.1796, "pr_auc_2023": 0.2903, "delta_vs_best": -0.0053, "se": 0.002, "chosen": false, "best": false}, {"n_features": 22, "pr_auc": 0.2507, "pr_auc_2021": 0.2813, "pr_auc_2022": 0.1775, "pr_auc_2023": 0.2932, "delta_vs_best": -0.0051, "se": 0.0019, "chosen": false, "best": false}, {"n_features": 20, "pr_auc": 0.2517, "pr_auc_2021": 0.2828, "pr_auc_2022": 0.1784, "pr_auc_2023": 0.2938, "delta_vs_best": -0.0043, "se": 0.0021, "chosen": false, "best": false}, {"n_features": 19, "pr_auc": 0.2518, "pr_auc_2021": 0.2811, "pr_auc_2022": 0.1765, "pr_auc_2023": 0.2977, "delta_vs_best": -0.0041, "se": 0.0024, "chosen": false, "best": false}, {"n_features": 18, "pr_auc": 0.2521, "pr_auc_2021": 0.2837, "pr_auc_2022": 0.1802, "pr_auc_2023": 0.2924, "delta_vs_best": -0.0035, "se": 0.0022, "chosen": false, "best": false}, {"n_features": 17, "pr_auc": 0.2534, "pr_auc_2021": 0.2831, "pr_auc_2022": 0.18, "pr_auc_2023": 0.2972, "delta_vs_best": -0.0022, "se": 0.0022, "chosen": true, "best": false}, {"n_features": 16, "pr_auc": 0.2489, "pr_auc_2021": 0.2796, "pr_auc_2022": 0.1789, "pr_auc_2023": 0.2882, "delta_vs_best": -0.0067, "se": 0.0021, "chosen": false, "best": false}, {"n_features": 15, "pr_auc": 0.2441, "pr_auc_2021": 0.2774, "pr_auc_2022": 0.1721, "pr_auc_2023": 0.2828, "delta_vs_best": -0.0114, "se": 0.0024, "chosen": false, "best": false}, {"n_features": 14, "pr_auc": 0.2428, "pr_auc_2021": 0.2746, "pr_auc_2022": 0.1715, "pr_auc_2023": 0.2823, "delta_vs_best": -0.0127, "se": 0.0027, "chosen": false, "best": false}, {"n_features": 13, "pr_auc": 0.2405, "pr_auc_2021": 0.2723, "pr_auc_2022": 0.1708, "pr_auc_2023": 0.2783, "delta_vs_best": -0.015, "se": 0.003, "chosen": false, "best": false}, {"n_features": 12, "pr_auc": 0.2518, "pr_auc_2021": 0.2821, "pr_auc_2022": 0.1854, "pr_auc_2023": 0.2878, "delta_vs_best": -0.0041, "se": 0.0032, "chosen": false, "best": false}, {"n_features": 11, "pr_auc": 0.2513, "pr_auc_2021": 0.2824, "pr_auc_2022": 0.1839, "pr_auc_2023": 0.2875, "delta_vs_best": -0.0047, "se": 0.0032, "chosen": false, "best": false}, {"n_features": 10, "pr_auc": 0.2486, "pr_auc_2021": 0.2761, "pr_auc_2022": 0.1876, "pr_auc_2023": 0.2822, "delta_vs_best": -0.0072, "se": 0.0036, "chosen": false, "best": false}, {"n_features": 9, "pr_auc": 0.2491, "pr_auc_2021": 0.2782, "pr_auc_2022": 0.1875, "pr_auc_2023": 0.2816, "delta_vs_best": -0.0066, "se": 0.0044, "chosen": false, "best": false}, {"n_features": 8, "pr_auc": 0.2489, "pr_auc_2021": 0.28, "pr_auc_2022": 0.1861, "pr_auc_2023": 0.2806, "delta_vs_best": -0.0068, "se": 0.0045, "chosen": false, "best": false}, {"n_features": 7, "pr_auc": 0.2432, "pr_auc_2021": 0.2747, "pr_auc_2022": 0.18, "pr_auc_2023": 0.2748, "delta_vs_best": -0.0125, "se": 0.0047, "chosen": false, "best": false}, {"n_features": 6, "pr_auc": 0.2335, "pr_auc_2021": 0.2657, "pr_auc_2022": 0.1725, "pr_auc_2023": 0.2623, "delta_vs_best": -0.022, "se": 0.0051, "chosen": false, "best": false}, {"n_features": 5, "pr_auc": 0.2298, "pr_auc_2021": 0.2631, "pr_auc_2022": 0.1679, "pr_auc_2023": 0.2586, "delta_vs_best": -0.0258, "se": 0.0051, "chosen": false, "best": false}, {"n_features": 4, "pr_auc": 0.2132, "pr_auc_2021": 0.2421, "pr_auc_2022": 0.1526, "pr_auc_2023": 0.2449, "delta_vs_best": -0.0424, "se": 0.0048, "chosen": false, "best": false}, {"n_features": 3, "pr_auc": 0.1847, "pr_auc_2021": 0.2083, "pr_auc_2022": 0.1256, "pr_auc_2023": 0.2201, "delta_vs_best": -0.071, "se": 0.0051, "chosen": false, "best": false}, {"n_features": 2, "pr_auc": 0.1713, "pr_auc_2021": 0.1954, "pr_auc_2022": 0.112, "pr_auc_2023": 0.2066, "delta_vs_best": -0.0845, "se": 0.0056, "chosen": false, "best": false}, {"n_features": 1, "pr_auc": 0.1035, "pr_auc_2021": 0.1291, "pr_auc_2022": 0.0708, "pr_auc_2023": 0.1105, "delta_vs_best": -0.152, "se": 0.0084, "chosen": false, "best": false}], "chosen_step": {"n_features": 17, "pr_auc": 0.2534, "pr_auc_2021": 0.2831, "pr_auc_2022": 0.18, "pr_auc_2023": 0.2972, "delta_vs_best": -0.0022, "se": 0.0022, "chosen": true, "best": false}, "best_step": {"n_features": 37, "pr_auc": 0.2557, "pr_auc_2021": 0.2887, "pr_auc_2022": 0.1859, "pr_auc_2023": 0.2924, "delta_vs_best": 0.0, "se": 0.0, "chosen": false, "best": true}, "importance": [{"feature": "ffmc", "importance": 0.047104348137184615}, {"feature": "forest_loss_ratio_2001_2020", "importance": 0.04204127300612749}, {"feature": "dswrf", "importance": 0.03722792138765864}, {"feature": "gfa_climatology", "importance": 0.03593133020799456}, {"feature": "rh_min", "importance": 0.034875410307431014}, {"feature": "lat_center", "importance": 0.028922186996890652}, {"feature": "days_since_fire", "importance": 0.025366149506826266}, {"feature": "vpd_mean", "importance": 0.017799831826745993}, {"feature": "tcdc_mean", "importance": 0.015925007194539063}, {"feature": "fire_prev_30d", "importance": 0.015428299370148169}, {"feature": "t2m_max_7d", "importance": 0.014045938658863989}, {"feature": "rain_3d", "importance": 0.013348074010879693}, {"feature": "slope_mean", "importance": 0.013142469747978818}, {"feature": "sin_doy", "importance": 0.012000119477769152}, {"feature": "lon_center", "importance": 0.01034748078039055}, {"feature": "tree_cover_mean", "importance": 0.009691503130083656}, {"feature": "vietnam_fraction", "importance": 0.006770142194495546}], "redundancy": [{"dropped": "rh_mean", "kept": "rh_min", "spearman_abs": 0.912}, {"dropped": "isi", "kept": "ffmc", "spearman_abs": 0.982}, {"dropped": "fwi", "kept": "ffmc", "spearman_abs": 0.973}, {"dropped": "vpd_max", "kept": "rh_min", "spearman_abs": 0.926}, {"dropped": "bui", "kept": "dmc", "spearman_abs": 0.992}, {"dropped": "forest_loss_ratio_2016_2020", "kept": "forest_loss_ratio_2001_2020", "spearman_abs": 0.91}, {"dropped": "vpd_max_7d", "kept": "rh_min_7d", "spearman_abs": 0.902}, {"dropped": "forest30_ratio", "kept": "tree_cover_mean", "spearman_abs": 0.987}, {"dropped": "t2m_mean", "kept": "t2m_max", "spearman_abs": 0.935}, {"dropped": "wind_mean", "kept": "wind_max", "spearman_abs": 0.952}], "groups": [{"group": "Vị trí, địa hình, lớp phủ", "features": "forest_loss_ratio_2001_2020, tree_cover_mean, slope_mean, vietnam_fraction, lon_center, lat_center", "pr_auc_without": 0.2174, "delta": -0.0358, "ci_low": -0.044, "ci_high": -0.0288}, {"group": "Thời tiết dự báo", "features": "rh_min, vpd_mean, tcdc_mean, dswrf", "pr_auc_without": 0.2318, "delta": -0.0213, "ci_low": -0.0296, "ci_high": -0.0133}, {"group": "Lịch sử cháy", "features": "days_since_fire, fire_prev_30d", "pr_auc_without": 0.237, "delta": -0.0162, "ci_low": -0.0215, "ci_high": -0.0105}, {"group": "Khí hậu", "features": "gfa_climatology", "pr_auc_without": 0.2481, "delta": -0.0054, "ci_low": -0.0082, "ci_high": -0.0023}, {"group": "Khô hạn tích lũy", "features": "rain_3d, t2m_max_7d", "pr_auc_without": 0.2497, "delta": -0.0037, "ci_low": -0.0074, "ci_high": -0.0002}, {"group": "Chỉ số FWI", "features": "ffmc", "pr_auc_without": 0.2508, "delta": -0.0025, "ci_low": -0.0054, "ci_high": 0.0004}, {"group": "Mùa", "features": "sin_doy", "pr_auc_without": 0.2584, "delta": 0.0048, "ci_low": -0.0002, "ci_high": 0.0099}], "variants": [{"variant": "Chỉ nhãn chính", "train_positive_rate": 0.0266, "pr_auc": 0.2534, "pr_auc_2021": 0.2831, "pr_auc_2022": 0.18, "pr_auc_2023": 0.2972, "delta": 0.0, "ci_low": 0.0, "better": false}, {"variant": "Thêm GFA", "train_positive_rate": 0.0306, "pr_auc": 0.2466, "pr_auc_2021": 0.278, "pr_auc_2022": 0.1689, "pr_auc_2023": 0.2928, "delta": -0.0069, "ci_low": -0.0099, "better": false}, {"variant": "Thêm MODIS tin cậy thấp", "train_positive_rate": 0.0274, "pr_auc": 0.2508, "pr_auc_2021": 0.2784, "pr_auc_2022": 0.18, "pr_auc_2023": 0.294, "delta": -0.0026, "ci_low": -0.0052, "better": false}, {"variant": "Bỏ dòng chỉ có tin cậy thấp", "train_positive_rate": 0.0266, "pr_auc": 0.2512, "pr_auc_2021": 0.2847, "pr_auc_2022": 0.1776, "pr_auc_2023": 0.2914, "delta": -0.0022, "ci_low": -0.0042, "better": false}, {"variant": "Thêm cháy ngoài rừng", "train_positive_rate": 0.0388, "pr_auc": 0.247, "pr_auc_2021": 0.2738, "pr_auc_2022": 0.1712, "pr_auc_2023": 0.2959, "delta": -0.0064, "ci_low": -0.0101, "better": false}], "train_variant": "Chỉ nhãn chính", "variant_reason": "Không cách dùng nhãn phụ nào làm PR-AUC tăng rõ ràng, nên train bằng nhãn chính; nhãn phụ vẫn giữ trong bảng.", "group_notes": ["Chưa chắc có ích: Chỉ số FWI (`ffmc`), Mùa (`sin_doy`). Khoảng tin cậy chạm 0, tức là bỏ đi chưa chắc làm mô hình kém hơn. Thuật toán vẫn giữ vì bộ 17 feature được chọn theo quy tắc đặt trước (bước 4); nhóm có thể thử bỏ khi train chính thức và so trên validation."], "years": [{"year": "2021", "rows": 153640, "labelled": 153640, "label": 0.02813069522380829, "label_train": 0.028130695131476178, "gfa": 0.004653736006248373}, {"year": "2022", "rows": 167440, "labelled": 152720, "label": 0.01966998353600502, "label_train": 0.01966998428496595, "gfa": 0.0030120481927710845}, {"year": "2023", "rows": 167900, "labelled": 160540, "label": 0.0315871424973011, "label_train": 0.031587143391055186, "gfa": 0.00773016070761181}, {"year": "2024", "rows": 168360, "labelled": 165600, "label": 0.03229468688368797, "label_train": 0.03229468599033816, "gfa": 0.006678743961352657}, {"year": "2025", "rows": 167900, "labelled": 101660, "label": 0.03855990618467331, "label_train": 0.038559905567578205, "gfa": 0.006570922683454653}], "dataset_rows": 825240, "timing": [["Dự báo GFS", "Run 00 UTC ngày d, khoảng 16:00 ngày d đến 16:00 ngày d+1", "Có từ khoảng 12:00 ngày d"], ["Tích lũy, FWI", "Chuỗi dự báo của các ngày phát trước d", "FWI để trống đến khi ổn định (DC 223 ngày)"], ["NDVI, EVI", "Kỳ 16 ngày kết thúc ngày e dùng từ e+8", "Cùng một độ trễ cho mọi năm"], ["ONI", "Tháng M-1 nếu đã qua ngày 10, nếu chưa thì M-2", ""], ["Lịch sử cháy", "MODIS đến hết ngày UTC d-1 (07:00 ngày d)", "Kiểm tra: fire_prev_1d khớp 100% với nhãn ngày d-2"], ["Khí hậu cháy, lớp tĩnh", "GFA 2003-2020, WorldCover, DEM, Hansen, dân số", "Trước toàn bộ giai đoạn dữ liệu"], ["Nhãn", "MODIS ngày UTC d+1, hai lượt bay ban ngày nằm trong khoảng dự báo", "Bỏ ngày thiếu Terra hoặc Aqua"]], "meaning": {"t2m_max": "Nhiệt độ cao nhất 24h tới (°C)", "t2m_mean": "Nhiệt độ trung bình 24h tới", "t2m_min": "Nhiệt độ thấp nhất 24h tới", "t2m_range": "Biên độ nhiệt 24h tới (cao nhất trừ thấp nhất)", "rh_min": "Độ ẩm thấp nhất 24h tới (%)", "rh_mean": "Độ ẩm trung bình 24h tới", "vpd_max": "Độ khô không khí (VPD) cao nhất 24h tới", "vpd_mean": "Độ khô không khí (VPD) trung bình 24h tới", "wind_max": "Gió mạnh nhất 24h tới", "wind_mean": "Gió trung bình 24h tới", "u10_mean": "Gió hướng đông-tây trung bình", "v10_mean": "Gió hướng bắc-nam trung bình", "gust_max": "Gió giật mạnh nhất 24h tới", "rain_24h": "Mưa dự báo 24h tới", "soilw": "Độ ẩm đất lớp mặt", "tcdc_mean": "Mây che phủ trung bình", "dswrf": "Bức xạ mặt trời", "rain_3d": "Tổng mưa 3 ngày trước", "rain_7d": "Tổng mưa 7 ngày trước", "rain_14d": "Tổng mưa 14 ngày trước", "rain_30d": "Tổng mưa 30 ngày trước", "dry_days": "Số ngày liên tiếp không mưa", "t2m_max_7d": "Nhiệt độ cao nhất trung bình 7 ngày trước", "vpd_max_7d": "VPD cao nhất trung bình 7 ngày trước", "rh_min_7d": "Độ ẩm thấp nhất trung bình 7 ngày trước", "soilw_change_7d": "Độ ẩm đất thay đổi so với 7 ngày trước", "ffmc": "FFMC: độ khô lớp vật liệu cháy mỏng trên mặt", "dmc": "DMC: độ khô lớp mùn", "dc": "DC: độ khô lớp đất sâu, hạn dài", "isi": "ISI: tốc độ lan ban đầu", "bui": "BUI: lượng vật liệu cháy sẵn có", "fwi": "FWI: chỉ số nguy cơ cháy tổng hợp", "ndvi_forest": "Độ xanh rừng (NDVI) kỳ gần nhất", "evi_forest": "Độ xanh rừng (EVI) kỳ gần nhất", "ndvi_all": "Độ xanh cả ô (NDVI)", "ndvi_change": "NDVI rừng thay đổi so với 16 ngày trước", "ndvi_age": "Số ngày từ kỳ NDVI gần nhất", "oni": "Chỉ số El Niño/La Niña (ONI)", "gfa_climatology": "Tần suất cháy rừng của ô theo tháng, 2003-2020", "fire_prev_1d": "Có cháy rừng hôm qua", "fire_prev_7d": "Số ngày có cháy rừng trong 7 ngày trước", "fire_prev_30d": "Số ngày có cháy rừng trong 30 ngày trước", "nonforest_fire_prev_7d": "Số ngày có đốt ngoài rừng trong 7 ngày trước", "days_since_fire": "Số ngày từ lần cháy rừng gần nhất (tối đa 60)", "sin_doy": "Mùa trong năm (sin)", "cos_doy": "Mùa trong năm (cos)", "lat_center": "Vĩ độ tâm ô", "lon_center": "Kinh độ tâm ô", "elevation_mean": "Độ cao trung bình", "elevation_std": "Độ gồ ghề địa hình", "slope_mean": "Độ dốc trung bình", "tree_ratio": "Tỷ lệ cây gỗ (WorldCover)", "shrub_ratio": "Tỷ lệ cây bụi", "grass_ratio": "Tỷ lệ cỏ", "crop_ratio": "Tỷ lệ đất nông nghiệp", "urban_ratio": "Tỷ lệ đô thị", "bare_ratio": "Tỷ lệ đất trống", "water_ratio": "Tỷ lệ mặt nước", "wetland_ratio": "Tỷ lệ đất ngập nước", "mangrove_ratio": "Tỷ lệ rừng ngập mặn", "tree_cover_mean": "Che phủ cây trung bình (Hansen)", "forest30_ratio": "Tỷ lệ rừng che phủ từ 30%", "forest_loss_ratio_2001_2020": "Tỷ lệ mất rừng 2001-2020", "forest_loss_ratio_2016_2020": "Tỷ lệ mất rừng 2016-2020", "vietnam_fraction": "Phần ô nằm trong Việt Nam", "population_density": "Mật độ dân số", "road_density": "Mật độ đường"}, "group_of": {"t2m_max": "Thời tiết dự báo", "t2m_mean": "Thời tiết dự báo", "t2m_min": "Thời tiết dự báo", "t2m_range": "Thời tiết dự báo", "rh_min": "Thời tiết dự báo", "rh_mean": "Thời tiết dự báo", "vpd_max": "Thời tiết dự báo", "vpd_mean": "Thời tiết dự báo", "wind_max": "Thời tiết dự báo", "wind_mean": "Thời tiết dự báo", "u10_mean": "Thời tiết dự báo", "v10_mean": "Thời tiết dự báo", "gust_max": "Thời tiết dự báo", "rain_24h": "Thời tiết dự báo", "soilw": "Thời tiết dự báo", "tcdc_mean": "Thời tiết dự báo", "dswrf": "Thời tiết dự báo", "rain_3d": "Khô hạn tích lũy", "rain_7d": "Khô hạn tích lũy", "rain_14d": "Khô hạn tích lũy", "rain_30d": "Khô hạn tích lũy", "dry_days": "Khô hạn tích lũy", "t2m_max_7d": "Khô hạn tích lũy", "vpd_max_7d": "Khô hạn tích lũy", "rh_min_7d": "Khô hạn tích lũy", "soilw_change_7d": "Khô hạn tích lũy", "ffmc": "Chỉ số FWI", "dmc": "Chỉ số FWI", "dc": "Chỉ số FWI", "isi": "Chỉ số FWI", "bui": "Chỉ số FWI", "fwi": "Chỉ số FWI", "ndvi_forest": "Thực vật", "evi_forest": "Thực vật", "ndvi_all": "Thực vật", "ndvi_change": "Thực vật", "ndvi_age": "Thực vật", "oni": "Khí hậu", "gfa_climatology": "Khí hậu", "fire_prev_1d": "Lịch sử cháy", "fire_prev_7d": "Lịch sử cháy", "fire_prev_30d": "Lịch sử cháy", "nonforest_fire_prev_7d": "Lịch sử cháy", "days_since_fire": "Lịch sử cháy", "sin_doy": "Mùa", "cos_doy": "Mùa", "lat_center": "Vị trí, địa hình, lớp phủ", "lon_center": "Vị trí, địa hình, lớp phủ", "elevation_mean": "Vị trí, địa hình, lớp phủ", "elevation_std": "Vị trí, địa hình, lớp phủ", "slope_mean": "Vị trí, địa hình, lớp phủ", "tree_ratio": "Vị trí, địa hình, lớp phủ", "shrub_ratio": "Vị trí, địa hình, lớp phủ", "grass_ratio": "Vị trí, địa hình, lớp phủ", "crop_ratio": "Vị trí, địa hình, lớp phủ", "urban_ratio": "Vị trí, địa hình, lớp phủ", "bare_ratio": "Vị trí, địa hình, lớp phủ", "water_ratio": "Vị trí, địa hình, lớp phủ", "wetland_ratio": "Vị trí, địa hình, lớp phủ", "mangrove_ratio": "Vị trí, địa hình, lớp phủ", "tree_cover_mean": "Vị trí, địa hình, lớp phủ", "forest30_ratio": "Vị trí, địa hình, lớp phủ", "forest_loss_ratio_2001_2020": "Vị trí, địa hình, lớp phủ", "forest_loss_ratio_2016_2020": "Vị trí, địa hình, lớp phủ", "vietnam_fraction": "Vị trí, địa hình, lớp phủ", "population_density": "Con người", "road_density": "Con người"}, "candidates": [{"feature": "t2m_max", "group": "Thời tiết dự báo", "auc": 0.6678, "status": "bỏ"}, {"feature": "t2m_mean", "group": "Thời tiết dự báo", "auc": 0.5927, "status": "trùng"}, {"feature": "t2m_min", "group": "Thời tiết dự báo", "auc": 0.559, "status": "bỏ"}, {"feature": "t2m_range", "group": "Thời tiết dự báo", "auc": 0.7971, "status": "bỏ"}, {"feature": "rh_min", "group": "Thời tiết dự báo", "auc": 0.8035, "status": "chọn"}, {"feature": "rh_mean", "group": "Thời tiết dự báo", "auc": 0.7852, "status": "trùng"}, {"feature": "vpd_max", "group": "Thời tiết dự báo", "auc": 0.7635, "status": "trùng"}, {"feature": "vpd_mean", "group": "Thời tiết dự báo", "auc": 0.7633, "status": "chọn"}, {"feature": "wind_max", "group": "Thời tiết dự báo", "auc": 0.5465, "status": "bỏ"}, {"feature": "wind_mean", "group": "Thời tiết dự báo", "auc": 0.5325, "status": "trùng"}, {"feature": "u10_mean", "group": "Thời tiết dự báo", "auc": 0.5001, "status": "bỏ"}, {"feature": "v10_mean", "group": "Thời tiết dự báo", "auc": 0.5224, "status": "bỏ"}, {"feature": "gust_max", "group": "Thời tiết dự báo", "auc": 0.5175, "status": "bỏ"}, {"feature": "rain_24h", "group": "Thời tiết dự báo", "auc": 0.7204, "status": "bỏ"}, {"feature": "soilw", "group": "Thời tiết dự báo", "auc": 0.7034, "status": "bỏ"}, {"feature": "tcdc_mean", "group": "Thời tiết dự báo", "auc": 0.7224, "status": "chọn"}, {"feature": "dswrf", "group": "Thời tiết dự báo", "auc": 0.7202, "status": "chọn"}, {"feature": "rain_3d", "group": "Khô hạn tích lũy", "auc": 0.7016, "status": "chọn"}, {"feature": "rain_7d", "group": "Khô hạn tích lũy", "auc": 0.6709, "status": "bỏ"}, {"feature": "rain_14d", "group": "Khô hạn tích lũy", "auc": 0.6631, "status": "bỏ"}, {"feature": "rain_30d", "group": "Khô hạn tích lũy", "auc": 0.673, "status": "bỏ"}, {"feature": "dry_days", "group": "Khô hạn tích lũy", "auc": 0.678, "status": "bỏ"}, {"feature": "t2m_max_7d", "group": "Khô hạn tích lũy", "auc": 0.5847, "status": "chọn"}, {"feature": "vpd_max_7d", "group": "Khô hạn tích lũy", "auc": 0.6763, "status": "trùng"}, {"feature": "rh_min_7d", "group": "Khô hạn tích lũy", "auc": 0.7286, "status": "bỏ"}, {"feature": "soilw_change_7d", "group": "Khô hạn tích lũy", "auc": 0.6047, "status": "bỏ"}, {"feature": "ffmc", "group": "Chỉ số FWI", "auc": 0.7975, "status": "chọn"}, {"feature": "dmc", "group": "Chỉ số FWI", "auc": 0.7412, "status": "bỏ"}, {"feature": "dc", "group": "Chỉ số FWI", "auc": 0.6985, "status": "bỏ"}, {"feature": "isi", "group": "Chỉ số FWI", "auc": 0.7777, "status": "trùng"}, {"feature": "bui", "group": "Chỉ số FWI", "auc": 0.7394, "status": "trùng"}, {"feature": "fwi", "group": "Chỉ số FWI", "auc": 0.7747, "status": "trùng"}, {"feature": "ndvi_forest", "group": "Thực vật", "auc": 0.6098, "status": "bỏ"}, {"feature": "evi_forest", "group": "Thực vật", "auc": 0.6017, "status": "bỏ"}, {"feature": "ndvi_all", "group": "Thực vật", "auc": 0.5458, "status": "bỏ"}, {"feature": "ndvi_change", "group": "Thực vật", "auc": 0.5621, "status": "bỏ"}, {"feature": "ndvi_age", "group": "Thực vật", "auc": 0.5015, "status": "bỏ"}, {"feature": "oni", "group": "Khí hậu", "auc": 0.5155, "status": "bỏ"}, {"feature": "gfa_climatology", "group": "Khí hậu", "auc": 0.7374, "status": "chọn"}, {"feature": "fire_prev_1d", "group": "Lịch sử cháy", "auc": 0.5866, "status": "bỏ"}, {"feature": "fire_prev_7d", "group": "Lịch sử cháy", "auc": 0.6847, "status": "bỏ"}, {"feature": "fire_prev_30d", "group": "Lịch sử cháy", "auc": 0.7731, "status": "chọn"}, {"feature": "nonforest_fire_prev_7d", "group": "Lịch sử cháy", "auc": 0.5986, "status": "bỏ"}, {"feature": "days_since_fire", "group": "Lịch sử cháy", "auc": 0.7872, "status": "chọn"}, {"feature": "sin_doy", "group": "Mùa", "auc": 0.6593, "status": "chọn"}, {"feature": "cos_doy", "group": "Mùa", "auc": 0.5431, "status": "bỏ"}, {"feature": "lat_center", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.518, "status": "chọn"}, {"feature": "lon_center", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5492, "status": "chọn"}, {"feature": "elevation_mean", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5488, "status": "bỏ"}, {"feature": "elevation_std", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5577, "status": "bỏ"}, {"feature": "slope_mean", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5671, "status": "chọn"}, {"feature": "tree_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5626, "status": "bỏ"}, {"feature": "shrub_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5214, "status": "bỏ"}, {"feature": "grass_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5543, "status": "bỏ"}, {"feature": "crop_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5703, "status": "bỏ"}, {"feature": "urban_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5785, "status": "bỏ"}, {"feature": "bare_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5262, "status": "bỏ"}, {"feature": "water_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5447, "status": "bỏ"}, {"feature": "wetland_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.554, "status": "bỏ"}, {"feature": "mangrove_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5077, "status": "bỏ"}, {"feature": "tree_cover_mean", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.6128, "status": "chọn"}, {"feature": "forest30_ratio", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.6111, "status": "trùng"}, {"feature": "forest_loss_ratio_2001_2020", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.6975, "status": "chọn"}, {"feature": "forest_loss_ratio_2016_2020", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.688, "status": "trùng"}, {"feature": "vietnam_fraction", "group": "Vị trí, địa hình, lớp phủ", "auc": 0.5595, "status": "chọn"}, {"feature": "population_density", "group": "Con người", "auc": 0.5674, "status": "bỏ"}, {"feature": "road_density", "group": "Con người", "auc": 0.5478, "status": "bỏ"}]};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const num = (v, d = 3) => (v == null || Number.isNaN(v)) ? "–" : Number(v).toFixed(d).replace(".", ",");
+const pct = (v, d = 1) => num(v * 100, d) + "%";
+const int = (v) => Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const css = (n) => `var(--${n})`;
+const tip = $("tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.max(e.clientY - tip.offsetHeight - 10, 8); tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function hideTip() { tip.style.display = "none"; }
+function bindTips(root) { root.querySelectorAll("[data-tip]").forEach((n) => { n.addEventListener("mousemove", (e) => showTip(e, n.dataset.tip)); n.addEventListener("mouseleave", hideTip); n.addEventListener("focus", () => { const r = n.getBoundingClientRect(); showTip({ clientX: r.right, clientY: r.top }, n.dataset.tip); }); n.addEventListener("blur", hideTip); }); }
+function svgSize(el, w, h) { el.setAttribute("viewBox", `0 0 ${w} ${h}`); }
+
+const S = D.summary, chosen = D.chosen_step, best = D.best_step;
+$("lead").textContent = `Từ ${S.n_candidates} feature ứng viên, thuật toán chọn ra ${S.selected.length} feature. Nhãn chính là điểm cháy MODIS trong rừng Việt Nam vào ngày hôm sau. Nhãn dùng để train: ${D.train_variant.toLowerCase()}.`;
+$("tiles").innerHTML = [
+  [`${S.n_candidates} → ${S.selected.length}`, "feature ứng viên → được chọn"],
+  [num(chosen.pr_auc), `PR-AUC, gấp ${num(chosen.pr_auc / S.positive_rate, 1)} lần đoán ngẫu nhiên (${num(S.positive_rate)})`],
+  [pct(S.positive_rate, 2), "ô-ngày có cháy rừng (2021–2023)"],
+  [D.train_variant, "nhãn dùng để train"],
+].map(([b, s]) => `<div class="card tile"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+
+// 1. Các bước lọc
+(() => {
+  const steps = [["Ứng viên", S.n_candidates, "Thời tiết, khô hạn, FWI, thực vật, lịch sử cháy, địa hình, con người"], ["Sau kiểm tra chất lượng", S.after_quality, "Bỏ nếu thiếu trên 20% hoặc một giá trị chiếm trên 99%"], ["Sau bỏ trùng thông tin", S.after_redundancy, "Cặp |Spearman| ≥ 0,9: giữ feature mạnh hơn"], ["Sau loại dần bằng mô hình", S.selected.length, "Bộ nhỏ nhất không kém bộ tốt nhất quá 1 sai số chuẩn"]];
+  const w = 900, rowH = 44, left = 200, h = steps.length * rowH + 6, el = $("funnel"); svgSize(el, w, h);
+  const x = (v) => (v / S.n_candidates) * (w - left - 60);
+  let s = "";
+  steps.forEach(([name, v, note], i) => { const y = i * rowH + 4; s += `<text x="${left - 10}" y="${y + 23}" text-anchor="end" class="v">${esc(name)}</text><rect x="${left}" y="${y + 6}" width="${Math.max(x(v), 3)}" height="26" rx="4" fill="${css(i === steps.length - 1 ? "s2" : "s1")}" tabindex="0" data-tip="${esc(`<b>${name}</b>: còn ${v} feature<br>${note}`)}"/><text x="${left + x(v) + 8}" y="${y + 24}" class="v">${v}</text>`; });
+  el.innerHTML = s; bindTips(el);
+})();
+
+// 2. PR-AUC theo số feature
+(() => {
+  const st = [...D.steps].sort((a, b) => a.n_features - b.n_features), el = $("curve"), w = 900, h = 300, m = { l: 52, r: 24, t: 24, b: 40 };
+  svgSize(el, w, h);
+  const xs = st.map((r) => r.n_features), nMin = Math.min(...xs), nMax = Math.max(...xs);
+  const lo = Math.min(...st.map((r) => r.pr_auc)), hi = Math.max(...st.map((r) => r.pr_auc)), pad = (hi - lo) * 0.1 || 0.01, y0 = lo - pad, y1 = hi + pad;
+  const x = (n) => m.l + ((n - nMin) / (nMax - nMin || 1)) * (w - m.l - m.r);
+  const y = (v) => m.t + (1 - (v - y0) / (y1 - y0)) * (h - m.t - m.b);
+  let s = "";
+  for (let i = 0; i <= 4; i++) { const v = y0 + (y1 - y0) * i / 4; s += `<line x1="${m.l}" x2="${w - m.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css("grid")}"/><text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`; }
+  st.forEach((r) => { if (r.n_features % 5 === 0 || r.n_features === nMin || r.n_features === nMax) s += `<text x="${x(r.n_features)}" y="${h - 20}" text-anchor="middle">${r.n_features}</text>`; });
+  s += `<text x="${(w + m.l) / 2}" y="${h - 3}" text-anchor="middle">Số feature</text>`;
+  s += `<rect x="${m.l}" y="${y(best.pr_auc)}" width="${w - m.l - m.r}" height="${Math.max(y(best.pr_auc - chosen.se) - y(best.pr_auc), 1)}" fill="${css("none")}"/>`;
+  s += `<path d="${st.map((r, i) => `${i ? "L" : "M"}${x(r.n_features)},${y(r.pr_auc)}`).join("")}" fill="none" stroke="${css("s1")}" stroke-width="2"/>`;
+  st.forEach((r) => { const c = r.chosen ? "s2" : "s1", rad = r.chosen ? 6 : 4; s += `<circle cx="${x(r.n_features)}" cy="${y(r.pr_auc)}" r="${rad}" fill="${css(c)}" stroke="${css("surface")}" stroke-width="2" tabindex="0" data-tip="${esc(`<b>${r.n_features} feature</b><br>PR-AUC ${num(r.pr_auc)}<br>2021: ${num(r.pr_auc_2021)} · 2022: ${num(r.pr_auc_2022)} · 2023: ${num(r.pr_auc_2023)}<br>So với bộ tốt nhất: ${num(r.delta_vs_best, 4)} (sai số chuẩn ${num(r.se, 4)})${r.chosen ? "<br><b>Được chọn</b>" : r.best ? "<br><b>Tốt nhất</b>" : ""}`)}"/>`; });
+  s += `<text x="${x(chosen.n_features)}" y="${y(chosen.pr_auc) + 22}" text-anchor="middle" class="v">Chọn ${chosen.n_features} feature</text>`;
+  if (best.n_features !== chosen.n_features) s += `<text x="${x(best.n_features)}" y="${y(best.pr_auc) - 10}" text-anchor="middle" class="v">Tốt nhất: ${best.n_features}</text>`;
+  el.innerHTML = s; bindTips(el);
+})();
+
+// Thanh ngang, có thể kèm khoảng tin cậy
+function hbars(el, rows, opts) {
+  const w = 900, rowH = opts.rowH || 30, left = opts.left || 300, m = { t: 6, b: 26 }, h = rows.length * rowH + m.t + m.b;
+  svgSize(el, w, h);
+  const vals = rows.flatMap((r) => [r.v, r.lo ?? r.v, r.hi ?? r.v]), lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+  const x = (v) => left + ((v - lo) / (hi - lo || 1)) * (w - left - 80);
+  let s = `<line x1="${x(0)}" x2="${x(0)}" y1="${m.t}" y2="${h - m.b}" stroke="${css("axis")}"/>`;
+  for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; s += `<text x="${x(v)}" y="${h - 8}" text-anchor="middle">${num(v, opts.d ?? 3)}</text>`; }
+  rows.forEach((r, i) => {
+    const yy = m.t + i * rowH, x0 = Math.min(x(0), x(r.v)), bw = Math.max(Math.abs(x(r.v) - x(0)), 2);
+    s += `<text x="${left - 10}" y="${yy + rowH / 2 + 4}" text-anchor="end" class="v">${esc(r.name)}</text>`;
+    s += `<rect x="${x0}" y="${yy + 6}" width="${bw}" height="${rowH - 12}" rx="3" fill="${css(r.color || "s1")}" tabindex="0" data-tip="${esc(r.tip)}"/>`;
+    if (r.lo != null) s += `<line x1="${x(r.lo)}" x2="${x(r.hi)}" y1="${yy + rowH / 2}" y2="${yy + rowH / 2}" stroke="${css("ink")}" stroke-width="1.5"/><line x1="${x(r.lo)}" x2="${x(r.lo)}" y1="${yy + 9}" y2="${yy + rowH - 9}" stroke="${css("ink")}"/><line x1="${x(r.hi)}" x2="${x(r.hi)}" y1="${yy + 9}" y2="${yy + rowH - 9}" stroke="${css("ink")}"/>`;
+    s += `<text x="${Math.max(x(r.v), x(r.hi ?? r.v), x(0)) + 6}" y="${yy + rowH / 2 + 4}" class="v">${esc(r.label)}</text>`;
+  });
+  el.innerHTML = s; bindTips(el);
+}
+
+hbars($("imp"), [...D.importance].sort((a, b) => b.importance - a.importance).map((r) => ({
+  name: r.feature, v: r.importance, label: num(r.importance, 4),
+  tip: `<b>${r.feature}</b><br>${D.meaning[r.feature]}<br>Nhóm: ${D.group_of[r.feature]}<br>Giảm PR-AUC khi xáo trộn: ${num(r.importance, 4)}`,
+})), { left: 220 });
+
+hbars($("groups"), D.groups.map((r) => ({
+  name: r.group, v: -r.delta, lo: -r.ci_high, hi: -r.ci_low, label: num(-r.delta), color: -r.ci_high > 0 ? "s1" : "axis",
+  tip: `<b>${r.group}</b><br>${r.features}<br>PR-AUC khi bỏ nhóm: ${num(r.pr_auc_without)}<br>Giảm ${num(-r.delta)} (95%: ${num(-r.ci_high)} đến ${num(-r.ci_low)})`,
+})).sort((a, b) => b.v - a.v), { left: 240 });
+
+$("labelnotes").innerHTML = [
+  ["Nhãn chính (label)", "Điểm cháy MODIS (Terra + Aqua) trong Việt Nam, che phủ cây Hansen từ 30%, độ tin cậy 8–9, cháy ngày d+1. Bỏ ngày thiếu một trong hai vệ tinh. Mọi mô hình đều được đánh giá bằng nhãn này."],
+  [`Nhãn để train (label_train): ${D.train_variant}`, D.variant_reason],
+  ["Nhãn phụ giữ trong bảng", "label_gfa (Global Fire Atlas), label_lowconf (MODIS độ tin cậy thấp), label_nonforest (đốt ngoài rừng), n_pixels, frp_max."],
+].map(([a, b]) => `<li><strong>${esc(a)}</strong><span>${esc(b)}</span></li>`).join("");
+
+hbars($("variants"), D.variants.map((r) => ({
+  name: r.variant, v: r.delta, lo: r.variant === "Chỉ nhãn chính" ? null : r.ci_low, hi: r.delta + (r.delta - r.ci_low), label: (r.delta > 0 ? "+" : "") + num(r.delta, 4),
+  color: r.variant === D.train_variant ? "s2" : r.better ? "s1" : "axis",
+  tip: `<b>${r.variant}</b><br>Tỷ lệ dương khi train: ${pct(r.train_positive_rate, 2)}<br>PR-AUC trên nhãn chính: ${num(r.pr_auc)}<br>Chênh: ${num(r.delta, 4)}, cận dưới 95%: ${num(r.ci_low, 4)}${r.variant === D.train_variant ? "<br><b>Được chọn</b>" : ""}`,
+})), { left: 260 });
+
+$("timing").innerHTML = `<thead><tr><th>Nguồn</th><th>Lấy dữ liệu</th><th>Ghi chú</th></tr></thead><tbody>` + D.timing.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") + `</tbody>`;
+$("dsnote").innerHTML = `<code>data/processed/dataset.parquet</code>: ${int(D.dataset_rows)} dòng ô-ngày, 460 ô, từ 31/1/2021 đến 31/12/2025, gồm ${S.selected.length} feature, nhãn chính, nhãn train và các nhãn phụ. Chưa chia train/test.`;
+$("years").innerHTML = `<thead><tr><th>Năm</th><th class="n">Dòng</th><th class="n">Có nhãn</th><th class="n">Nhãn chính</th><th class="n">label_train</th><th class="n">GFA</th></tr></thead><tbody>` + D.years.map((r) => `<tr><td>${r.year}</td><td class="n">${int(r.rows)}</td><td class="n">${int(r.labelled)}</td><td class="n">${pct(r.label, 2)}</td><td class="n">${pct(r.label_train, 2)}</td><td class="n">${pct(r.gfa, 2)}</td></tr>`).join("") + `</tbody>`;
+const status = { "chọn": ["good", "được chọn"], "loại dần": ["warn", "bị loại ở bước 4"], "trùng": ["warn", "trùng thông tin"], "bỏ": ["bad", "bỏ ở bước 1"] };
+$("all").innerHTML = `<thead><tr><th>Feature</th><th>Nhóm</th><th>Ý nghĩa</th><th class="n">ROC-AUC riêng</th><th>Kết quả</th></tr></thead><tbody>` + [...D.candidates].sort((a, b) => (a.status === "chọn" ? 0 : 1) - (b.status === "chọn" ? 0 : 1) || b.auc - a.auc).map((r) => `<tr><td><code>${r.feature}</code></td><td>${esc(r.group)}</td><td>${esc(D.meaning[r.feature])}</td><td class="n">${num(r.auc)}</td><td><span class="pill ${status[r.status][0]}">${status[r.status][1]}</span></td></tr>`).join("") + `</tbody>`;
+</script>
+</body>
+</html>

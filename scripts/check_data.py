@@ -22,11 +22,13 @@ REQUIRED = [
     ("data/processed/gfa_vietnam_ignitions.parquet", 1, "điểm cháy GFA"),
     ("data/processed/fire_labels_gfa.parquet", 1, "nhãn ô-ngày từ GFA"),
     ("data/processed/modis_fire_pixels.parquet", 1, "điểm cháy MODIS"),
-    ("data/processed/modis_ndvi_cells.parquet", 1, "NDVI, EVI theo ô (đang tải dở)"),
+    ("data/processed/modis_ndvi_cells.parquet", 1, "NDVI, EVI theo ô"),
     ("data/raw/gfs_cells", 1824, "GFS theo ngày"),
     ("data/raw/modis_fire/items.json", 1, "danh sách file MODIS, dùng để biết ngày thiếu"),
-    ("data/raw/modis_ndvi", 200, "NDVI từng file, cần để tải tiếp"),
+    ("data/raw/modis_ndvi", 1129, "NDVI từng file"),
     ("data/raw/climate/oni.data", 1, "chỉ số ONI"),
+    ("data/processed/labels.parquet", 1, "nhãn: python -m src.preprocessing.build_labels"),
+    ("data/processed/dataset.parquet", 1, "bảng train: chạy các lệnh trong docs/FEATURE_SELECTION.md"),
     ("data/raw/admin/gadm41_VNM_1.json.zip", 1, "GADM: python -m src.data_ingestion.download_reference --only gadm"),
 ]
 

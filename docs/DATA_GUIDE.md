@@ -2,7 +2,7 @@
 
 Biểu đồ và bản đồ xem trong [`data_exploration.html`](data_exploration.html), mở trực tiếp bằng trình duyệt.
 
-**Trạng thái (05/11/2026):** đã có 12 bộ dữ liệu, trong đó **NDVI, EVI mới tải được 200/1.129 file**. Chưa lọc feature, chưa chốt nhãn, chưa train. Bảng train `features.parquet` chưa được tạo.
+**Trạng thái (06/11/2026):** đủ 12 bộ dữ liệu, NDVI, EVI đã tải đủ 1.129 file. Đã gán nhãn và lọc feature, bảng train là `data/processed/dataset.parquet` (xem [`FEATURE_SELECTION.md`](FEATURE_SELECTION.md)). Chưa chia train/test, chưa train.
 
 ## 1. Lấy dữ liệu về máy
 
@@ -34,10 +34,10 @@ python scripts/check_data.py
 | `processed/` | 4,5 MB | Có | Các bảng đã gộp, đủ để phân tích |
 | `raw/gfs_cells/` | 62 MB | Có | Thời tiết GFS, một file mỗi ngày |
 | `raw/modis_fire/` | 19 MB | Có | Điểm cháy theo từng file nguồn, `items.json` |
-| `raw/modis_ndvi/` | 2,6 MB | Có | NDVI theo từng file nguồn, **cần để tải tiếp** |
+| `raw/modis_ndvi/` | 15 MB | Có | NDVI theo từng file nguồn (1.129 file) |
 | `raw/climate/` | 8 KB | Có | Chỉ số ONI |
 | `raw/admin/` | 228 KB | Không | GADM, ranh giới tỉnh |
-| `raw/hansen/` | 1,8 GB | Không | **Tải tiếp NDVI**, gắn lại độ che phủ cho MODIS |
+| `raw/hansen/` | 1,8 GB | Không | Tính lại NDVI, gắn lại độ che phủ cho MODIS |
 | `raw/gfa/` | 813 MB | Không | Tính lại `gfa_vietnam_ignitions` |
 | `raw/human/` | 879 MB | Không | Tính lại `human_cells` |
 
@@ -45,30 +45,19 @@ Nếu Drive không tải được, Hansen lấy bằng `python -m src.data_inges
 
 WorldCover và DEM được đọc trực tiếp từ S3 khi chạy `download_static`, không lưu file gốc.
 
-## 2. Việc dang dở: tải tiếp NDVI, EVI
+## 2. NDVI, EVI
 
-Máy trước dừng giữa chừng vì thiếu RAM. Đã có 200 file: **chỉ vệ tinh Terra, kỳ 29/09/2020 đến 22/03/2023**, trong đó kỳ 22/03/2022 và 22/03/2023 chưa đủ 5 mảnh. Còn lại Terra đến 2025 và toàn bộ Aqua.
+Đã tải đủ 1.129 file (Terra và Aqua, 21/09/2020 đến 27/12/2025). Nguồn không có kỳ nào từ 7/2025 đến 11/2025 cho cả hai vệ tinh, và thiếu vài kỳ Terra trong 2022–2024. 35 kỳ có hai phiên bản do NASA xử lý lại; khi dựng feature lấy bản mới nhất.
 
-Nhờ bạn xem xét tải tiếp trên máy có nhiều RAM trống và mạng ổn định:
-
-```bash
-# Cần data/raw/hansen và data/raw/admin. Có sẵn trên Drive, hoặc tải bằng download_reference.
-python -m src.data_ingestion.download_modis_ndvi --start 2020-10-01 --end 2025-12-31 --workers 4
-python scripts/explore_data.py
-```
-
-- Không cần tài khoản. Nguồn là Planetary Computer.
-- Với 4 luồng đo được khoảng 4 file/phút, nên còn khoảng 4 giờ. Tốc độ phụ thuộc vào đường truyền.
-- Bị dừng thì chạy lại đúng lệnh trên, các file đã có sẽ được bỏ qua. Gộp phần đang có: thêm `--merge-only`.
-- Xong thì đẩy lại `data/raw/modis_ndvi/` và `data/processed/` lên Drive, sửa số liệu trạng thái trong file này và trong bảng của `scripts/data_exploration_template.html`.
+Tải lại trên máy khác: `python -m src.data_ingestion.download_modis_ndvi --start 2020-10-01 --end 2025-12-31 --workers 8` (cần `data/raw/hansen` và `data/raw/admin`). Máy chủ ở châu Âu nên mỗi luồng chờ lâu; 8 luồng được khoảng 150 file/giờ.
 
 ## 3. Lưới và quy ước thời gian
 
 - **Lưới:** 460 ô 0,25 độ (khoảng 27 km), mã `VN_025_<vĩ độ x100>_<kinh độ x100>` là **tâm ô**.
 - **Biên giới:** 312 ô gần trọn trong Việt Nam, 148 ô có phần ngoài Việt Nam, 54 ô dưới một nửa. Xem `cell_vietnam_fraction.parquet`.
-- **Dự báo:** phát lúc 16:00 giờ Việt Nam ngày `d`, dự báo cửa sổ 01:00 ngày `d+1` đến 01:00 ngày `d+2`.
+- **Dự báo:** phát lúc 16:00 giờ Việt Nam ngày `d`, dự báo khoảng 16:00 ngày `d` đến 16:00 ngày `d+1` (GFS run 00 UTC, bước +9h đến +33h).
 - **Chống lộ thông tin:** đầu vào chỉ được dùng cái đã có trước 16:00 ngày `d`.
-- **Chia tập đã chốt:** train 2021–2023, validation 2024, test 2025. GFS trên AWS chỉ có từ 01/01/2021 nên không có 2020.
+- **Chia tập dự kiến (nhóm chốt sau):** train 2021–2023, validation 2024, test 2025. GFS trên AWS chỉ có từ 01/01/2021 nên không có 2020.
 - **Giữ kỷ luật với test:** không phân tích quan hệ giữa đầu vào và cháy trên năm 2025 trước bước đánh giá cuối.
 
 ## 4. Các bộ dữ liệu
@@ -81,10 +70,10 @@ python scripts/explore_data.py
 | 4 | WorldPop 2020 | Đầu vào | Mật độ dân số | Tĩnh | Đủ |
 | 5 | OpenStreetMap | Đầu vào | Mật độ đường | Tĩnh | Đủ |
 | 6 | Hansen GFC v1.12 | Đầu vào | Che phủ cây 2000, mất rừng | Tĩnh | Đủ |
-| 7 | MODIS MOD13A1, MYD13A1 | Đầu vào | NDVI, EVI | Kỳ 16 ngày | **Tải dở** |
+| 7 | MODIS MOD13A1, MYD13A1 | Đầu vào | NDVI, EVI | Kỳ 16 ngày | Đủ, nguồn thiếu 7–11/2025 |
 | 8 | Chỉ số ONI (NOAA) | Thử nghiệm | El Niño, La Niña | Theo tháng | Đủ |
-| 9 | Global Fire Atlas | Nhãn ứng viên | Điểm bắt đầu đám cháy lớn | 2001 đến 02/2026 | Đủ |
-| 10 | MODIS MOD14A1, MYD14A1 | Nhãn ứng viên | Điểm cháy 1 km | 12/2020 đến 01/2026 | Thiếu 160 ngày |
+| 9 | Global Fire Atlas | Nhãn phụ | Điểm bắt đầu đám cháy lớn | 2001 đến 02/2026 | Đủ |
+| 10 | MODIS MOD14A1, MYD14A1 | **Nhãn chính** | Điểm cháy 1 km | 12/2020 đến 01/2026 | Thiếu 160 ngày |
 | 11 | 33 vụ cháy trên báo | Đối chiếu | Kiểm tra nhãn, không dùng để train | 2019–2026 | 33 vụ |
 | 12 | GADM 4.1 | Phụ trợ | Ranh giới tỉnh, lọc trong Việt Nam | Tĩnh | Đủ |
 
@@ -138,19 +127,17 @@ python scripts/explore_data.py
 1. **Ngày thiếu không phải ngày không cháy.** MODIS không có vệ tinh nào trong: 11–18/12/2022, 26/02–05/03/2023, 01–08/11/2023, 04/07–16/11/2025. Ngoài ra còn những đợt chỉ có một vệ tinh. Tính ngày có dữ liệu từ `data/raw/modis_fire/items.json`, xem `fire_coverage` trong `scripts/explore_data.py`. Giai đoạn 07–11/2025 cũng không có NDVI.
 2. **Điểm MODIS chưa phải cháy rừng.** Có 15,9% điểm ngoài Việt Nam, và trong số còn lại 37,4% có che phủ cây dưới 30%. Lọc bằng `in_vietnam`, `tree_cover_2000`. Hansen là số năm 2000 nên chưa phản ánh rừng đã mất.
 3. **Nhãn GFA không có nghĩa là cháy rừng đã xác nhận.** GFA suy từ vùng cháy của MCD64A1, ngày có thể lệch. Trên 21 vụ từ 2021, GFA nhãn rừng khớp 1 vụ, mức trùng hợp 2%.
-4. **Chia ngày phát và ngày cháy.** Nhãn GFA đã dời sang ngày phát, MODIS thì chưa. Khi gán nhãn MODIS phải kiểm tra thêm giờ bay của vệ tinh so với cửa sổ dự báo; việc này chưa làm.
-5. **Mất cân bằng lớn.** Trên train 2021–2023, tỷ lệ dương 0,53% với GFA và 2,74% với MODIS có rừng. Dùng PR-AUC, không dùng accuracy.
-6. **Hai ngày thiếu GFS làm đứt chuỗi.** `rain_7d` trống 7 ngày, `rain_30d` trống 30 ngày sau mỗi ngày thiếu.
+4. **Chia ngày phát và ngày cháy.** Trong `labels.parquet`, cột `date` là ngày phát; nhãn lấy điểm cháy MODIS ngày UTC d+1, hai lượt bay ban ngày (khoảng 10:30 và 13:30) nằm trong khoảng dự báo. Lượt ban đêm của ngày d+1 rơi ra sau khoảng dự báo, chấp nhận lệch này.
+5. **Mất cân bằng lớn.** Trên 2021–2023, tỷ lệ dương 0,53% với GFA và 2,66% với nhãn chính MODIS. Dùng PR-AUC, không dùng accuracy.
+6. **Hai ngày thiếu GFS.** Tổng tích lũy được ước bằng trung bình các ngày có nhân với độ dài cửa sổ, khi có ít nhất 80% số ngày.
 7. **Độ ẩm đất thiếu ở 13 ô, gồm 12 ô nhiều nước và `VN_025_2175_10500`.** Chưa rõ lý do của ô cuối, vì ô này 85% rừng.
 
 ## 7. Bước tiếp theo
 
-Nhóm xem `data_exploration.html`, phần cuối có danh sách quyết định: chọn nhãn, ngưỡng rừng, mức tin cậy MODIS, xử lý ngày thiếu, tải tiếp NDVI. Sau đó mới:
+Đã gán nhãn và lọc feature, kết quả trong [`FEATURE_SELECTION.md`](FEATURE_SELECTION.md) và `feature_selection.html`. Việc còn lại:
 
-1. Chốt nhãn trong `src/preprocessing/build_fire_labels.py`. Hiện code chỉ tạo nhãn GFA.
-2. Thêm NDVI, Hansen, ONI vào `src/features/build_dataset.py`. Hiện code chưa dùng ba bộ này. Chạy `python -m src.features.build_dataset`.
-3. Thêm nhóm feature mới vào `scripts/evaluate_features.py` rồi chọn feature bằng train và validation, không mở test 2025.
-4. Train.
+1. Nhóm duyệt 17 feature và nhãn.
+2. Chia train, validation, test từ `data/processed/dataset.parquet`, rồi train. Đánh giá bằng cột `label`.
 
 ## 8. Tính lại từng bước
 
@@ -164,6 +151,10 @@ Nhóm xem `data_exploration.html`, phần cuối có danh sách quyết định:
 | `python -m src.data_ingestion.download_modis_ndvi --start 2020-10-01 --end 2025-12-31` | `hansen_cells`, `modis_ndvi_cells` |
 | `python scripts/validate_labels_with_events.py` | `event_validation.parquet` |
 | `python scripts/explore_data.py` | Thêm cột cho MODIS, `cell_vietnam_fraction`, `data_exploration.html` |
+| `python -m src.preprocessing.build_labels` | `labels.parquet`: nhãn chính MODIS và nhãn phụ |
+| `python -m src.features.build_dataset` | `features_candidates.parquet`: 67 feature ứng viên |
+| `python scripts/select_features.py` | `feature_selection/`: kết quả lọc, khoảng 1 giờ |
+| `python scripts/report_feature_selection.py` | `dataset.parquet`, `FEATURE_SELECTION.md`, `feature_selection.html` |
 
 Đọc GRIB của GFS cần `eccodes`. Trên Windows đã chạy được với gói `cfgrib` và `eccodes` từ pip.
 
