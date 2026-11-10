@@ -89,7 +89,11 @@ desktop.ini
 /data/raw/
 /data/interim/
 /data/static/
-/data/reports/
+/data/reports/*
+# Keep feature selection results (small CSV/JSON): they document why the 17 features were chosen
+!/data/reports/feature_selection/
+!/data/reports/feature_selection/*.csv
+!/data/reports/feature_selection/*.json
 
 # Keep data grid definitions and guidance files
 !/data/processed/README.md

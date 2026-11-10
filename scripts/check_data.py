@@ -53,7 +53,7 @@ REQUIRED = [
     (MODIS_FIRE_PIXELS_PATH, 1, "[interim] điểm cháy MODIS"),
     (MODIS_NDVI_CELLS_PATH, 1, "[interim] NDVI, EVI tổng hợp theo ô"),
     (LABELS_PATH, 1, "[interim] nhãn chuẩn từ MODIS & GFA"),
-    (FEATURES_CANDIDATES_PATH, 1, "[interim] 53 đặc trưng ứng viên tiền chọn lọc"),
+    (FEATURES_CANDIDATES_PATH, 1, "[interim] 67 đặc trưng ứng viên tiền chọn lọc"),
     
     # 3. Reports & Feature Selection
     (FEATURE_SELECTION_DIR, 8, "[reports] 7 tệp CSV đánh giá + summary.json chọn đặc trưng"),

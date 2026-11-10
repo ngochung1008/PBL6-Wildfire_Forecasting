@@ -1,0 +1,11 @@
+dropped,kept,spearman_abs
+rh_mean,rh_min,0.912
+isi,ffmc,0.982
+fwi,ffmc,0.973
+vpd_max,rh_min,0.926
+bui,dmc,0.992
+forest_loss_ratio_2016_2020,forest_loss_ratio_2001_2020,0.91
+vpd_max_7d,rh_min_7d,0.902
+forest30_ratio,tree_cover_mean,0.987
+t2m_mean,t2m_max,0.935
+wind_mean,wind_max,0.952

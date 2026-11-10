@@ -40,7 +40,7 @@ X_train, y_train = train_df[FEATURES], train_df["label"]
 
 ## 🟡 2. CÁC TỆP BƯỚC ĐỆM / TRUNG GIAN (KHÔNG DÙNG ĐỂ TRAIN TRỰC TIẾP)
 
-Tất cả các tệp dưới đây là các mảnh ghép dữ liệu trung gian đã được gộp vào `dataset.parquet`. Bạn **không cần nạp lại** trừ khi muốn nghiên cứu sâu từng thành phần:
+Tất cả các tệp dưới đây là các mảnh ghép dữ liệu trung gian đã được gộp vào `dataset.parquet`. Lưới `vietnam_grid_025_forest.geojson` nằm ở `data/processed/`, `event_validation.parquet` và `exploration_summary.json` ở `data/reports/`, các tệp còn lại ở `data/interim/` (xem `src/core/config/settings.py`). Bạn **không cần nạp lại** trừ khi muốn nghiên cứu sâu từng thành phần:
 
 | Tên Tệp | Định dạng | Nội dung |
 |---|---|---|
@@ -60,13 +60,13 @@ Tất cả các tệp dưới đây là các mảnh ghép dữ liệu trung gian
 
 ---
 
-## 🔵 3. THƯ MỤC `feature_selection/` (BÁO CÁO AUDIT LỌC BIẾN)
+## 🔵 3. THƯ MỤC `data/reports/feature_selection/` (BÁO CÁO AUDIT LỌC BIẾN)
 
 Thư mục này **CHỈ CHỨA CÁC BÁO CÁO THỐNG KÊ (CSV & JSON)** ghi lại các bước chạy thuật toán lọc biến từ 67 đặc trưng xuống 17 đặc trưng. **KHÔNG CHỨA DỮ LIỆU ĐỂ TRAIN MÔ HÌNH**:
 
 * `1_quality.csv`: Kiểm tra missing value và giá trị trội.
 * `2_univariate.csv`: Đánh giá ROC-AUC đơn lẻ từng biến qua các năm 2021, 2022, 2023.
-* `3_redundancy.csv`: Danh sách 10 cặp biến có tương quan Spearman \|r\| ≥ 0.85 bị loại bỏ.
+* `3_redundancy.csv`: Danh sách 10 cặp biến có tương quan Spearman \|r\| ≥ 0.9 bị loại bỏ.
 * `4_elimination.csv` & `4_importance.csv`: Lịch sử loại trừ đệ quy (RFE) và trọng số tầm quan trọng của 17 đặc trưng được chọn.
 * `5_group_ablation.csv`: Mức độ sụt giảm PR-AUC khi triệt tiêu từng nhóm đặc trưng.
 * `6_label_variants.csv`: So sánh hiệu năng giữa các biến thể nhãn.

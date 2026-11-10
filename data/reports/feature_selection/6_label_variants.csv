@@ -1,0 +1,6 @@
+variant,train_positive_rate,pr_auc,pr_auc_2021,pr_auc_2022,pr_auc_2023,delta,ci_low,better
+Chỉ nhãn chính,0.0266,0.2534,0.2831,0.18,0.2972,0.0,0.0,False
+Thêm GFA,0.0306,0.2466,0.278,0.1689,0.2928,-0.0069,-0.0099,False
+Thêm MODIS tin cậy thấp,0.0274,0.2508,0.2784,0.18,0.294,-0.0026,-0.0052,False
+Bỏ dòng chỉ có tin cậy thấp,0.0266,0.2512,0.2847,0.1776,0.2914,-0.0022,-0.0042,False
+Thêm cháy ngoài rừng,0.0388,0.247,0.2738,0.1712,0.2959,-0.0064,-0.0101,False
