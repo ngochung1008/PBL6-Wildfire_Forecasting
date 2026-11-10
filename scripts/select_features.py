@@ -28,8 +28,12 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 ROOT = Path(__file__).resolve().parent.parent
-PROCESSED = ROOT / "data" / "processed"
-OUT_DIR = PROCESSED / "feature_selection"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.config import FEATURES_CANDIDATES_PATH, LABELS_PATH, FEATURE_SELECTION_DIR
+
+OUT_DIR = FEATURE_SELECTION_DIR
 YEARS = ("2021", "2022", "2023")
 MAX_MISSING = 0.20
 MAX_DOMINANT = 0.99
@@ -69,8 +73,8 @@ def log(message: str) -> None:
 
 
 def load() -> pd.DataFrame:
-    features = pd.read_parquet(PROCESSED / "features_candidates.parquet")
-    labels = pd.read_parquet(PROCESSED / "labels.parquet")
+    features = pd.read_parquet(FEATURES_CANDIDATES_PATH)
+    labels = pd.read_parquet(LABELS_PATH)
     table = features.merge(labels, on=["grid_id", "date"], how="inner")
     table = table[table["label"].notna() & table["date"].str[:4].isin(YEARS)].reset_index(drop=True)
     table["year"] = table["date"].str[:4]

@@ -17,13 +17,15 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
+from src.config import EVENT_VALIDATION_PATH, FIRE_EVENTS_JSON_PATH, GFA_IGNITIONS_PATH
 from scripts.match_fire_events import RADIUS_KM, USABLE_LEVELS, haversine_km
 
-EVENTS = ROOT / "data" / "events" / "fire_events_vietnam.json"
-IGNITIONS = ROOT / "data" / "processed" / "gfa_vietnam_ignitions.parquet"
-OUT = ROOT / "data" / "processed" / "event_validation.parquet"
+EVENTS = FIRE_EVENTS_JSON_PATH
+IGNITIONS = GFA_IGNITIONS_PATH
+OUT = EVENT_VALIDATION_PATH
 TOLERANCE_DAYS = 3
 LAST_GFA_DAY = pd.Timestamp("2026-02-28")
 

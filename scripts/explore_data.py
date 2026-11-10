@@ -21,19 +21,37 @@ import pandas as pd
 from shapely.geometry import box
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
+from src.config import (
+    ADMIN_RAW_DIR,
+    CELL_VIETNAM_FRACTION_PATH,
+    CLIMATE_RAW_DIR,
+    DOCS_DIR,
+    EXPLORATION_SUMMARY_PATH,
+    FIRE_EVENTS_JSON_PATH,
+    FIRE_LABELS_GFA_PATH,
+    GFA_IGNITIONS_PATH,
+    GFS_CELLS_DIR,
+    GRID_GEOJSON_PATH,
+    HANSEN_CELLS_PATH,
+    HUMAN_CELLS_PATH,
+    MODIS_FIRE_PIXELS_PATH,
+    MODIS_FIRE_RAW_DIR,
+    MODIS_NDVI_CELLS_PATH,
+    STATIC_CELLS_PATH,
+)
 from scripts.match_fire_events import RADIUS_KM, USABLE_LEVELS, haversine_km
 from src.features.build_dataset import build
 
-PROCESSED = ROOT / "data" / "processed"
-GFS_DIR = ROOT / "data" / "raw" / "gfs_cells"
-FIRE_ITEMS = ROOT / "data" / "raw" / "modis_fire" / "items.json"
-GADM_ZIP = ROOT / "data" / "raw" / "admin" / "gadm41_VNM_1.json.zip"
-ONI_PATH = ROOT / "data" / "raw" / "climate" / "oni.data"
-EVENTS_PATH = ROOT / "data" / "events" / "fire_events_vietnam.json"
+GFS_DIR = GFS_CELLS_DIR
+FIRE_ITEMS = MODIS_FIRE_RAW_DIR / "items.json"
+GADM_ZIP = ADMIN_RAW_DIR / "gadm41_VNM_1.json.zip"
+ONI_PATH = CLIMATE_RAW_DIR / "oni.data"
+EVENTS_PATH = FIRE_EVENTS_JSON_PATH
 TEMPLATE = ROOT / "scripts" / "data_exploration_template.html"
-OUT_HTML = ROOT / "docs" / "data_exploration.html"
+OUT_HTML = DOCS_DIR / "data_exploration.html"
 FOREST_COVER = 30
 YEARS = [2021, 2022, 2023, 2024, 2025]
 REGIONS = [("Bắc Bộ", 20.0, 90.0), ("Bắc Trung Bộ", 16.0, 20.0), ("Nam Trung Bộ, Tây Nguyên", 11.5, 16.0), ("Nam Bộ", 0.0, 11.5)]
@@ -65,7 +83,7 @@ def region_of(lat: np.ndarray) -> np.ndarray:
 
 
 def enrich_fire_pixels(vietnam) -> pd.DataFrame:
-    path = PROCESSED / "modis_fire_pixels.parquet"
+    path = MODIS_FIRE_PIXELS_PATH
     table = pd.read_parquet(path)
     if {"in_vietnam", "tree_cover_2000"} <= set(table.columns):
         return table
@@ -129,7 +147,7 @@ def month_coverage(ndvi: pd.DataFrame, covered: dict[str, set[str]]) -> dict:
 
 
 def cell_table(vietnam) -> pd.DataFrame:
-    grid = json.loads((PROCESSED / "vietnam_grid_025_forest.geojson").read_text(encoding="utf-8"))
+    grid = json.loads(GRID_GEOJSON_PATH.read_text(encoding="utf-8"))
     rows = []
     for feature in grid["features"]:
         p = feature["properties"]
@@ -145,10 +163,10 @@ def cell_table(vietnam) -> pd.DataFrame:
             }
         )
     table = pd.DataFrame(rows)
-    table[["grid_id", "vietnam_fraction"]].to_parquet(PROCESSED / "cell_vietnam_fraction.parquet", index=False)
-    static = pd.read_parquet(PROCESSED / "static_cells.parquet")[["grid_id", "elevation_mean", "slope_mean", "crop_ratio", "urban_ratio"]]
-    human = pd.read_parquet(PROCESSED / "human_cells.parquet")
-    hansen = pd.read_parquet(PROCESSED / "hansen_cells.parquet")[["grid_id", "tree_cover_mean", "forest_loss_ratio_2001_2020"]]
+    table[["grid_id", "vietnam_fraction"]].to_parquet(CELL_VIETNAM_FRACTION_PATH, index=False)
+    static = pd.read_parquet(STATIC_CELLS_PATH)[["grid_id", "elevation_mean", "slope_mean", "crop_ratio", "urban_ratio"]]
+    human = pd.read_parquet(HUMAN_CELLS_PATH)
+    hansen = pd.read_parquet(HANSEN_CELLS_PATH)[["grid_id", "tree_cover_mean", "forest_loss_ratio_2001_2020"]]
     return table.merge(static, on="grid_id").merge(human, on="grid_id").merge(hansen, on="grid_id")
 
 
@@ -254,9 +272,9 @@ def main() -> None:
     cells = cell_table(vietnam)
     cells["region"] = region_of(cells["lat"].to_numpy())
     pixels = enrich_fire_pixels(vietnam)
-    gfa = pd.read_parquet(PROCESSED / "gfa_vietnam_ignitions.parquet")
-    labels = pd.read_parquet(PROCESSED / "fire_labels_gfa.parquet")
-    ndvi = pd.read_parquet(PROCESSED / "modis_ndvi_cells.parquet")
+    gfa = pd.read_parquet(GFA_IGNITIONS_PATH)
+    labels = pd.read_parquet(FIRE_LABELS_GFA_PATH)
+    ndvi = pd.read_parquet(MODIS_NDVI_CELLS_PATH)
     events = json.loads(EVENTS_PATH.read_text(encoding="utf-8"))["events"]
     covered, available = fire_coverage()
     cell_ids = set(cells["grid_id"])
@@ -375,7 +393,7 @@ def main() -> None:
     data["oni"] = oni
 
     payload = json.dumps(data, ensure_ascii=False, allow_nan=False, default=str)
-    (PROCESSED / "exploration_summary.json").write_text(payload, encoding="utf-8")
+    EXPLORATION_SUMMARY_PATH.write_text(payload, encoding="utf-8")
     if TEMPLATE.exists():
         OUT_HTML.write_text(TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", payload.replace("</", "<\\/")), encoding="utf-8", newline="\n")
         print(f"Đã ghi {OUT_HTML}", flush=True)

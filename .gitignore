@@ -1,71 +1,126 @@
-# Python cache and tooling
+# =============================================================================
+# PBL6 Wildfire Forecasting - .gitignore
+# Clean, robust ignore rules for Machine Learning & Geospatial Pipelines
+# =============================================================================
+
+# --- 1. Python Cache, Bytecode & Build Artifacts ---
 __pycache__/
 *.py[cod]
 *$py.class
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
+*.so
+.Python
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+*.egg-info/
+*.egg
+MANIFEST
 
-# Virtual environments
+# --- 2. Virtual Environments ---
 .venv/
 venv/
 env/
 ENV/
+env.bak/
+venv.bak/
 
-# Environment files and local secrets
+# --- 3. Testing, Linting & Type Checking ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+.hypothesis/
+
+# --- 4. Jupyter Notebook Checkpoints ---
+.ipynb_checkpoints/
+*-checkpoint.ipynb
+
+# --- 5. Environment Files, Secrets & Cloud Credentials ---
 .env
 .env.*
 !.env.example
 *.pem
 *.key
+*.crt
+*.token
+.modal.toml
+credentials.json
+client_secret*.json
 
-# Jupyter local state
-.ipynb_checkpoints/
+# --- 6. IDE, OS & Editor Artifacts ---
+.vscode/
+!.vscode/extensions.json
+.idea/
+*.code-workspace
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+desktop.ini
+*.swp
+*.swo
+*~
 
-# Generated datasets and pipeline outputs
-storage/raw/**
-storage/processed/**
-storage/checkpoints/**
-storage/exports/**
-
-# Trained models and other large generated artifacts
-*.joblib
-*.pt
-*.pth
-*.pkl
-*.h5
-*.hdf5
-*.onnx
+# --- 7. Large Data Formats & Generated Binary Datasets ---
 *.parquet
 *.feather
+*.h5
+*.hdf5
+*.nc
+*.nc4
+*.grib
+*.grib2
+*.grb
+*.grb2
+*.tif
+*.tiff
 *.sqlite
 *.sqlite3
 *.db
 *.csv
 
-# Keep project metadata files that may be intentionally committed
+# --- 8. Data Lakehouse Tiers (Raw, Interim, Static & Cache) ---
+/data/raw/
+/data/interim/
+/data/static/
+/data/reports/
+
+# Keep data grid definitions and guidance files
+!/data/processed/README.md
+!/data/processed/*.geojson
+!/data/events/*.json
+!/data/events/*.geojson
+
+# Storage directories
+/storage/raw/
+/storage/processed/
+/storage/checkpoints/
+/storage/exports/
 !storage/**/.gitkeep
 
-# IDE and operating-system files
-.vscode/
-.idea/
-*.code-workspace
-.DS_Store
-Thumbs.db
-desktop.ini
+# --- 9. Model Training Weights & Checkpoint Binaries ---
+/models/
+/checkpoints/
+*.joblib
+*.booster
+*.pt
+*.pth
+*.pkl
+*.bin
+*.onnx
+*.tflite
 
-# Logs and temporary files
+# --- 10. Logs, Temporary Files & Scratch ---
 *.log
 *.tmp
 *.temp
 *.bak
-
-# Model training checkpoints & binary bundles
-checkpoints/
-*.bin
-data/raw/
-data/static/
-reports/
-data/processed/exploration_summary.json
+scratch/
+/reports/*.log
+/reports/*.tmp

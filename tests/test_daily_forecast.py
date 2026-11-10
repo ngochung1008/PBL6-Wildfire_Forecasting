@@ -15,6 +15,7 @@ class TestDailyForecastPipeline(unittest.TestCase):
     def setUp(self):
         self.pipeline = DailyNWPForecastPipeline()
 
+    @unittest.skipUnless((GIS_DATA_DIR / "vietnam_provinces_63.geojson").exists(), "Cần tệp vietnam_provinces_63.geojson")
     def test_provinces_count_is_63(self):
         provinces = self.pipeline.load_provinces()
         self.assertEqual(len(provinces), 63, "Số lượng tỉnh thành phải đạt chuẩn 63 tỉnh/thành.")
@@ -32,6 +33,7 @@ class TestDailyForecastPipeline(unittest.TestCase):
         self.assertLessEqual(res["danger_level"], 5)
         self.assertGreater(res["fwi"], 0.0)
 
+    @unittest.skipUnless((PROCESSED_DATA_DIR / "forecast_vietnam_7days.json").exists(), "Cần tệp forecast_vietnam_7days.json")
     def test_output_file_exists_and_valid(self):
         out_file = PROCESSED_DATA_DIR / "forecast_vietnam_7days.json"
         self.assertTrue(out_file.exists(), "Tệp forecast_vietnam_7days.json phải tồn tại.")

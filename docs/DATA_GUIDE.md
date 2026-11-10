@@ -93,11 +93,11 @@ Tải lại trên máy khác: `python -m src.data_ingestion.download_modis_ndvi 
 | `soilw` | 1 x 460 (lead 9) | Thể tích; **13 ô luôn trống** |
 | `apcp_window` | 460 | mm, tích lũy từ lead 9 đến 33 |
 
-**`data/processed/fire_labels_gfa.parquet`**: chỉ có các dòng có cháy. `grid_id`, `date` là **ngày phát dự báo** (cháy ngày `d+1` gán cho `d`), `n_fires`, `fire_label`.
+**`data/interim/fire_labels_gfa.parquet`**: chỉ có các dòng có cháy. `grid_id`, `date` là **ngày phát dự báo** (cháy ngày `d+1` gán cho `d`), `n_fires`, `fire_label`.
 
-**`data/processed/gfa_vietnam_ignitions.parquet`**: `fire_ID`, `lat`, `lon`, `size`, `start_date`, `end_date`, `landcover`, `wc_class`, `grid_id`, `in_forest_grid`, `forest_fire`.
+**`data/interim/gfa_vietnam_ignitions.parquet`**: `fire_ID`, `lat`, `lon`, `size`, `start_date`, `end_date`, `landcover`, `wc_class`, `grid_id`, `in_forest_grid`, `forest_fire`.
 
-**`data/processed/modis_fire_pixels.parquet`**: mỗi dòng là một điểm cháy.
+**`data/interim/modis_fire_pixels.parquet`**: mỗi dòng là một điểm cháy.
 
 | Cột | Ý nghĩa |
 |---|---|
@@ -109,18 +109,18 @@ Tải lại trên máy khác: `python -m src.data_ingestion.download_modis_ndvi 
 | `in_vietnam` | Nằm trong ranh giới GADM |
 | `tree_cover_2000` | Che phủ cây Hansen (%), lấy mẫu khoảng 440 m |
 
-**`data/processed/modis_ndvi_cells.parquet`**: `grid_id`, `start`, `end`, `produced`, `satellite`, `tile`, `ndvi_forest`, `evi_forest`, `ndvi_all`, `n_forest_valid`, `n_forest_total`.
+**`data/interim/modis_ndvi_cells.parquet`**: `grid_id`, `start`, `end`, `produced`, `satellite`, `tile`, `ndvi_forest`, `evi_forest`, `ndvi_all`, `n_forest_valid`, `n_forest_total`.
 
 - Chỉ tính pixel trong Việt Nam, chất lượng tốt (`reliability` 0, 1). Rừng là Hansen từ 30%.
 - Một ô có thể có nhiều dòng trong cùng kỳ khi nằm trên hai mảnh: gộp theo trọng số `n_forest_valid`.
 - **Chỉ dùng kỳ có `produced` trước ngày phát dự báo** để không lộ thông tin. Xem `add_ndvi` trong `scripts/explore_data.py`.
 
-**Bảng tĩnh theo ô**, nối theo `grid_id`:
+**Bảng tĩnh theo ô (trong `data/interim/` và `data/processed/`)**, nối theo `grid_id`:
 
-- `static_cells.parquet`: `tree_ratio`, `mangrove_ratio`, `shrub_ratio`, `grass_ratio`, `crop_ratio`, `urban_ratio`, `bare_ratio`, `water_ratio`, `wetland_ratio`, `elevation_mean` (m), `elevation_std`, `slope_mean` (độ). Tính **toàn ô**, gồm cả phần ngoài biên giới.
-- `vietnam_grid_025_forest.geojson`: `forest_ratio` chỉ tính phần trong Việt Nam, `province`. Tên tỉnh viết liền, ví dụ `CàMau`.
-- `human_cells.parquet`: `population_density` (người/km²), `road_density` (km/km²). Nguồn chỉ có phần Việt Nam nhưng chia cho diện tích **cả ô**, nên ô giáp biên bị thấp hơn thực tế.
-- `hansen_cells.parquet`: `tree_cover_mean`, `forest30_ratio`, `forest_loss_ratio_2001_2020`, `forest_loss_ratio_2016_2020`. Tính toàn ô.
+- `data/interim/static_cells.parquet`: `tree_ratio`, `mangrove_ratio`, `shrub_ratio`, `grass_ratio`, `crop_ratio`, `urban_ratio`, `bare_ratio`, `water_ratio`, `wetland_ratio`, `elevation_mean` (m), `elevation_std`, `slope_mean` (độ). Tính **toàn ô**, gồm cả phần ngoài biên giới.
+- `data/processed/vietnam_grid_025_forest.geojson`: `forest_ratio` chỉ tính phần trong Việt Nam, `province`. Tên tỉnh viết liền, ví dụ `CàMau`.
+- `data/interim/human_cells.parquet`: `population_density` (người/km²), `road_density` (km/km²). Nguồn chỉ có phần Việt Nam nhưng chia cho diện tích **cả ô**, nên ô giáp biên bị thấp hơn thực tế.
+- `data/interim/hansen_cells.parquet`: `tree_cover_mean`, `forest30_ratio`, `forest_loss_ratio_2001_2020`, `forest_loss_ratio_2016_2020`. Tính toàn ô.
 
 ## 6. Những điều dễ làm sai
 
@@ -144,17 +144,17 @@ Tải lại trên máy khác: `python -m src.data_ingestion.download_modis_ndvi 
 | Lệnh | Kết quả |
 |---|---|
 | `python -m src.data_ingestion.download_gfs --start 2021-01-01 --end 2025-12-31` | `data/raw/gfs_cells/` |
-| `python -m src.data_ingestion.download_static` | `static_cells.parquet` |
-| `python -m src.data_ingestion.build_human_features` | `human_cells.parquet` |
-| `python -m src.preprocessing.build_fire_labels` | `gfa_vietnam_ignitions`, `fire_labels_gfa` |
-| `python -m src.data_ingestion.download_modis_fire --start 2020-12-01 --end 2026-01-02` | `modis_fire_pixels.parquet` |
-| `python -m src.data_ingestion.download_modis_ndvi --start 2020-10-01 --end 2025-12-31` | `hansen_cells`, `modis_ndvi_cells` |
-| `python scripts/validate_labels_with_events.py` | `event_validation.parquet` |
-| `python scripts/explore_data.py` | Thêm cột cho MODIS, `cell_vietnam_fraction`, `data_exploration.html` |
-| `python -m src.preprocessing.build_labels` | `labels.parquet`: nhãn chính MODIS và nhãn phụ |
-| `python -m src.features.build_dataset` | `features_candidates.parquet`: 67 feature ứng viên |
-| `python scripts/select_features.py` | `feature_selection/`: kết quả lọc, khoảng 1 giờ |
-| `python scripts/report_feature_selection.py` | `dataset.parquet`, `FEATURE_SELECTION.md`, `feature_selection.html` |
+| `python -m src.data_ingestion.download_static` | `data/interim/static_cells.parquet` |
+| `python -m src.data_ingestion.build_human_features` | `data/interim/human_cells.parquet` |
+| `python -m src.preprocessing.build_fire_labels` | `data/interim/gfa_vietnam_ignitions.parquet`, `data/interim/fire_labels_gfa.parquet` |
+| `python -m src.data_ingestion.download_modis_fire --start 2020-12-01 --end 2026-01-02` | `data/interim/modis_fire_pixels.parquet` |
+| `python -m src.data_ingestion.download_modis_ndvi --start 2020-10-01 --end 2025-12-31` | `data/interim/hansen_cells.parquet`, `data/interim/modis_ndvi_cells.parquet` |
+| `python scripts/validate_labels_with_events.py` | `data/reports/event_validation.parquet` |
+| `python scripts/explore_data.py` | `data/interim/cell_vietnam_fraction.parquet`, `docs/data_exploration.html` |
+| `python -m src.preprocessing.build_labels` | `data/interim/labels.parquet`: nhãn chính MODIS và nhãn phụ |
+| `python -m src.features.build_dataset` | `data/interim/features_candidates.parquet`: 67 feature ứng viên |
+| `python scripts/select_features.py` | `data/reports/feature_selection/`: kết quả lọc, khoảng 1 giờ |
+| `python scripts/report_feature_selection.py` | `data/processed/dataset.parquet`, `docs/FEATURE_SELECTION.md`, `docs/feature_selection.html` |
 
 Đọc GRIB của GFS cần `eccodes`. Trên Windows đã chạy được với gói `cfgrib` và `eccodes` từ pip.
 

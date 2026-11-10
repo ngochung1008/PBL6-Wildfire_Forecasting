@@ -1,31 +1,113 @@
-"""
-src/core/config/settings.py
+"""src/core/config/settings.py
 ---------------------------
-[Cụm Core > Config: Cấu hình trung tâm]
-Quản lý toạ độ địa lý, danh sách năm, cảm biến viễn thám, tile bản đồ và đường dẫn lưu trữ.
+[Central System Configuration: Hệ thống Cấu hình & Đường dẫn Chuẩn hóa Toàn Dự án]
+Kiến trúc Clean Architecture - Quản lý tập trung:
+- Project Root & Toàn bộ phân tầng Data Lakehouse (raw, interim, processed, reports, events)
+- Storage & Export paths (checkpoints, figures, windy_satellite)
+- Geographic metadata (Vietnam BBox, sovereign islands, forest provinces)
+- Sensor & provider URLs (NASA FIRMS, NOAA GFS, MODIS)
 """
 
 from pathlib import Path
 import os
 
-# Đường dẫn gốc dự án (4 bậc thư mục từ settings.py)
+# ==============================================================================
+# 1. PROJECT ROOT & DIRECTORY STRUCTURE
+# ==============================================================================
+# Gốc dự án (4 cấp thư mục từ src/core/config/settings.py)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent.parent
 
-# Cấu trúc lưu trữ phân tầng trong storage/
+# Các thư mục phân tầng dữ liệu (Data Lakehouse Tiers)
+DATA_DIR = PROJECT_ROOT / "data"
+DATA_RAW_DIR = DATA_DIR / "raw"
+DATA_INTERIM_DIR = DATA_DIR / "interim"
+DATA_PROCESSED_DIR = DATA_DIR / "processed"
+DATA_REPORTS_DIR = DATA_DIR / "reports"
+DATA_EVENTS_DIR = DATA_DIR / "events"
+
+# Bí danh tương thích cho settings cũ
+RAW_DATA_DIR = DATA_RAW_DIR
+INTERIM_DATA_DIR = DATA_INTERIM_DIR
+PROCESSED_DATA_DIR = DATA_PROCESSED_DIR
+REPORTS_DATA_DIR = DATA_REPORTS_DIR
+EVENTS_DATA_DIR = DATA_EVENTS_DIR
+
+# Cấu trúc lưu trữ phụ trợ / exports trong storage/
 STORAGE_DIR = PROJECT_ROOT / "storage"
-RAW_DATA_DIR = STORAGE_DIR / "raw"
-PROCESSED_DATA_DIR = STORAGE_DIR / "processed"
 CHECKPOINTS_DIR = STORAGE_DIR / "checkpoints"
 EXPORTS_DIR = STORAGE_DIR / "exports"
 FIGURES_DIR = EXPORTS_DIR / "figures"
 WINDY_OUTPUT_DIR = EXPORTS_DIR / "windy_satellite"
 OUTPUTS_DIR = EXPORTS_DIR
 
-# Tự động khởi tạo thư mục
-for d in [STORAGE_DIR, RAW_DATA_DIR, PROCESSED_DATA_DIR, CHECKPOINTS_DIR, EXPORTS_DIR, FIGURES_DIR, WINDY_OUTPUT_DIR]:
-    d.mkdir(parents=True, exist_ok=True)
+# Thư mục tài liệu
+DOCS_DIR = PROJECT_ROOT / "docs"
+PRESENTATION_HTML_PATH = DOCS_DIR / "data_pipeline_presentation.html"
 
-# Toạ độ địa lý Việt Nam & Biển Đông
+# Tự động khởi tạo thư mục cục bộ (an toàn trên cả container read-only mount như Modal/Docker)
+_REQUIRED_DIRS = [
+    DATA_DIR, DATA_RAW_DIR, DATA_INTERIM_DIR, DATA_PROCESSED_DIR, DATA_REPORTS_DIR, DATA_EVENTS_DIR,
+    STORAGE_DIR, CHECKPOINTS_DIR, EXPORTS_DIR, FIGURES_DIR, WINDY_OUTPUT_DIR, DOCS_DIR
+]
+for _d in _REQUIRED_DIRS:
+    try:
+        _d.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+
+# ==============================================================================
+# 2. KEY DATASET PATHS (PROCESSED / INTERIM / REPORTS / EVENTS)
+# ==============================================================================
+# Final ML-Ready Datasets & Spatial Grid
+DATASET_PATH = DATA_PROCESSED_DIR / "dataset.parquet"
+GRID_GEOJSON_PATH = DATA_PROCESSED_DIR / "vietnam_grid_025_forest.geojson"
+
+# Interim Per-Cell Features & Labels
+CELL_VIETNAM_FRACTION_PATH = DATA_INTERIM_DIR / "cell_vietnam_fraction.parquet"
+STATIC_CELLS_PATH = DATA_INTERIM_DIR / "static_cells.parquet"
+HUMAN_CELLS_PATH = DATA_INTERIM_DIR / "human_cells.parquet"
+HANSEN_CELLS_PATH = DATA_INTERIM_DIR / "hansen_cells.parquet"
+MODIS_FIRE_PIXELS_PATH = DATA_INTERIM_DIR / "modis_fire_pixels.parquet"
+MODIS_NDVI_CELLS_PATH = DATA_INTERIM_DIR / "modis_ndvi_cells.parquet"
+GFA_IGNITIONS_PATH = DATA_INTERIM_DIR / "gfa_vietnam_ignitions.parquet"
+FIRE_LABELS_GFA_PATH = DATA_INTERIM_DIR / "fire_labels_gfa.parquet"
+LABELS_PATH = DATA_INTERIM_DIR / "labels.parquet"
+FEATURES_CANDIDATES_PATH = DATA_INTERIM_DIR / "features_candidates.parquet"
+
+# Reports & Feature Selection
+FEATURE_SELECTION_DIR = DATA_REPORTS_DIR / "feature_selection"
+try:
+    FEATURE_SELECTION_DIR.mkdir(parents=True, exist_ok=True)
+except OSError:
+    pass
+EVENT_VALIDATION_PATH = DATA_REPORTS_DIR / "event_validation.parquet"
+EXPLORATION_SUMMARY_PATH = DATA_REPORTS_DIR / "exploration_summary.json"
+
+# Ground Truth Real Fire Events
+FIRE_EVENTS_JSON_PATH = DATA_EVENTS_DIR / "fire_events_vietnam.json"
+
+# Raw Source Ingestion Subdirectories
+GFS_CELLS_DIR = DATA_RAW_DIR / "gfs_cells"
+MODIS_FIRE_RAW_DIR = DATA_RAW_DIR / "modis_fire"
+MODIS_NDVI_RAW_DIR = DATA_RAW_DIR / "modis_ndvi"
+ADMIN_RAW_DIR = DATA_RAW_DIR / "admin"
+CLIMATE_RAW_DIR = DATA_RAW_DIR / "climate"
+GFA_RAW_DIR = DATA_RAW_DIR / "gfa"
+HANSEN_RAW_DIR = DATA_RAW_DIR / "hansen"
+HUMAN_RAW_DIR = DATA_RAW_DIR / "human"
+FIRMS_DATA_DIR = DATA_RAW_DIR / "firms"
+ERA5_DATA_DIR = DATA_RAW_DIR / "meteorology" / "ecmwf_era5"
+GIS_DATA_DIR = DATA_RAW_DIR / "spatial_gis"
+NWP_FORECAST_DIR = DATA_RAW_DIR / "meteorology" / "forecast_nwp"
+
+# Tương thích ngược đường dẫn lưu trữ
+EXISTING_ERA5_PATH = ERA5_DATA_DIR
+EXISTING_GIS_PATH = GIS_DATA_DIR
+DEFAULT_CHECKPOINT_FILE = CHECKPOINTS_DIR / "crawler_checkpoint_vietnam.json"
+
+# ==============================================================================
+# 3. GEOGRAPHICAL METADATA (VIETNAM & ISLANDS)
+# ==============================================================================
 VIETNAM_BBOX = {
     "min_lat": 8.0,
     "max_lat": 24.0,
@@ -37,7 +119,6 @@ VIETNAM_BBOX = {
     "name": "Vietnam"
 }
 
-# Quần đảo & Đảo khẳng định chủ quyền quốc gia
 SOVEREIGN_ISLANDS = {
     "hoang_sa": {
         "name": "Quần đảo Hoàng Sa",
@@ -65,7 +146,6 @@ SOVEREIGN_ISLANDS = {
     }
 }
 
-# Tọa độ trọng tâm các tỉnh thành có rừng trọng điểm Việt Nam
 VIETNAM_PROVINCES = {
     "dien_bien": {"name": "Điện Biên", "lat": 21.38, "lng": 103.02},
     "son_la": {"name": "Sơn La", "lat": 21.32, "lng": 103.91},
@@ -100,28 +180,13 @@ VIETNAM_PROVINCES = {
     "ca_mau": {"name": "Cà Mau", "lat": 9.18, "lng": 105.15}
 }
 
-# Dải năm thu thập
+# ==============================================================================
+# 4. REMOTE SENSING & FIRMS URL TEMPLATES
+# ==============================================================================
 SUPPORTED_YEARS = list(range(2012, 2026))
-
-# Cảm biến vệ tinh
 SUPPORTED_SENSORS = ["viirs-snpp", "modis"]
 
-# URLs NASA FIRMS Open Data
 FIRMS_COUNTRY_URL_TEMPLATES = {
     "viirs-snpp": "https://firms.modaps.eosdis.nasa.gov/data/country/viirs-snpp/{year}/viirs-snpp_{year}_{country}.csv",
     "modis": "https://firms.modaps.eosdis.nasa.gov/data/country/modis/{year}/modis_{year}_{country}.csv"
 }
-
-# Kho dữ liệu tập trung nội bộ (Unified Data Lake bên trong storage/raw)
-FIRMS_DATA_DIR = RAW_DATA_DIR / "firms"
-ERA5_DATA_DIR = RAW_DATA_DIR / "meteorology" / "ecmwf_era5"
-GIS_DATA_DIR = RAW_DATA_DIR / "spatial_gis"
-NWP_FORECAST_DIR = RAW_DATA_DIR / "meteorology" / "forecast_nwp"
-
-# Tương thích ngược (Backward compatibility)
-EXISTING_ERA5_PATH = ERA5_DATA_DIR
-EXISTING_GIS_PATH = GIS_DATA_DIR
-
-# File checkpoint mặc định
-DEFAULT_CHECKPOINT_FILE = CHECKPOINTS_DIR / "crawler_checkpoint_vietnam.json"
-

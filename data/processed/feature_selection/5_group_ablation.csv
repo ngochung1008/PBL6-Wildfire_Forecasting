@@ -1,8 +1,0 @@
-group,features,pr_auc_without,delta,ci_low,ci_high
-"Vị trí, địa hình, lớp phủ","forest_loss_ratio_2001_2020, tree_cover_mean, slope_mean, vietnam_fraction, lon_center, lat_center",0.2174,-0.0358,-0.044,-0.0288
-Thời tiết dự báo,"rh_min, vpd_mean, tcdc_mean, dswrf",0.2318,-0.0213,-0.0296,-0.0133
-Lịch sử cháy,"days_since_fire, fire_prev_30d",0.237,-0.0162,-0.0215,-0.0105
-Khí hậu,gfa_climatology,0.2481,-0.0054,-0.0082,-0.0023
-Khô hạn tích lũy,"rain_3d, t2m_max_7d",0.2497,-0.0037,-0.0074,-0.0002
-Chỉ số FWI,ffmc,0.2508,-0.0025,-0.0054,0.0004
-Mùa,sin_doy,0.2584,0.0048,-0.0002,0.0099

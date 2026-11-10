@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,6 +26,10 @@ from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import average_precision_score, roc_auc_score
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.config import DATA_REPORTS_DIR
 
 BASELINE_GROUP = "baseline_mua_vi_tri"
 FEATURE_GROUPS: dict[str, list[str]] = {
@@ -190,7 +195,7 @@ def main() -> None:
     parser.add_argument("--train-end", default="2023-12-31")
     parser.add_argument("--val-end", default="2024-12-31")
     parser.add_argument("--bootstrap-rounds", type=int, default=200)
-    parser.add_argument("--out-dir", type=Path, default=ROOT / "data" / "processed" / "feature_evaluation")
+    parser.add_argument("--out-dir", type=Path, default=DATA_REPORTS_DIR / "feature_evaluation")
     args = parser.parse_args()
 
     df = load_table(args.data)

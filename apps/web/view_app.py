@@ -1,67 +1,20 @@
-"""
-apps/web/view_app.py
+"""apps/web/view_app.py
 --------------------
-[Apps > Web: Trình chạy và xem trực tiếp bản đồ vệ tinh]
-Khởi chạy máy chủ web cục bộ và tự động mở trình duyệt xem Bản đồ Vệ tinh Windy.
-
-Cách chạy nhanh:
-    python apps/web/view_app.py
+[Backward-compatible Facade]
+Module tương thích ngược - Tái xuất (re-export) toàn bộ API từ: `src.presentation.web.view_app`.
 """
 
 import sys
-import os
-import time
-import webbrowser
-import threading
 from pathlib import Path
-from http.server import SimpleHTTPRequestHandler, HTTPServer
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(PROJECT_ROOT))
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.core.config.settings import WINDY_OUTPUT_DIR
+from src.presentation.web.view_app import *
 
-
-class CustomHandler(SimpleHTTPRequestHandler):
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(WINDY_OUTPUT_DIR), **kwargs)
-
-    def end_headers(self):
-        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-        super().end_headers()
-
-
-def start_server(port=8000):
-    map_file = WINDY_OUTPUT_DIR / "windy_satellite_vietnam.html"
-    if not map_file.exists():
-        print("[!] Chưa tìm thấy file bản đồ. Đang tự động biên dịch dữ liệu...")
-        from apps.cli.run_visualize import main as run_viz
-        run_viz()
-
-    server_address = ("127.0.0.1", port)
-    httpd = HTTPServer(server_address, CustomHandler)
-    url = f"http://localhost:{port}/windy_satellite_vietnam.html"
-
-    print("=" * 75)
-    print("🔥 VIETNAM WILDFIRE SATELLITE RADAR (WINDY STYLE) ĐANG CHẠY!")
-    print(f"👉 Địa chỉ truy cập: {url}")
-    print("👉 Trình duyệt mặc định sẽ tự động mở trong giây lát...")
-    print("👉 Nhấn Ctrl+C trong terminal này để dừng máy chủ.")
-    print("=" * 75)
-
-    # Tự động mở trình duyệt sau 1 giây
-    def open_browser():
-        time.sleep(1.2)
-        webbrowser.open(url)
-
-    threading.Thread(target=open_browser, daemon=True).start()
-
-    try:
-        httpd.serve_forever()
-    except KeyboardInterrupt:
-        print("\n[*] Đã đóng máy chủ. Chúc bạn một ngày làm việc hiệu quả!")
-        httpd.server_close()
-
-
-if __name__ == "__main__":
-    start_server(port=8000)
+if __name__ == '__main__':
+    if 'main' in globals():
+        sys.exit(globals()['main']())
+    elif 'start_server' in globals():
+        globals()['start_server']()

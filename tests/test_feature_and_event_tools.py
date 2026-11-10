@@ -1,5 +1,11 @@
 """Kiểm thử công cụ đánh giá đặc trưng và đối chiếu vụ cháy trên dữ liệu tự sinh."""
 
+import os
+# Ngăn chặn xung đột luồng OpenMP / OpenBLAS khi chạy trong môi trường Git Bash (MSYS2/MINGW64)
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
 import json
 import sys
 import unittest

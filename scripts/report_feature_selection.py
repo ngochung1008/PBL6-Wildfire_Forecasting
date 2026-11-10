@@ -18,11 +18,19 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.config import (
+    DATASET_PATH,
+    DOCS_DIR,
+    FEATURE_SELECTION_DIR,
+    FEATURES_CANDIDATES_PATH,
+    LABELS_PATH,
+)
 from scripts.select_features import GROUP_OF, LABEL_VARIANTS
 
-PROCESSED = ROOT / "data" / "processed"
-RESULT = PROCESSED / "feature_selection"
+RESULT = FEATURE_SELECTION_DIR
 TEMPLATE = ROOT / "scripts" / "feature_selection_template.html"
 LABEL_COLUMNS = ["label", "label_train", "label_gfa", "label_lowconf", "label_nonforest", "n_pixels", "frp_max", "n_satellites"]
 
@@ -62,14 +70,14 @@ TIMING = [
 
 
 def build_dataset(selected: list[str], train_variant: str) -> pd.DataFrame:
-    features = pd.read_parquet(PROCESSED / "features_candidates.parquet", columns=["grid_id", "date", *selected])
-    labels = pd.read_parquet(PROCESSED / "labels.parquet")
+    features = pd.read_parquet(FEATURES_CANDIDATES_PATH, columns=["grid_id", "date", *selected])
+    labels = pd.read_parquet(LABELS_PATH)
     target, mask = LABEL_VARIANTS[train_variant](labels)
     labels["label_train"] = np.where(mask, np.asarray(target, dtype=float), np.nan)
     labels.loc[labels["label"].isna(), "label_train"] = np.nan
     table = features.merge(labels, on=["grid_id", "date"], how="left")
     table = table[["grid_id", "date", *selected, *LABEL_COLUMNS]]
-    table.to_parquet(PROCESSED / "dataset.parquet", index=False)
+    table.to_parquet(DATASET_PATH, index=False)
     return table
 
 

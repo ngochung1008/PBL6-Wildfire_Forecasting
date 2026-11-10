@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full bg-slate-50">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Báo cáo Khoa học PBL6: Dự báo Nguy cơ Cháy rừng Không gian - Thời gian</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            academic: {
+              50: '#f8fafc',
+              100: '#f1f5f9',
+              200: '#e2e8f0',
+              300: '#cbd5e1',
+              400: '#94a3b8',
+              500: '#64748b',
+              600: '#475569',
+              700: '#334155',
+              800: '#1e293b',
+              900: '#0f172a',
+            },
+            navy: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            },
+            fire: {
+              50: '#fff7ed',
+              100: '#ffedd5',
+              500: '#f97316',
+              600: '#ea580c',
+              700: '#c2410c',
+            },
+            emerald_kpi: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'Courier New', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Google Fonts & Chart.js -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    }
+
+    /* Presentation Slide Mechanics */
+    .slide-page {
+      display: none;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .slide-page.active {
+      display: flex;
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Print styling for 16:9 Landscape PDF Export */
+    @media print {
+      @page {
+        size: A4 landscape;
+        margin: 0;
+      }
+      body {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .slide-page {
+        display: flex !important;
+        opacity: 1 !important;
+        transform: none !important;
+        page-break-after: always;
+        break-after: page;
+        min-height: 100vh;
+        width: 100vw;
+        padding: 2.5rem !important;
+      }
+    }
+
+    /* Custom subtle glass shadows */
+    .academic-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+    }
+    .academic-card-hover {
+      transition: all 0.2s ease-in-out;
+    }
+    .academic-card-hover:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.06), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+      transform: translateY(-2px);
+    }
+
+    /* Progress bar smooth transition */
+    #progressBar {
+      transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col text-slate-800 bg-[#F8FAFC] antialiased selection:bg-blue-100 selection:text-blue-900 overflow-hidden">
+
+  <!-- TOP ACADEMIC APP & NAVIGATION BAR -->
+  <header class="no-print bg-white/95 backdrop-blur-md border-b border-slate-200 sticky top-0 z-50 px-4 lg:px-8 py-2.5 shadow-xs flex items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-navy-800 via-blue-600 to-emerald_kpi-600 flex items-center justify-center text-white shadow-sm font-bold text-lg">
+        🔥
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">PBL6 • Data Science Defense</span>
+          <span class="text-xs text-slate-400 font-medium">ĐH Bách Khoa - ĐHĐN</span>
+        </div>
+        <h1 class="text-sm font-bold text-slate-900 tracking-tight">Hệ Thống Dự Báo Nguy Cơ Cháy Rừng Không Gian - Thời Gian (2021–2025)</h1>
+      </div>
+    </div>
+
+    <!-- Slide Indicators & Controls -->
+    <div class="flex items-center gap-2 lg:gap-4">
+      <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200">
+        <button onclick="prevSlide()" class="p-1.5 rounded-md hover:bg-white text-slate-600 hover:text-slate-900 transition-all shadow-xs" title="Slide trước (Phím ←)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <span class="text-xs font-semibold font-mono px-3 text-slate-700 min-w-[70px] text-center" id="slideCounter">01 / 09</span>
+        <button onclick="nextSlide()" class="p-1.5 rounded-md hover:bg-white text-slate-600 hover:text-slate-900 transition-all shadow-xs" title="Slide tiếp (Phím → / Space)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <div class="hidden md:flex items-center gap-1.5 text-xs text-slate-500 font-mono bg-slate-50 px-2.5 py-1.5 rounded border border-slate-200">
+        <span>Phím:</span>
+        <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded shadow-2xs font-semibold">←</kbd>
+        <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded shadow-2xs font-semibold">→</kbd>
+        <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded shadow-2xs font-semibold">F</kbd>
+      </div>
+
+      <button onclick="toggleFullscreen()" class="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Toàn màn hình (F)">
+        <svg id="fullscreenIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5h-4m4 0v-4m0 4l-5-5"/></svg>
+      </button>
+
+      <button onclick="window.print()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-navy-800 hover:bg-navy-900 text-white shadow-sm transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        <span>In PDF (16:9)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- PROGRESS BAR -->
+  <div class="no-print w-full bg-slate-200 h-1">
+    <div id="progressBar" class="bg-gradient-to-r from-navy-800 via-blue-600 to-emerald_kpi-600 h-1 w-[11.11%]"></div>
+  </div>
+
+  <!-- SLIDES VIEWPORT CONTAINER -->
+  <main class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 flex items-center justify-center">
+    <div class="w-full max-w-7xl h-full flex flex-col justify-center">
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 1: TIÊU ĐỀ & TỔNG QUAN HỌC THUẬT -->
+      <!-- ========================================================================= -->
+      <section class="slide-page active flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="1">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-bold px-2.5 py-1 rounded bg-slate-100 text-slate-700 tracking-wider uppercase">PBL6</span>
+              <span class="text-xs text-slate-500">Khoa Công nghệ Thông tin • Trường Đại học Bách Khoa - ĐHĐN</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Out-of-Time Test 2025 Verified
+            </div>
+          </div>
+
+          <div class="max-w-4xl mt-4">
+            <span class="inline-block text-sm font-semibold tracking-wide text-navy-800 uppercase mb-2">Báo Cáo Nghiên Cứu & Triển Khai Hệ Thống</span>
+            <h2 class="text-3xl lg:text-4xl font-black text-slate-900 leading-tight tracking-tight">
+              Dự Báo Nguy Cơ Cháy Rừng Không Gian - Thời Gian <span class="text-transparent bg-clip-text bg-gradient-to-r from-navy-800 via-blue-600 to-fire-600">(Spatio-Temporal Wildfire Forecasting)</span> Tại Việt Nam
+            </h2>
+            <p class="mt-4 text-base lg:text-lg text-slate-600 leading-relaxed">
+              Giải pháp mô hình hóa đa tầng <strong class="text-slate-900">Hybrid Ensemble (LightGBM + ST_CNN_BiLSTM)</strong> kết hợp 
+              chuẩn đánh giá viễn thám <strong class="text-slate-900">Spatial-Tolerance (r = 1 grid cell ~30km)</strong> trên chuỗi dữ liệu 
+              vệ tinh và khí tượng 5 năm (2021–2025) cho 460 ô rừng toàn quốc.
+            </p>
+          </div>
+        </div>
+
+        <!-- 3 Highlight Executive KPI Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+          <div class="academic-card academic-card-hover rounded-xl p-5 border-l-4 border-l-navy-800">
+            <div class="text-xs font-semibold uppercase text-slate-500 tracking-wider">Quy mô Dữ liệu Kiểm định</div>
+            <div class="text-2xl lg:text-3xl font-black text-slate-900 mt-1 font-mono">825,240 <span class="text-sm font-medium text-slate-500">dòng</span></div>
+            <p class="text-xs text-slate-600 mt-2">460 ô rừng 0.25° × 1,794 ngày liên tục (2021–2025), tích hợp 39 đặc trưng khí hậu & không gian.</p>
+          </div>
+
+          <div class="academic-card academic-card-hover rounded-xl p-5 border-l-4 border-l-emerald_kpi-600">
+            <div class="text-xs font-semibold uppercase text-slate-500 tracking-wider">Độ Chính Xác Không Gian (Test 2025)</div>
+            <div class="text-2xl lg:text-3xl font-black text-emerald-700 mt-1 font-mono">79.93% <span class="text-sm font-medium text-emerald-600">Sp.F1*</span></div>
+            <p class="text-xs text-slate-600 mt-2">Sp.ROC-AUC đạt <strong>97.09%</strong>, Sp.Accuracy <strong>94.07%</strong>, triệt tiêu lỗi phạt kép.</p>
+          </div>
+
+          <div class="academic-card academic-card-hover rounded-xl p-5 border-l-4 border-l-fire-600">
+            <div class="text-xs font-semibold uppercase text-slate-500 tracking-wider">Mục Tiêu Tác Chiến Thực Địa</div>
+            <div class="text-2xl lg:text-3xl font-black text-fire-600 mt-1 font-mono">72 Giờ <span class="text-sm font-medium text-slate-500">(Window 3D)</span></div>
+            <p class="text-xs text-slate-600 mt-2">Cảnh báo sớm nguy cơ tích lũy 3 ngày tới, bắt trọn <strong>89.54%</strong> số vụ cháy rừng thực tế.</p>
+          </div>
+        </div>
+
+        <!-- Author / Footer Bar -->
+        <div class="flex flex-wrap items-center justify-between pt-4 border-t border-slate-100 text-xs text-slate-500">
+          <div>
+            <span class="font-semibold text-slate-700">Nhóm Thực Hiện:</span> Đặng Thị Ngọc Thảo - Đặng Nguyễn Hữu Huy - Phạm Ngọc Hưng
+          </div>
+          <div>
+            <span class="font-semibold text-slate-700">Hạ Tầng ML:</span> Modal Serverless GPU Tesla T4 (AMP FP16)
+          </div>
+          <div>
+            <span class="font-semibold text-slate-700">Thời gian:</span> Học kỳ 1, Năm học 2026–2027
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 2: NGUỒN DỮ LIỆU ĐA NGUỒN, ĐẶC TRƯNG & NHÃN MỤC TIÊU -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="2">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 02</span>
+              <h3 class="text-lg font-bold text-slate-900">Nguồn Dữ Liệu Đa Nguồn, Không Gian Đặc Trưng & Cơ Chế Gán Nhãn</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">Multi-Modal Ingestion • 39 Features • 460 Forest Cells</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
+            <!-- Col 1: Data Sources & Origin -->
+            <div class="academic-card rounded-xl p-5 flex flex-col justify-between border-t-4 border-t-blue-600">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> 1. Nguồn Dữ Liệu Gốc</span>
+                  <span class="text-[10px] font-mono bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200">Raw Sources</span>
+                </h4>
+                <div class="space-y-2 text-xs text-slate-600">
+                  <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <strong class="text-slate-800">Khí tượng GFS (NOAA):</strong>
+                    <p class="text-[11px] text-slate-600 mt-0.5">Mô hình GFS 0.25° run 00 UTC hàng ngày, các bước +9h đến +33h (16:00 ngày $t$ đến 16:00 ngày $t+1$).</p>
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <strong class="text-slate-800">Vệ tinh Viễn thám (NASA & ESA):</strong>
+                    <p class="text-[11px] text-slate-600 mt-0.5">MODIS Terra/Aqua (NDVI, EVI chu kỳ 16 ngày, trễ 8 ngày), ESA WorldCover 2021 (10m), Hansen GFW (mất rừng).</p>
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <strong class="text-slate-800">Địa hình & Dân cư:</strong>
+                    <p class="text-[11px] text-slate-600 mt-0.5">NASA SRTM DEM 30m (độ cao, độ dốc), Global Human Settlement Layer (khoảng cách đường, dân cư).</p>
+                  </div>
+                  <div class="p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <strong class="text-slate-800">Khí hậu cháy quá khứ:</strong>
+                    <p class="text-[11px] text-slate-600 mt-0.5">Global Fire Atlas (GFA 2003–2020) cung cấp phân bố nguy cơ nền.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-[11px] text-blue-700 font-medium">
+                🌐 Đồng bộ lưới 0.25° WGS84 cho toàn bộ 460 ô rừng Việt Nam.
+              </div>
+            </div>
+
+            <!-- Col 2: Feature Engineering (39 features) -->
+            <div class="academic-card rounded-xl p-5 flex flex-col justify-between border-t-4 border-t-indigo-600">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> 2. Không Gian Đặc Trưng (39 Cols)</span>
+                  <span class="text-[10px] font-mono bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded border border-indigo-200">Engineered</span>
+                </h4>
+                <div class="space-y-2 text-xs">
+                  <div class="p-2 rounded-lg bg-indigo-50/50 border border-indigo-100">
+                    <strong class="text-indigo-950">Khí tượng & FWI Canada (12 features):</strong>
+                    <div class="text-[11px] font-mono text-slate-700 mt-0.5">rh_min, rh_mean, t2m_max, vpd_mean, vpd_max, dswrf, tcdc_mean, ffmc, isi, dmc, dc, bui.</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-indigo-50/50 border border-indigo-100">
+                    <strong class="text-indigo-950">Tích lũy & Động lực hạn hán (10 features):</strong>
+                    <div class="text-[11px] font-mono text-slate-700 mt-0.5">rain_3d, rain_9d_sum, rh_drop_vs_7d, rh_min_rolling_7d_mean, vpd_rolling_3d_mean, aridity_index,...</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-indigo-50/50 border border-indigo-100">
+                    <strong class="text-indigo-950">Thảm thực vật & Địa hình (7 features):</strong>
+                    <div class="text-[11px] font-mono text-slate-700 mt-0.5">slope_mean, tree_cover_mean, forest_loss_ratio, sin_doy, cos_doy, vietnam_fraction,...</div>
+                  </div>
+                  <div class="p-2 rounded-lg bg-indigo-50/50 border border-indigo-100">
+                    <strong class="text-indigo-950">Lịch sử & Láng giềng Queen's 8 (10 features):</strong>
+                    <div class="text-[11px] font-mono text-slate-700 mt-0.5">neighbor_fire_prev_3d, neighbor_rh_min_mean, neighbor_ffmc_mean, fire_history_7d,...</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-[11px] text-indigo-700 font-medium">
+                ⚡ Cung cấp biểu diễn toàn diện từ vi khí hậu đến tương tác không gian.
+              </div>
+            </div>
+
+            <!-- Col 3: Target Label Formulation -->
+            <div class="academic-card rounded-xl p-5 flex flex-col justify-between border-t-4 border-t-fire-600">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-fire-600"></span> 3. Cơ Chế Gán Nhãn Mục Tiêu</span>
+                  <span class="text-[10px] font-mono bg-orange-50 text-fire-600 px-1.5 py-0.5 rounded border border-orange-200">Ground Truth</span>
+                </h4>
+                <div class="space-y-2 text-xs">
+                  <div class="p-2 rounded-lg bg-amber-50/60 border border-amber-200">
+                    <strong class="text-amber-950">Nguồn nhãn thực địa:</strong>
+                    <p class="text-[11px] text-slate-700 mt-0.5">Dữ liệu điểm nhiệt vệ tinh <strong>NASA FIRMS MODIS Active Fire (MOD14/MYD14)</strong> chụp ban ngày.</p>
+                  </div>
+                  <div class="p-2 rounded-lg bg-amber-50/60 border border-amber-200">
+                    <strong class="text-amber-950">Lọc rừng nghiêm ngặt (Forest Mask):</strong>
+                    <p class="text-[11px] text-slate-700 mt-0.5">Giao với lớp phủ WorldCover (class 10, 95); triệt tiêu 100% điểm đốt rơm rạ nông nghiệp & khu dân cư.</p>
+                  </div>
+                  <div class="p-2 rounded-lg bg-red-50/60 border border-red-200">
+                    <strong class="text-red-950">Nhãn đơn ngày (target_fire):</strong>
+                    <p class="text-[11px] text-slate-700 mt-0.5">Y = 1 nếu ô rừng có điểm cháy phát sinh trong ngày phát tin dự báo; Y = 0 nếu không.</p>
+                  </div>
+                  <div class="p-2 rounded-lg bg-emerald-50/60 border border-emerald-200">
+                    <strong class="text-emerald-950">Nhãn cửa sổ 72h (target_fire_3d):</strong>
+                    <p class="text-[11px] text-slate-700 mt-0.5">Y = 1 nếu có cháy trong 3 ngày tới ($t \to t+2$); chỉ gán 0 khi có $\ge 2/3$ ngày quan sát không bị mây che phủ.</p>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-[11px] text-fire-600 font-bold">
+                🎯 Nhãn chuẩn viễn thám, loại trừ nhiễu mây và đốt nông nghiệp.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+          <span class="font-semibold text-slate-800">Cấu Trúc Nạp Dữ Liệu (Tensor Pipeline):</span>
+          <span>GBDT nạp ma trận bảng phẳng <code class="bg-white px-1.5 py-0.5 rounded border border-slate-300 font-mono">39 features</code>; Deep Learning nạp chuỗi thời gian 3D Tensor <code class="bg-white px-1.5 py-0.5 rounded border border-slate-300 font-mono">(Batch, SeqLen=14, Features=39)</code>.</span>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 3: BẢN CHẤT DỮ LIỆU & MẤT CÂN BẰNG CỰC ĐOAN -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="3">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 03</span>
+              <h3 class="text-lg font-bold text-slate-900">Bản Chất Dữ Liệu & Thách Thức Mất Cân Bằng Cực Đoan</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">Dataset Integrity: 825,240 rows × 50 cols</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
+            <!-- Col 1: Dataset scale -->
+            <div class="academic-card rounded-xl p-5 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Ma Trận Lưới Toàn Quốc
+                </h4>
+                <ul class="space-y-2 text-xs text-slate-600">
+                  <li class="flex justify-between py-1 border-b border-slate-100">
+                    <span class="font-medium">Số ô rừng chuẩn hóa:</span>
+                    <strong class="font-mono text-slate-900">460 ô (0.25° × 0.25°)</strong>
+                  </li>
+                  <li class="flex justify-between py-1 border-b border-slate-100">
+                    <span class="font-medium">Thời gian thu thập:</span>
+                    <strong class="font-mono text-slate-900">1,794 ngày (5 năm)</strong>
+                  </li>
+                  <li class="flex justify-between py-1 border-b border-slate-100">
+                    <span class="font-medium">Tổng số dòng quan sát:</span>
+                    <strong class="font-mono text-slate-900">825,240 mẫu</strong>
+                  </li>
+                  <li class="flex justify-between py-1 border-b border-slate-100">
+                    <span class="font-medium">Mẫu hợp lệ sau lọc:</span>
+                    <strong class="font-mono text-emerald-700">731,033 mẫu</strong>
+                  </li>
+                  <li class="flex justify-between py-1">
+                    <span class="font-medium">Dòng khuyết vệ tinh (mây):</span>
+                    <strong class="font-mono text-slate-500">94,207 dòng (11.4%)</strong>
+                  </li>
+                </ul>
+              </div>
+              <div class="mt-4 p-3 rounded-lg bg-slate-50 text-[11px] text-slate-600 border border-slate-200">
+                💡 Lưới 0.25° tương đương kích thước ~28km × 28km, bao trọn toàn bộ các hệ sinh thái rừng tự nhiên & phòng hộ Việt Nam.
+              </div>
+            </div>
+
+            <!-- Col 2: Extreme Imbalance -->
+            <div class="academic-card rounded-xl p-5 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-fire-600"></span> Mất Cân Bằng Nhãn Lớp
+                </h4>
+                <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-3">
+                  <div class="text-xs font-semibold text-red-800">Dự báo 1 ngày đơn lẻ (Single-day):</div>
+                  <div class="text-xl font-bold font-mono text-red-700 mt-1">1 : 32.89 <span class="text-xs font-normal text-red-600">(Chỉ ~2.95% cháy)</span></div>
+                  <p class="text-[11px] text-red-600 mt-1">Dẫn tới hiện tượng bão hòa dự báo âm (Trivial all-zeros classifier) nếu dùng BCE loss tiêu chuẩn.</p>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                  <div class="text-xs font-semibold text-amber-900">Cửa sổ 3 ngày (Window 3D):</div>
+                  <div class="text-xl font-bold font-mono text-amber-800 mt-1">1 : 12.42 <span class="text-xs font-normal text-amber-700">(7.45% mẫu dương)</span></div>
+                  <p class="text-[11px] text-amber-700 mt-1">Giúp mô hình có đủ mẫu đại diện để học bền vững, đặc biệt trong mùa khô hạn cao điểm.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Col 3: Strict Out-of-Time Chronological Split -->
+            <div class="academic-card rounded-xl p-5 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span> Phân Tách Thời Gian Out-of-Time
+                </h4>
+                <div class="space-y-2.5 text-xs">
+                  <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                    <div class="flex justify-between items-center">
+                      <strong class="text-slate-800">1. Tập Huấn Luyện (Train)</strong>
+                      <span class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono">≤ 2023</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-1">464,906 mẫu (31,186 cháy, 6.71%). Z-score và imputation CHỈ tính trên tập này.</div>
+                  </div>
+
+                  <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                    <div class="flex justify-between items-center">
+                      <strong class="text-slate-800">2. Tập Hiệu Chuẩn (Val)</strong>
+                      <span class="text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-mono">2024</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-1">165,284 mẫu (13,468 cháy, 8.15%). Dùng chọn checkpoint và tìm 3 ngưỡng tối ưu.</div>
+                  </div>
+
+                  <div class="p-2.5 rounded-lg border border-slate-200 bg-white">
+                    <div class="flex justify-between items-center">
+                      <strong class="text-slate-800">3. Tập Đánh Giá Mù (Test)</strong>
+                      <span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">≥ 2025</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-1">100,843 mẫu (9,837 cháy, 9.75%). Hoàn toàn độc lập, cam kết 0% Data Leakage.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+          <span class="font-medium">🛡️ Cơ chế Chống Rò Rỉ Nhãn (Anti-Leakage Guard):</span>
+          <span>Dữ liệu MODIS lấy độ trễ nhân quả <code class="bg-white px-1.5 py-0.5 rounded border border-slate-300 font-mono">shift(2)</code> khớp chính xác 99.84% với ngày phát bản tin dự báo 16:00 ICT.</span>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 4: ĐỊNH NGHĨA MỤC TIÊU CỬA SỔ NGUY CƠ (RISK WINDOW 3D) -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="4">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 04</span>
+              <h3 class="text-lg font-bold text-slate-900">Chiến Lược Mục Tiêu: Cửa Sổ Nguy Cơ 72 Giờ (Risk Window 3D)</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">CLI: --target_type window_3d</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+            <!-- Box 1: Why Single Day Fails -->
+            <div class="academic-card rounded-xl p-5 border-l-4 border-l-red-500">
+              <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
+                <span>1. Hạn Chế Dự Báo Đơn Ngày (Single Day)</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-red-100 text-red-800 font-normal">Nhiễu cực đoan</span>
+              </h4>
+              <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                Trong thực tế, cháy rừng phụ thuộc vào sự kết hợp ngẫu nhiên của <strong>mồi lửa</strong> (con người đốt nương rẫy, sét đánh) 
+                và <strong>điều kiện bùng phát</strong> (độ khô vật liệu FFMC, thiếu hụt áp suất hơi nước VPD).
+              </p>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 bg-red-50/50 rounded-lg border border-red-100">
+                  <strong class="text-red-900">Nhiễu điểm thời gian:</strong> Dự báo thời tiết cảnh báo khô hạn đỉnh điểm ngày t, nhưng người dân lại đốt nương vào ngày t+1. Mô hình bị tính là False Positive ở ngày t và False Negative ở ngày t+1.
+                </div>
+                <div class="p-2.5 bg-red-50/50 rounded-lg border border-red-100">
+                  <strong class="text-red-900">Mất cân bằng cực đoan:</strong> Tỷ lệ cháy chỉ ~2.9% khiến hàm mất mát dễ dàng bỏ sót các vụ cháy hiểm nghèo.
+                </div>
+                <div class="p-2.5 bg-red-50/50 rounded-lg border border-red-100">
+                  <strong class="text-red-900">Thiếu giá trị tác chiến:</strong> Lực lượng kiểm lâm không thể điều động xe chữa cháy hay chuẩn bị lực lượng chỉ trong vòng vài giờ.
+                </div>
+              </div>
+            </div>
+
+            <!-- Box 2: 3D Window Solution -->
+            <div class="academic-card rounded-xl p-5 border-l-4 border-l-emerald-600">
+              <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
+                <span>2. Đột Phá Cửa Sổ Nguy Cơ 3 Ngày (window_3d)</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-normal">Chuẩn tác chiến</span>
+              </h4>
+              <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                Định nghĩa nhãn toán học: <code class="font-mono font-bold text-navy-800 bg-blue-50 px-2 py-0.5 rounded">target_fire_3d[t] = max(label[t], label[t+1], label[t+2])</code>. 
+                Ghi nhận nguy cơ cháy trong 72 giờ tới nếu xuất hiện điểm nhiệt vệ tinh.
+              </p>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                  <strong class="text-emerald-900">Bắt trọn rủi ro tích lũy:</strong> Phản ánh đúng bản chất vật lý của đợt gió phơn Tây Nam hay chuỗi ngày không mưa kéo dài.
+                </div>
+                <div class="p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                  <strong class="text-emerald-900">Nâng tỷ lệ dương tự nhiên:</strong> Tỷ lệ mẫu dương tăng lên <strong>7.45% – 9.75%</strong> (tập Test 2025), giúp gradient huấn luyện không bị tiêu biến.
+                </div>
+                <div class="p-2.5 bg-emerald-50/50 rounded-lg border border-emerald-100">
+                  <strong class="text-emerald-900">Khung thời gian vàng kiểm lâm:</strong> Cho phép Chi cục Kiểm lâm phát lệnh trực chiến cấp IV, cấp V, dọn thực bì và bố trí bồn nước trước 3 ngày.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Formula banner -->
+        <div class="academic-card rounded-xl p-4 bg-gradient-to-r from-blue-50 via-indigo-50 to-emerald-50 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div>
+            <span class="font-bold text-slate-900">Quy tắc lọc vệ tinh hợp lệ:</span>
+            <span class="text-slate-600"> Chỉ tính nhãn 0 khi ô rừng có ít nhất 2/3 ngày quan sát vệ tinh không mây; ngày có cháy luôn được gán nhãn 1.</span>
+          </div>
+          <span class="font-mono text-xs px-3 py-1 bg-white rounded border border-slate-300 font-bold text-navy-800 shadow-2xs">Vectorized Panel Runtime: 0.28s</span>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 5: KIẾN TRÚC MÔ HÌNH ĐA TẦNG (HYBRID ENSEMBLE) -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="5">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 05</span>
+              <h3 class="text-lg font-bold text-slate-900">Kiến Trúc Mô Hình Đa Tầng (Hybrid Ensemble Architecture)</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">Blending: 0.45 × LGBM + 0.55 × BiLSTM</span>
+          </div>
+
+          <!-- Architecture 3-Tier Grid -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mt-4">
+            <!-- Tier 1 -->
+            <div class="academic-card rounded-xl p-5 border-t-4 border-t-blue-600 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase text-blue-700">Tầng 1: Gradient Boosting</span>
+                  <span class="text-[11px] font-mono bg-blue-50 px-2 py-0.5 rounded border border-blue-200">Tabular ML</span>
+                </div>
+                <h4 class="text-base font-black text-slate-900">LightGBM GBDT</h4>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Trích xuất phi tuyến các ngưỡng khí tượng cực đoan, chỉ số vật liệu cháy FWI và tương tác láng giềng.
+                </p>
+                <div class="mt-4 space-y-1.5 text-xs text-slate-600 font-mono bg-slate-50 p-3 rounded-lg border border-slate-200">
+                  <div>• n_estimators : 1,200</div>
+                  <div>• num_leaves   : 63</div>
+                  <div>• learning_rate: 0.045</div>
+                  <div>• pos_weight   : 3.729 (sqrt)</div>
+                  <div>• best_iter    : 301 trees</div>
+                </div>
+              </div>
+              <div class="mt-4 text-[11px] text-blue-700 font-medium">
+                ⭐ Bắt trọn tương tác phi tuyến giữa <code class="font-mono text-slate-800">rh_min</code>, <code class="font-mono text-slate-800">vpd_mean</code>, và <code class="font-mono text-slate-800">days_since_fire</code>.
+              </div>
+            </div>
+
+            <!-- Tier 2 -->
+            <div class="academic-card rounded-xl p-5 border-t-4 border-t-indigo-600 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase text-indigo-700">Tầng 2: Deep Learning</span>
+                  <span class="text-[11px] font-mono bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">Spatio-Temporal</span>
+                </div>
+                <h4 class="text-base font-black text-slate-900">ST_CNN_BiLSTM (512k params)</h4>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Mô hình hóa chuỗi thời gian 14 ngày kết hợp biểu diễn tức thời ngày phát qua mạng nơ-ron sâu.
+                </p>
+                <div class="mt-4 space-y-1.5 text-xs text-slate-600 font-mono bg-slate-50 p-3 rounded-lg border border-slate-200">
+                  <div>• 1D-ResCNN    : Feature extractor</div>
+                  <div>• 2-layer BiLSTM: Temporal dynamics</div>
+                  <div>• Attention    : Đỉnh hạn tích lũy</div>
+                  <div>• Current GRN  : Bảo toàn ngày t</div>
+                  <div>• Loss         : Asymmetric Loss</div>
+                </div>
+              </div>
+              <div class="mt-4 text-[11px] text-indigo-700 font-medium">
+                ⭐ Trọng số hóa các ngày khô hạn đỉnh điểm trong quá khứ 14 ngày.
+              </div>
+            </div>
+
+            <!-- Tier 3 -->
+            <div class="academic-card rounded-xl p-5 border-t-4 border-t-emerald-600 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold uppercase text-emerald-700">Tầng 3: Tối Ưu Hợp Nhất</span>
+                  <span class="text-[11px] font-mono bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Hybrid Ensemble</span>
+                </div>
+                <h4 class="text-base font-black text-slate-900">Log-Odds Optimal Blending</h4>
+                <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                  Pha trộn xác suất trong không gian Logit trên tập Validation (2024) độc lập để tối đa hóa PR-AUC và ROC-AUC.
+                </p>
+                <div class="mt-4 p-3 rounded-lg bg-emerald-50/60 border border-emerald-200 text-xs">
+                  <div class="font-mono font-bold text-emerald-900">P_hybrid = σ(0.45 · z_LGBM + 0.55 · z_DL)</div>
+                  <p class="text-[11px] text-emerald-800 mt-2">
+                    Cân bằng hoàn hảo giữa sức mạnh phân loại bảng (Tabular GBDT) và trí nhớ chuỗi thời gian (BiLSTM).
+                  </p>
+                </div>
+              </div>
+              <div class="mt-4 text-[11px] text-emerald-700 font-bold">
+                🏆 Đạt đỉnh ổn định trên toàn bộ các chỉ số kiểm định 2025.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+          <span class="font-semibold text-slate-800">Asymmetric Focal Loss:</span>
+          <span>Dập tắt 95% gradient từ các ngày rừng ẩm dễ đoán ($p_m = \max(p - 0.03, 0)$), tập trung toàn lực vào các vụ cháy khó.</span>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 6: NGHỊCH LÝ ĐÁNH GIÁ & KHỬ LỖI "PHẠT KÉP" (DOUBLE PENALTY) -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="6">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 06</span>
+              <h3 class="text-lg font-bold text-slate-900">Nghịch Lý Đánh Giá Lưới & Khử Lỗi "Phạt Kép" (Double Penalty)</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">WMO / Ebert (2008) Remote Sensing Standard</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+            <!-- Left: Double Penalty Problem -->
+            <div class="academic-card rounded-xl p-5 border-l-4 border-l-fire-500 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
+                  <span>1. Nghịch Lý Đánh Giá Khắt Khe Từng Ô (Point-Wise)</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-red-100 text-red-800">Double Penalty</span>
+                </h4>
+                <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                  Lưới rừng có độ phân giải $0.25^\circ \times 0.25^\circ$ (~28km × 28km). Khi một đám cháy bùng phát tại vùng ranh giới giữa ô A và ô B:
+                </p>
+
+                <!-- Grid Visual Representation -->
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center my-3">
+                  <div class="grid grid-cols-3 gap-2 max-w-[240px] mx-auto text-xs font-mono">
+                    <div class="p-3 bg-white border border-slate-200 rounded">Ô (0,0)</div>
+                    <div class="p-3 bg-red-100 border border-red-300 rounded font-bold text-red-800" title="Cháy thực tế nhưng không báo">Ô A: FN ✕<br><span class="text-[9px] font-normal text-red-600">Thực tế cháy</span></div>
+                    <div class="p-3 bg-white border border-slate-200 rounded">Ô (0,2)</div>
+                    <div class="p-3 bg-white border border-slate-200 rounded">Ô (1,0)</div>
+                    <div class="p-3 bg-amber-100 border border-amber-300 rounded font-bold text-amber-800" title="Báo cháy cách 10km">Ô B: FP ✕<br><span class="text-[9px] font-normal text-amber-600">Báo cháy ~15km</span></div>
+                    <div class="p-3 bg-white border border-slate-200 rounded">Ô (1,2)</div>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-3">Mô hình bắt chính xác đám cháy cách 15km, nhưng phương pháp cũ phạt <strong>gấp đôi (1 FP + 1 FN)</strong>, kéo F1 xuống 45%!</p>
+                </div>
+              </div>
+              <div class="text-[11px] text-red-700 bg-red-50 p-2.5 rounded-lg border border-red-200">
+                ⚠️ Trong viễn thám khí tượng, phương pháp đánh giá từng ô độc lập bị chỉ trích vì trừng phạt các mô hình dự báo đúng vùng nguy hiểm.
+              </div>
+            </div>
+
+            <!-- Right: Neighborhood Verification Solution -->
+            <div class="academic-card rounded-xl p-5 border-l-4 border-l-emerald-600 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-2 flex items-center justify-between">
+                  <span>2. Chuẩn Dung Sai Không Gian (Spatial-Tolerance, r = 1)</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Queen's 8 Neighbors</span>
+                </h4>
+                <p class="text-xs text-slate-600 mb-3 leading-relaxed">
+                  Thiết lập vùng dung sai bán kính <strong>$r = 1$ ô lưới (~30 km)</strong> bao gồm chính ô đó và 8 ô láng giềng tiếp giáp (Queen's contiguity):
+                </p>
+
+                <div class="space-y-2.5 text-xs">
+                  <div class="p-3 bg-emerald-50/60 rounded-lg border border-emerald-200">
+                    <strong class="text-emerald-900">Quy tắc 1 • Xác thực cảnh báo (Spatial Precision):</strong>
+                    <p class="text-slate-600 mt-1">Lệnh báo động tại ô $(x, y)$ được công nhận là True Positive nếu có điểm cháy xuất hiện tại $(x, y)$ hoặc bất kỳ ô láng giềng tiếp giáp nào.</p>
+                  </div>
+
+                  <div class="p-3 bg-emerald-50/60 rounded-lg border border-emerald-200">
+                    <strong class="text-emerald-900">Quy tắc 2 • Bắt trúng đám cháy (Spatial Recall):</strong>
+                    <p class="text-slate-600 mt-1">Đám cháy thực tế tại ô $(x, y)$ được coi là đã cảnh báo thành công nếu ô $(x, y)$ hoặc ít nhất 1 ô láng giềng lân cận phát tín hiệu cảnh báo.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Breakthrough Metric Badge -->
+              <div class="mt-4 p-3 bg-gradient-to-r from-emerald-50 to-blue-50 border border-emerald-300 rounded-xl flex items-center justify-between">
+                <div>
+                  <div class="text-xs font-bold text-emerald-900">Bước Nhảy Vọt Thực Tế (Test 2025):</div>
+                  <div class="text-[11px] text-emerald-700">Khử lỗi phạt kép phản ánh đúng giá trị ứng dụng tác chiến</div>
+                </div>
+                <div class="text-2xl font-black font-mono text-emerald-700">+34.56% <span class="text-xs font-normal">ΔF1</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+          <span class="font-semibold text-slate-800">Độ Phức Tạp Thuật Toán:</span>
+          <span>Thuật toán vector hóa $O(N \log N)$ tính toàn bộ đường cong Precision-Recall không gian cho 165k mẫu trong <strong class="text-slate-900">~12 milliseconds</strong>.</span>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 7: BẢNG KẾT QUẢ ĐỐI SÁNH KÉP TRÊN TẬP TEST 2025 -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="7">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 07</span>
+              <h3 class="text-lg font-bold text-slate-900">Đối Sánh Kép Toàn Diện Trên Tập Test Out-of-Time (2025)</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">100,843 Unseen Test Samples • 9,837 Fire Events</span>
+          </div>
+
+          <!-- Dual Tables & Chart Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-3">
+            <!-- Left: Comparison Tables (8 cols) -->
+            <div class="lg:col-span-8 space-y-4">
+              <!-- Table 1: Rigid Point-wise -->
+              <div class="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center text-xs">
+                  <span class="font-bold text-slate-800">[BẢNG 1: RIGID POINT-WISE] Phương pháp cũ - Khắt khe từng ô độc lập 0.25°</span>
+                  <span class="text-slate-500 font-mono">r = 0</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                      <tr>
+                        <th class="py-2 px-3">Mô hình</th>
+                        <th class="py-2 px-2 text-right">ROC-AUC</th>
+                        <th class="py-2 px-2 text-right">PR-AUC</th>
+                        <th class="py-2 px-2 text-right">Precision</th>
+                        <th class="py-2 px-2 text-right">Recall</th>
+                        <th class="py-2 px-2 text-right text-slate-900 font-bold">F1*</th>
+                        <th class="py-2 px-2 text-right">SafetyRec</th>
+                        <th class="py-2 px-3 text-right">Accuracy</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                      <tr class="hover:bg-slate-50/50">
+                        <td class="py-2 px-3 font-sans font-medium text-slate-800">LightGBM GBDT</td>
+                        <td class="py-2 px-2 text-right">85.93%</td>
+                        <td class="py-2 px-2 text-right">42.21%</td>
+                        <td class="py-2 px-2 text-right">41.27%</td>
+                        <td class="py-2 px-2 text-right">48.43%</td>
+                        <td class="py-2 px-2 text-right font-bold text-slate-900">44.56%</td>
+                        <td class="py-2 px-2 text-right text-amber-700">87.85%</td>
+                        <td class="py-2 px-3 text-right">88.25%</td>
+                      </tr>
+                      <tr class="hover:bg-slate-50/50">
+                        <td class="py-2 px-3 font-sans font-medium text-slate-800">ST_CNN_BiLSTM</td>
+                        <td class="py-2 px-2 text-right">85.75%</td>
+                        <td class="py-2 px-2 text-right">42.85%</td>
+                        <td class="py-2 px-2 text-right">39.51%</td>
+                        <td class="py-2 px-2 text-right">51.56%</td>
+                        <td class="py-2 px-2 text-right font-bold text-slate-900">44.74%</td>
+                        <td class="py-2 px-2 text-right text-amber-700">88.40%</td>
+                        <td class="py-2 px-3 text-right">87.58%</td>
+                      </tr>
+                      <tr class="bg-blue-50/40 font-semibold hover:bg-blue-50/70">
+                        <td class="py-2 px-3 font-sans text-navy-800 flex items-center gap-1.5">
+                          <span>Hybrid Ensemble</span>
+                          <span class="text-[9px] bg-blue-100 text-blue-800 px-1 py-0.2 rounded font-mono">Best</span>
+                        </td>
+                        <td class="py-2 px-2 text-right text-navy-900">86.32%</td>
+                        <td class="py-2 px-2 text-right text-navy-900">43.53%</td>
+                        <td class="py-2 px-2 text-right text-navy-900">40.94%</td>
+                        <td class="py-2 px-2 text-right text-navy-900">50.87%</td>
+                        <td class="py-2 px-2 text-right font-bold text-blue-700">45.37%</td>
+                        <td class="py-2 px-2 text-right text-amber-700 font-bold">88.13%</td>
+                        <td class="py-2 px-3 text-right text-navy-900">88.05%</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Table 2: Spatial-Tolerance Evaluation -->
+              <div class="border-2 border-emerald-300 rounded-xl overflow-hidden bg-white shadow-xs">
+                <div class="bg-emerald-50 px-4 py-2 border-b border-emerald-200 flex justify-between items-center text-xs">
+                  <span class="font-bold text-emerald-950 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    [BẢNG 2: SPATIAL-TOLERANCE EVALUATION] Chuẩn viễn thám thực địa (Queen's 8)
+                  </span>
+                  <span class="text-emerald-800 font-mono font-bold">r = 1 cell (~30km)</span>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-xs text-left">
+                    <thead class="bg-emerald-50/40 text-emerald-900 font-semibold border-b border-emerald-200">
+                      <tr>
+                        <th class="py-2 px-3">Mô hình</th>
+                        <th class="py-2 px-2 text-right">Sp.ROC</th>
+                        <th class="py-2 px-2 text-right">Sp.PR</th>
+                        <th class="py-2 px-2 text-right">Sp.Prec</th>
+                        <th class="py-2 px-2 text-right">Sp.Rec</th>
+                        <th class="py-2 px-2 text-right text-emerald-900 font-bold">Sp.F1*</th>
+                        <th class="py-2 px-2 text-right">SpSafeRec</th>
+                        <th class="py-2 px-2 text-right">Sp.Acc</th>
+                        <th class="py-2 px-3 text-right text-emerald-700 font-bold">ΔF1</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-mono text-[11px]">
+                      <tr class="hover:bg-slate-50/50">
+                        <td class="py-2 px-3 font-sans font-medium text-slate-800">LightGBM GBDT</td>
+                        <td class="py-2 px-2 text-right">96.96%</td>
+                        <td class="py-2 px-2 text-right">83.47%</td>
+                        <td class="py-2 px-2 text-right">74.53%</td>
+                        <td class="py-2 px-2 text-right">86.05%</td>
+                        <td class="py-2 px-2 text-right font-bold text-slate-900">79.88%</td>
+                        <td class="py-2 px-2 text-right">88.66%</td>
+                        <td class="py-2 px-2 text-right">93.51%</td>
+                        <td class="py-2 px-3 text-right font-bold text-emerald-600">+35.31%</td>
+                      </tr>
+                      <tr class="hover:bg-slate-50/50">
+                        <td class="py-2 px-3 font-sans font-medium text-slate-800">ST_CNN_BiLSTM</td>
+                        <td class="py-2 px-2 text-right">96.96%</td>
+                        <td class="py-2 px-2 text-right">84.91%</td>
+                        <td class="py-2 px-2 text-right">73.61%</td>
+                        <td class="py-2 px-2 text-right">86.10%</td>
+                        <td class="py-2 px-2 text-right font-bold text-slate-900">79.37%</td>
+                        <td class="py-2 px-2 text-right">90.67%</td>
+                        <td class="py-2 px-2 text-right">93.14%</td>
+                        <td class="py-2 px-3 text-right font-bold text-emerald-600">+34.63%</td>
+                      </tr>
+                      <tr class="bg-emerald-50/80 font-semibold hover:bg-emerald-100/60">
+                        <td class="py-2 px-3 font-sans text-emerald-950 flex items-center gap-1.5">
+                          <span class="font-bold">Hybrid Ensemble</span>
+                          <span class="text-[9px] bg-emerald-200 text-emerald-900 px-1 py-0.2 rounded font-mono">Champion</span>
+                        </td>
+                        <td class="py-2 px-2 text-right font-bold text-emerald-900">97.09%</td>
+                        <td class="py-2 px-2 text-right font-bold text-emerald-900">84.78%</td>
+                        <td class="py-2 px-2 text-right font-bold text-emerald-900">76.24%</td>
+                        <td class="py-2 px-2 text-right font-bold text-emerald-900">84.00%</td>
+                        <td class="py-2 px-2 text-right font-black text-emerald-700 text-xs">79.93%</td>
+                        <td class="py-2 px-2 text-right text-emerald-800">89.54%</td>
+                        <td class="py-2 px-2 text-right font-bold text-emerald-900">94.07%</td>
+                        <td class="py-2 px-3 text-right font-black text-emerald-700">+34.56%</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Chart.js Canvas (4 cols) -->
+            <div class="lg:col-span-4 academic-card rounded-xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">Trực quan hóa Mức Tăng Trưởng F1*</div>
+                <div class="h-[210px] w-full relative">
+                  <canvas id="benchmarkChart"></canvas>
+                </div>
+              </div>
+              <div class="mt-2 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                Hiệu ứng khử phạt kép giúp cả 3 mô hình tiệm cận ngưỡng <strong>80% Spatial F1</strong>, đáp ứng chuẩn kiểm định quốc tế.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+          <span class="font-semibold text-slate-800">Kết luận Slide 7:</span>
+          <span>Hybrid Ensemble vượt trội toàn diện trên Test 2025: <strong class="text-emerald-700">Sp.ROC 97.09%</strong>, <strong class="text-emerald-700">Sp.Acc 94.07%</strong>, <strong class="text-emerald-700">Sp.F1 79.93%</strong>.</span>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 8: HỆ THỐNG 3 NGƯỠNG RA QUYẾT ĐỊNH THỰC TIỄN -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="8">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 08</span>
+              <h3 class="text-lg font-bold text-slate-900">Hệ Thống 3 Ngưỡng Ra Quyết Định Tác Chiến (Decision Modes)</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">Calibrated on Val 2024 → Evaluated on Test 2025</span>
+          </div>
+
+          <p class="text-xs text-slate-600 mb-4">
+            Thay vì áp đặt một ngưỡng cứng $\tau = 0.5$, hệ thống cung cấp <strong>3 kịch bản vận hành linh hoạt</strong> cho lực lượng kiểm lâm tùy theo mục tiêu quản lý:
+          </p>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- Mode 1: Balanced Max F1 -->
+            <div class="academic-card rounded-xl p-5 border-t-4 border-t-blue-600 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-blue-700 uppercase">Kịch Bản 1</span>
+                  <span class="text-xs font-mono bg-blue-50 text-blue-800 px-2 py-0.5 rounded border border-blue-200">Thr = 0.4128</span>
+                </div>
+                <h4 class="text-base font-black text-slate-900 mt-1">Cân Bằng (Max Spatial F1*)</h4>
+                <p class="text-xs text-slate-600 mt-1.5">Tối ưu hóa tổng hòa giữa việc phát hiện cháy và hạn chế báo giả.</p>
+
+                <!-- Key Metrics -->
+                <div class="grid grid-cols-2 gap-2 my-3 text-xs">
+                  <div class="p-2 bg-slate-50 rounded border border-slate-200">
+                    <span class="text-[10px] text-slate-500 uppercase">Sp.F1*</span>
+                    <div class="text-base font-black text-blue-700 font-mono">79.93%</div>
+                  </div>
+                  <div class="p-2 bg-slate-50 rounded border border-slate-200">
+                    <span class="text-[10px] text-slate-500 uppercase">Accuracy</span>
+                    <div class="text-base font-black text-slate-900 font-mono">94.07%</div>
+                  </div>
+                </div>
+
+                <!-- Confusion Matrix Grid -->
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-mono">
+                  <div class="text-[10px] font-sans font-bold text-slate-500 uppercase mb-1">Ma trận nhầm lẫn (r=1):</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-center text-[11px]">
+                    <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-slate-400">TN:</span> 86,596</div>
+                    <div class="bg-red-50 p-1.5 rounded border border-red-200 text-red-700 font-bold"><span class="text-slate-400">FP:</span> 4,410</div>
+                    <div class="bg-amber-50 p-1.5 rounded border border-amber-200 text-amber-700"><span class="text-slate-400">FN:</span> 1,574</div>
+                    <div class="bg-emerald-50 p-1.5 rounded border border-emerald-200 text-emerald-700 font-bold"><span class="text-slate-400">TP:</span> 8,263</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-[11px] text-blue-700 font-medium">Phù hợp: Chế độ trực ban dự báo thường nhật.</div>
+            </div>
+
+            <!-- Mode 2: Safety High Recall -->
+            <div class="academic-card rounded-xl p-5 border-t-4 border-t-fire-600 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-fire-600 uppercase">Kịch Bản 2</span>
+                  <span class="text-xs font-mono bg-orange-50 text-fire-600 px-2 py-0.5 rounded border border-orange-200">Thr = 0.3440</span>
+                </div>
+                <h4 class="text-base font-black text-slate-900 mt-1">An Toàn (Safety High Recall)</h4>
+                <p class="text-xs text-slate-600 mt-1.5">Ưu tiên sinh mạng & tài nguyên, thà báo nhầm hơn bỏ sót.</p>
+
+                <!-- Key Metrics -->
+                <div class="grid grid-cols-2 gap-2 my-3 text-xs">
+                  <div class="p-2 bg-slate-50 rounded border border-slate-200">
+                    <span class="text-[10px] text-slate-500 uppercase">Safety Recall</span>
+                    <div class="text-base font-black text-fire-600 font-mono">89.54%</div>
+                  </div>
+                  <div class="p-2 bg-slate-50 rounded border border-slate-200">
+                    <span class="text-[10px] text-slate-500 uppercase">Cháy Bắt Trúng</span>
+                    <div class="text-base font-black text-slate-900 font-mono">8,808/9.8k</div>
+                  </div>
+                </div>
+
+                <!-- Confusion Matrix Grid -->
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-mono">
+                  <div class="text-[10px] font-sans font-bold text-slate-500 uppercase mb-1">Ma trận nhầm lẫn (r=1):</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-center text-[11px]">
+                    <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-slate-400">TN:</span> 84,007</div>
+                    <div class="bg-red-50 p-1.5 rounded border border-red-200 text-red-700"><span class="text-slate-400">FP:</span> 6,999</div>
+                    <div class="bg-emerald-100 p-1.5 rounded border border-emerald-300 text-emerald-900 font-bold"><span class="text-slate-400">FN:</span> 1,029</div>
+                    <div class="bg-emerald-50 p-1.5 rounded border border-emerald-200 text-emerald-700 font-bold"><span class="text-slate-400">TP:</span> 8,808</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-[11px] text-fire-600 font-medium">Bỏ sót chỉ 10% vụ cháy! Phù hợp mùa khô hạn khốc liệt.</div>
+            </div>
+
+            <!-- Mode 3: Low False Alarm -->
+            <div class="academic-card rounded-xl p-5 border-t-4 border-t-emerald-600 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-emerald_kpi-600 uppercase">Kịch Bản 3</span>
+                  <span class="text-xs font-mono bg-emerald-50 text-emerald_kpi-700 px-2 py-0.5 rounded border border-emerald-200">Thr = 0.4356</span>
+                </div>
+                <h4 class="text-base font-black text-slate-900 mt-1">Giảm Báo Động Giả (Low FA)</h4>
+                <p class="text-xs text-slate-600 mt-1.5">Tiết kiệm ngân sách tuần tra, giữ độ tin cậy cảnh báo cao.</p>
+
+                <!-- Key Metrics -->
+                <div class="grid grid-cols-2 gap-2 my-3 text-xs">
+                  <div class="p-2 bg-slate-50 rounded border border-slate-200">
+                    <span class="text-[10px] text-slate-500 uppercase">Specificity</span>
+                    <div class="text-base font-black text-emerald-700 font-mono">95.89%</div>
+                  </div>
+                  <div class="p-2 bg-slate-50 rounded border border-slate-200">
+                    <span class="text-[10px] text-slate-500 uppercase">Precision</span>
+                    <div class="text-base font-black text-slate-900 font-mono">77.74%</div>
+                  </div>
+                </div>
+
+                <!-- Confusion Matrix Grid -->
+                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs font-mono">
+                  <div class="text-[10px] font-sans font-bold text-slate-500 uppercase mb-1">Ma trận nhầm lẫn (r=1):</div>
+                  <div class="grid grid-cols-2 gap-1.5 text-center text-[11px]">
+                    <div class="bg-white p-1.5 rounded border border-slate-200"><span class="text-slate-400">TN:</span> 87,265</div>
+                    <div class="bg-emerald-100 p-1.5 rounded border border-emerald-300 text-emerald-900 font-bold"><span class="text-slate-400">FP:</span> 3,741</div>
+                    <div class="bg-amber-50 p-1.5 rounded border border-amber-200 text-amber-700"><span class="text-slate-400">FN:</span> 1,792</div>
+                    <div class="bg-emerald-50 p-1.5 rounded border border-emerald-200 text-emerald-700 font-bold"><span class="text-slate-400">TP:</span> 8,045</div>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-3 text-[11px] text-emerald_kpi-700 font-medium">Báo động giả giảm 46%! Tránh kiệt sức cho lực lượng.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 text-xs text-slate-600 flex items-center justify-between">
+          <span class="font-semibold text-slate-800">Tính Độc Lập Học Thuật:</span>
+          <span>Cả 3 ngưỡng đều được chốt trên tập Validation 2024 trước khi đánh giá trên tập Test Out-of-Time 2025.</span>
+        </div>
+      </section>
+
+      <!-- ========================================================================= -->
+      <!-- SLIDE 9: HIỆU QUẢ HẠ TẦNG CLOUD & ĐỊNH HƯỚNG TRIỂN KHAI -->
+      <!-- ========================================================================= -->
+      <section class="slide-page flex-col justify-between h-full academic-card rounded-2xl p-6 lg:p-10" data-slide="9">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-800">SLIDE 09</span>
+              <h3 class="text-lg font-bold text-slate-900">Hiệu Quả Hạ Tầng MLOps Cloud (Modal.com) & Định Hướng Triển Khai</h3>
+            </div>
+            <span class="text-xs text-slate-500 font-mono">Production-Ready Pipeline</span>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
+            <!-- Left: Cloud GPU Benchmark -->
+            <div class="academic-card rounded-xl p-5 border-l-4 border-l-navy-800 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center justify-between">
+                  <span>1. Hiệu Suất & Chi Phí Cloud GPU (Modal.com)</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono">Tesla T4 16GB</span>
+                </h4>
+                
+                <div class="grid grid-cols-2 gap-3 my-3">
+                  <div class="p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <span class="text-[11px] text-slate-500 uppercase font-semibold">Thời Gian Huấn Luyện</span>
+                    <div class="text-2xl font-black text-slate-900 font-mono mt-1">78.8s <span class="text-xs font-normal text-slate-500">(1.3 phút)</span></div>
+                    <p class="text-[11px] text-slate-500 mt-1">Toàn bộ 825k dòng, 39 features, LightGBM + BiLSTM + Ensemble.</p>
+                  </div>
+
+                  <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200">
+                    <span class="text-[11px] text-emerald-800 uppercase font-semibold">Chi Phí Thực Tế</span>
+                    <div class="text-2xl font-black text-emerald-700 font-mono mt-1">~$0.0129 <span class="text-xs font-normal text-emerald-600">USD</span></div>
+                    <p class="text-[11px] text-emerald-700 mt-1">Tương đương ~320 VNĐ/lần chạy (tiết kiệm hơn 15x ngân sách $0.20).</p>
+                  </div>
+                </div>
+
+                <div class="space-y-1.5 text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200">
+                  <div class="flex justify-between"><span>• Hardware Acceleration:</span> <strong class="font-mono text-slate-800">PyTorch AMP FP16 + Tensor Cores</strong></div>
+                  <div class="flex justify-between"><span>• DataLoader Pipeline:</span> <strong class="font-mono text-slate-800">4 Workers, pin_memory, persistent</strong></div>
+                  <div class="flex justify-between"><span>• Checkpoint Synchronization:</span> <strong class="font-mono text-emerald-700">wildfire-checkpoints Volume</strong></div>
+                </div>
+              </div>
+
+              <div class="mt-3 text-[11px] text-slate-500">
+                Lệnh chạy chuẩn: <code class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-navy-800 font-bold">modal run src/ai/modal_train.py --epochs 30 --target-type window_3d --model all</code>
+              </div>
+            </div>
+
+            <!-- Right: Product Integration Roadmap -->
+            <div class="academic-card rounded-xl p-5 border-l-4 border-l-emerald-600 flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3 flex items-center justify-between">
+                  <span>2. Đóng Gói Sản Phẩm & Tích Hợp Hệ Thống</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Deployment</span>
+                </h4>
+
+                <div class="space-y-3 text-xs">
+                  <div class="p-3 bg-white rounded-lg border border-slate-200 flex items-start gap-3">
+                    <span class="text-base">📦</span>
+                    <div>
+                      <strong class="text-slate-900">Checkpoints chuẩn hóa:</strong>
+                      <p class="text-slate-600 text-[11px] mt-0.5">Lưu trữ song song <code class="font-mono">lightgbm_window_3d.joblib</code>, <code class="font-mono">lightgbm_window_3d.booster</code> và <code class="font-mono">best_model.pt</code> (~2 MB) tối ưu cho cold-start.</p>
+                    </div>
+                  </div>
+
+                  <div class="p-3 bg-white rounded-lg border border-slate-200 flex items-start gap-3">
+                    <span class="text-base">🚀</span>
+                    <div>
+                      <strong class="text-slate-900">Microservice Inference (FastAPI):</strong>
+                      <p class="text-slate-600 text-[11px] mt-0.5">Hỗ trợ API nạp trực tiếp bản tin thời tiết GFS 00 UTC hàng ngày và sinh bản đồ nguy cơ trong vòng dưới 0.5 giây.</p>
+                    </div>
+                  </div>
+
+                  <div class="p-3 bg-white rounded-lg border border-slate-200 flex items-start gap-3">
+                    <span class="text-base">🗺️</span>
+                    <div>
+                      <strong class="text-slate-900">Bản đồ số WebGIS Tác chiến:</strong>
+                      <p class="text-slate-600 text-[11px] mt-0.5">Trực quan hóa mức cảnh báo 5 cấp kiểm lâm trên nền tảng Windy Satellite Map, phân cấp theo huyện/tỉnh.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3 text-xs text-emerald-800 font-semibold bg-emerald-50 p-2.5 rounded-lg border border-emerald-200 flex items-center justify-between">
+                <span>Trạng thái: Mã nguồn và mô hình sẵn sàng nghiệm thu</span>
+                <span>✅ HOÀN TẤT</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Final slide footer -->
+        <div class="p-3 bg-slate-100 rounded-xl border border-slate-200 text-xs text-slate-700 flex flex-wrap items-center justify-between">
+          <span>Trường Đại học Bách Khoa - ĐHĐN • Đồ án PBL6 Chuyên Ngành Khoa Học Dữ Liệu</span>
+          <span class="font-bold text-navy-800">Xin trân trọng cảm ơn Thầy Cô và Hội đồng!</span>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- FLOATING PREV / NEXT BUTTONS (FOR TABLETS & PRESENTERS) -->
+  <div class="no-print fixed bottom-6 right-8 flex items-center gap-3 z-50">
+    <button onclick="prevSlide()" class="p-3 rounded-full bg-white/90 backdrop-blur border border-slate-300 shadow-md text-slate-700 hover:text-navy-900 hover:bg-white transition-all focus:outline-hidden" title="Slide trước (←)">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+    </button>
+    <button onclick="nextSlide()" class="p-3 rounded-full bg-navy-800 text-white shadow-lg hover:bg-navy-900 transition-all focus:outline-hidden" title="Slide tiếp (→ / Space)">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+
+  <!-- SCRIPT LOGIC FOR SLIDE CONTROLS & CHART.JS -->
+  <script>
+    let currentSlide = 1;
+    const totalSlides = 9;
+    const slides = document.querySelectorAll('.slide-page');
+    const counter = document.getElementById('slideCounter');
+    const progressBar = document.getElementById('progressBar');
+
+    function updateSlide(newIndex) {
+      if (newIndex < 1) newIndex = 1;
+      if (newIndex > totalSlides) newIndex = totalSlides;
+      currentSlide = newIndex;
+
+      slides.forEach((slide, idx) => {
+        if (idx + 1 === currentSlide) {
+          slide.classList.add('active');
+        } else {
+          slide.classList.remove('active');
+        }
+      });
+
+      if (counter) {
+        counter.textContent = `${String(currentSlide).padStart(2, '0')} / ${String(totalSlides).padStart(2, '0')}`;
+      }
+      if (progressBar) {
+        progressBar.style.width = `${(currentSlide / totalSlides) * 100}%`;
+      }
+
+      // Render chart if navigating to Slide 7
+      if (currentSlide === 7 && !window.chartRendered) {
+        setTimeout(initBenchmarkChart, 50);
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides) {
+        updateSlide(currentSlide + 1);
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 1) {
+        updateSlide(currentSlide - 1);
+      }
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.error(`Lỗi khi vào chế độ toàn màn hình: ${err.message}`);
+        });
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        prevSlide();
+      } else if (e.key === 'f' || e.key === 'F') {
+        toggleFullscreen();
+      } else if (e.key >= '1' && e.key <= '9') {
+        updateSlide(parseInt(e.key, 10));
+      }
+    });
+
+    // Chart.js initialization for Slide 6
+    function initBenchmarkChart() {
+      const ctx = document.getElementById('benchmarkChart');
+      if (!ctx) return;
+      window.chartRendered = true;
+
+      new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['LightGBM', 'ST_CNN_BiLSTM', 'Hybrid Ensemble'],
+          datasets: [
+            {
+              label: 'Rigid F1 (r=0)',
+              data: [44.56, 44.74, 45.37],
+              backgroundColor: '#94a3b8',
+              borderRadius: 4,
+            },
+            {
+              label: 'Spatial F1* (r=1)',
+              data: [79.88, 79.37, 79.93],
+              backgroundColor: '#059669',
+              borderRadius: 4,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                boxWidth: 12,
+                font: { size: 10, family: 'Inter' }
+              }
+            },
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  return ` ${context.dataset.label}: ${context.parsed.y.toFixed(2)}%`;
+                }
+              }
+            }
+          },
+          scales: {
+            y: {
+              min: 30,
+              max: 90,
+              ticks: {
+                stepSize: 15,
+                callback: function(value) { return value + '%'; },
+                font: { size: 10, family: 'Inter' }
+              },
+              grid: { color: '#f1f5f9' }
+            },
+            x: {
+              ticks: { font: { size: 10, family: 'Inter' } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    // Auto-init chart if user lands directly on Slide 6
+    window.addEventListener('load', () => {
+      if (currentSlide === 6) {
+        initBenchmarkChart();
+      }
+    });
+  </script>
+</body>
+</html>
+

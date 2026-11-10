@@ -17,8 +17,13 @@ from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
-EVENTS_PATH = ROOT / "data" / "events" / "fire_events_vietnam.json"
-GRID_PATH = ROOT / "data" / "processed" / "vietnam_grid_025_forest.geojson"
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from src.config import FIRE_EVENTS_JSON_PATH, GRID_GEOJSON_PATH
+
+EVENTS_PATH = FIRE_EVENTS_JSON_PATH
+GRID_PATH = GRID_GEOJSON_PATH
 URL = "https://photon.komoot.io/api/"
 VIETNAM_BBOX = "102.0,8.0,110.0,23.6"
 PRECISION = {4: "xã", 3: "huyện", 2: "tỉnh"}
