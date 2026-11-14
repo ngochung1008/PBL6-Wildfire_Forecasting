@@ -18,7 +18,7 @@ import math
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import joblib
 import numpy as np
@@ -38,14 +38,21 @@ class LightGBMHyperParams:
     colsample_bytree: float = 0.80
     reg_alpha: float = 2.0
     reg_lambda: float = 10.0
-    pos_weight_mode: str = "sqrt"  # "sqrt" | "full" | "none"
+    # Fast out-of-time ablation (2026-11-14) selected calibrated unweighted
+    # training over sqrt imbalance weighting for single-day PR-AUC/F1.
+    pos_weight_mode: str = "none"  # "sqrt" | "full" | "none"
     stopping_rounds: int = 70
     n_seeds: int = 1  # Mặc định 1 seed hội tụ trong ~25s; truyền --lgbm_seeds 2-3 khi muốn bagging sâu
     seed: int = 42
+    # Full 466,440-row training uses every row to construct feature bins.
+    subsample_for_bin: int = 500_000
+    # Empty keeps the legacy generated sequence; full-data training supplies
+    # fixed production seeds through this field.
+    seed_values: Tuple[int, ...] = ()
     n_jobs: int = -1
 
 
-def compute_scale_pos_weight(y_train: np.ndarray, mode: str = "sqrt") -> float:
+def compute_scale_pos_weight(y_train: np.ndarray, mode: str = "none") -> float:
     """Tính trọng số bù trừ lớp dương tự động từ phân phối nhãn tập Train."""
     n_pos = int((y_train == 1).sum())
     n_neg = int((y_train == 0).sum())
@@ -86,7 +93,8 @@ class WildfireLightGBMWrapper:
         y_va_int = np.asarray(y_val, dtype=np.int32)
         self.scale_pos_weight = compute_scale_pos_weight(y_tr_int, self.params.pos_weight_mode)
 
-        n_seeds = max(1, int(self.params.n_seeds))
+        configured_seeds = tuple(int(s) for s in self.params.seed_values)
+        n_seeds = len(configured_seeds) if configured_seeds else max(1, int(self.params.n_seeds))
         self.models = []
         self.best_iterations = []
 
@@ -98,13 +106,13 @@ class WildfireLightGBMWrapper:
             )
 
         for idx in range(n_seeds):
-            cur_seed = self.params.seed + idx * 101
+            cur_seed = configured_seeds[idx] if configured_seeds else self.params.seed + idx * 101
             clf = lgb.LGBMClassifier(
                 n_estimators=self.params.n_estimators,
                 learning_rate=self.params.learning_rate,
                 num_leaves=self.params.num_leaves,
                 max_depth=self.params.max_depth,
-                subsample_for_bin=120_000,
+                subsample_for_bin=int(self.params.subsample_for_bin),
                 min_child_samples=self.params.min_child_samples,
                 subsample=self.params.subsample,
                 subsample_freq=self.params.subsample_freq,
@@ -112,6 +120,7 @@ class WildfireLightGBMWrapper:
                 reg_alpha=self.params.reg_alpha,
                 reg_lambda=self.params.reg_lambda,
                 scale_pos_weight=self.scale_pos_weight,
+                metric="average_precision",
                 random_state=cur_seed,
                 n_jobs=self.params.n_jobs,
                 verbose=-1,
@@ -131,7 +140,11 @@ class WildfireLightGBMWrapper:
                 x_train,
                 y_tr_int,
                 eval_set=[(x_val, y_va_int)],
-                eval_metric=["average_precision", "auc"],
+                # Supplying both metrics makes LightGBM order ``auc`` first,
+                # which would silently make first_metric_only stop on ROC-AUC.
+                # Keep AP as the sole evaluation metric; ROC-AUC is calculated
+                # independently in the candidate report and only tie-breaks it.
+                eval_metric="average_precision",
                 feature_name=self.feature_cols,
                 callbacks=callbacks,
             )
@@ -176,8 +189,15 @@ class WildfireLightGBMWrapper:
         thresholds: Dict[str, Any],
         val_metrics: Dict[str, Any],
         test_metrics: Dict[str, Any],
+        platt_calibration: Optional[Dict[str, float]] = None,
+        preprocessing: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, str]:
-        """Lưu cả `.booster` gốc lẫn gói `.joblib` kèm bộ ngưỡng đa mục tiêu."""
+        """Lưu cả `.booster` gốc lẫn gói `.joblib` tự chứa cho inference.
+
+        File joblib là artifact triển khai chính: ngoài model và threshold, nó phải
+        mang Platt calibration và metadata preprocessing để backend không thể vô
+        tình chạy model với contract feature khác lúc train.
+        """
         model_dir.mkdir(parents=True, exist_ok=True)
         booster_path = model_dir / f"lightgbm_{target_type}.booster"
         joblib_path = model_dir / f"lightgbm_{target_type}.joblib"
@@ -195,6 +215,8 @@ class WildfireLightGBMWrapper:
             "thresholds": thresholds,
             "val_metrics": val_metrics,
             "test_metrics": test_metrics,
+            "platt_calibration": platt_calibration or {"a": 1.0, "b": 0.0},
+            "preprocessing": preprocessing or {},
         }
         joblib.dump(payload, joblib_path)
         joblib.dump(payload, default_joblib)

@@ -1,0 +1,214 @@
+/* src/frontend/assets/css/theme.css
+ * Giao diện Clean Enterprise Light Theme chuẩn SaaS B2B (Esri / Windy / Datadog style).
+ */
+
+:root {
+  --bg-canvas: #f1f5f9;
+  --bg-panel: #ffffff;
+  --bg-card: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-elevated: #e2e8f0;
+  --border-subtle: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-sky: #0284c7;
+  --accent-sky-soft: rgba(2, 132, 199, 0.1);
+  --accent-indigo: #4f46e5;
+
+  --risk-critical: #dc2626;
+  --risk-high: #ea580c;
+  --risk-watch: #d97706;
+  --risk-low: #059669;
+
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1);
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.input-dark,
+.select-dark {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input-dark:focus,
+.select-dark:focus {
+  border-color: var(--accent-sky);
+  background: var(--bg-panel);
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.14);
+}
+
+.btn-chip,
+.btn-preset,
+.mode-btn {
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 4px 9px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.btn-chip:hover,
+.btn-preset:hover,
+.mode-btn:hover {
+  color: var(--text-primary);
+  border-color: #94a3b8;
+  background: var(--bg-subtle);
+}
+.btn-chip.active,
+.mode-btn.active {
+  background: var(--accent-sky-soft);
+  color: #0369a1;
+  border-color: rgba(2, 132, 199, 0.45);
+  font-weight: 600;
+}
+
+.btn-live {
+  background: linear-gradient(135deg, #0284c7, #2563eb);
+  color: #ffffff;
+  border: 1px solid #0369a1;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(2, 132, 199, 0.25);
+  transition: all 0.15s ease;
+}
+.btn-live:hover {
+  filter: brightness(1.07);
+}
+.btn-live.active {
+  background: linear-gradient(135deg, #0369a1, #1d4ed8);
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.24);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #1d4ed8, #4338ca);
+  color: #ffffff;
+  border: 1px solid #3730a3;
+  border-radius: 7px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: filter 0.15s ease;
+}
+.btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.btn-accent {
+  background: #0284c7;
+  color: #ffffff;
+  border: 1px solid #0369a1;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-accent:hover {
+  background: #0369a1;
+}
+
+.risk-CRITICAL,
+.risk-pill.tier-CRITICAL {
+  color: #991b1b;
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+.risk-HIGH,
+.risk-pill.tier-HIGH {
+  color: #9a3412;
+  background: #ffedd5;
+  border-color: #fdba74;
+}
+.risk-WATCH,
+.risk-pill.tier-WATCH {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #fcd34d;
+}
+.risk-LOW,
+.risk-pill.tier-LOW {
+  color: #065f46;
+  background: #d1fae5;
+  border-color: #6ee7b7;
+}
+.mini-pill.tier-LIVE {
+  color: #075985;
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+}
+
+.leaflet-container {
+  background: #e2e8f0;
+  font-family: var(--font-sans);
+}
+.leaflet-tooltip {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  box-shadow: var(--shadow-md);
+  border-radius: 6px;
+  font-size: 12px;
+}

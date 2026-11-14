@@ -1,0 +1,1837 @@
+{
+  "config": {
+    "data_path": "/root/project/data/processed/dataset.parquet",
+    "target_type": "single_day",
+    "model_type": "all",
+    "train_end_year": 2023,
+    "val_year": 2024,
+    "test_year": 2025,
+    "seq_len": 14,
+    "epochs": 30,
+    "batch_size": 2048,
+    "learning_rate": 0.0008,
+    "weight_decay": 0.001,
+    "hidden_dim": 96,
+    "dropout": 0.25,
+    "loss_type": "asl",
+    "focal_alpha": 0.25,
+    "focal_gamma": 2.0,
+    "asl_gamma_pos": 0.5,
+    "asl_gamma_neg": 2.0,
+    "asl_clip": 0.02,
+    "pos_weight_power": 0.25,
+    "scheduler_type": "onecycle",
+    "onecycle_pct_start": 0.15,
+    "grad_clip": 1.0,
+    "patience": 8,
+    "lgbm_estimators": 1500,
+    "lgbm_lr": 0.03,
+    "lgbm_num_leaves": 31,
+    "lgbm_min_child_samples": 200,
+    "lgbm_subsample": 0.8,
+    "lgbm_colsample_bytree": 0.7,
+    "lgbm_reg_alpha": 1.0,
+    "lgbm_reg_lambda": 10.0,
+    "lgbm_pos_weight_mode": "none",
+    "lgbm_seeds": 1,
+    "safety_recall_target": 0.88,
+    "high_spec_target": 0.96,
+    "device": "cuda",
+    "seed": 42,
+    "num_workers": 4,
+    "max_samples": 0,
+    "no_tqdm": false,
+    "model_dir": "/root/models",
+    "report_dir": "/root/models"
+  },
+  "data_audit": {
+    "file_path": "/root/project/data/processed/dataset.parquet",
+    "disk_size_mib": 17.74,
+    "target_type": "single_day",
+    "target_col": "label",
+    "shape": [
+      825240,
+      52
+    ],
+    "n_cells": 460,
+    "n_days": 1794,
+    "queen_contiguity_mean_neighbors": 6.68,
+    "queen_contiguity_max_neighbors": 8,
+    "date_range": [
+      "2021-01-31",
+      "2025-12-31"
+    ],
+    "n_features": 41,
+    "feature_cols": [
+      "rh_min",
+      "ffmc",
+      "days_since_fire",
+      "fire_prev_30d",
+      "vpd_mean",
+      "gfa_climatology",
+      "tcdc_mean",
+      "dswrf",
+      "rain_3d",
+      "forest_loss_ratio_2001_2020",
+      "sin_doy",
+      "tree_cover_mean",
+      "t2m_max_7d",
+      "slope_mean",
+      "vietnam_fraction",
+      "lon_center",
+      "lat_center",
+      "fire_history_7d",
+      "rh_min_rolling_3d_mean",
+      "fire_history_3d",
+      "fire_days_3d",
+      "fire_days_7d",
+      "fire_days_14d",
+      "fire_frp_max_7d",
+      "nonforest_fire_7d",
+      "lowconf_fire_7d",
+      "neighbor_fire_prev_3d",
+      "neighbor_rh_min_mean",
+      "neighbor_fire_7d",
+      "neighbor_pixels_3d",
+      "regional_fire_7d",
+      "neighbor_ffmc_mean",
+      "rain_9d_sum",
+      "rh_min_rolling_7d_mean",
+      "rh_drop_vs_7d",
+      "vpd_rolling_3d_mean",
+      "ffmc_rolling_3d_mean",
+      "aridity_index",
+      "cos_doy",
+      "active_fire_persistence",
+      "neighbor_spread_risk"
+    ],
+    "total_rows": 825240,
+    "valid_labeled_rows": 734160,
+    "unlabeled_missing_satellite_rows": 91080,
+    "n_negative_0": 712495,
+    "n_positive_1": 21665,
+    "positive_rate_pct": 2.951,
+    "imbalance_neg_per_pos": 32.89,
+    "satellite_observation_lag_days": 2,
+    "feature_missing_rate_by_split": {
+      "train_2021_2023": {
+        "rain_3d": 0.005644
+      },
+      "val_2024": {},
+      "test_2025": {
+        "fire_prev_30d": 0.315068
+      }
+    }
+  },
+  "models": {
+    "lgbm": {
+      "model_name": "lgbm",
+      "platt_calibration": {
+        "a": 0.9080542471600825,
+        "b": -0.248906274795903
+      },
+      "target_type": "single_day",
+      "best_iterations": [
+        495,
+        323,
+        296
+      ],
+      "scale_pos_weight": 1.0,
+      "candidate_selection": {
+        "selection_metric": "validation_average_precision_raw",
+        "full_data_auto_selection": true,
+        "winner": "conservative",
+        "candidates": [
+          {
+            "name": "conservative",
+            "num_leaves": 31,
+            "min_child_samples": 200,
+            "subsample_for_bin": 500000,
+            "seeds": [
+              42,
+              1337,
+              2026
+            ],
+            "val_pr_auc_raw": 0.28211,
+            "val_roc_auc_raw": 0.898924,
+            "best_iterations": [
+              495,
+              323,
+              296
+            ]
+          },
+          {
+            "name": "expressive",
+            "num_leaves": 63,
+            "min_child_samples": 160,
+            "subsample_for_bin": 500000,
+            "seeds": [
+              42,
+              1337,
+              2026
+            ],
+            "val_pr_auc_raw": 0.281121,
+            "val_roc_auc_raw": 0.898713,
+            "best_iterations": [
+              197,
+              181,
+              250
+            ]
+          }
+        ]
+      },
+      "optimal_threshold": 0.175526,
+      "thresholds": {
+        "max_f1": {
+          "label": "Ngưỡng 1: Max F1* (Cân bằng)",
+          "threshold": 0.175526,
+          "val_best_f1": 0.32799
+        },
+        "safety_high_recall": {
+          "label": "Ngưỡng 2: High Recall (An toàn >= 88%)",
+          "threshold": 0.024917,
+          "target_recall": 0.88
+        },
+        "high_specificity": {
+          "label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)",
+          "threshold": 0.20362,
+          "target_specificity": 0.96
+        }
+      },
+      "spatial_optimal_threshold": 0.097117,
+      "spatial_thresholds": {
+        "max_f1": {
+          "label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)",
+          "threshold": 0.097117,
+          "val_best_spatial_f1": 0.67061
+        },
+        "safety_high_recall": {
+          "label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)",
+          "threshold": 0.050824,
+          "target_recall": 0.9
+        },
+        "high_specificity": {
+          "label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)",
+          "threshold": 0.133525,
+          "target_specificity": 0.96
+        }
+      },
+      "elapsed_seconds": 57.98,
+      "val_metrics": {
+        "accuracy": 0.94918,
+        "specificity": 0.96782,
+        "roc_auc": 0.89892,
+        "pr_auc": 0.28211,
+        "threshold": 0.175526,
+        "precision_pos": 0.28476,
+        "recall_pos": 0.38671,
+        "f1_pos": 0.32799,
+        "f1_at_05_default": 0.11789,
+        "confusion_matrix": {
+          "tn": 154700,
+          "fp": 5144,
+          "fn": 3248,
+          "tp": 2048
+        },
+        "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+      },
+      "test_metrics": {
+        "accuracy": 0.94475,
+        "specificity": 0.96847,
+        "roc_auc": 0.88216,
+        "pr_auc": 0.28508,
+        "threshold": 0.175526,
+        "precision_pos": 0.31005,
+        "recall_pos": 0.35332,
+        "f1_pos": 0.33027,
+        "f1_at_05_default": 0.08349,
+        "confusion_matrix": {
+          "tn": 94658,
+          "fp": 3082,
+          "fn": 2535,
+          "tp": 1385
+        },
+        "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+      },
+      "val_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.94918,
+          "specificity": 0.96782,
+          "roc_auc": 0.89892,
+          "pr_auc": 0.28211,
+          "threshold": 0.175526,
+          "precision_pos": 0.28476,
+          "recall_pos": 0.38671,
+          "f1_pos": 0.32799,
+          "f1_at_05_default": 0.11789,
+          "confusion_matrix": {
+            "tn": 154700,
+            "fp": 5144,
+            "fn": 3248,
+            "tp": 2048
+          },
+          "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.75679,
+          "specificity": 0.75271,
+          "roc_auc": 0.89892,
+          "pr_auc": 0.28211,
+          "threshold": 0.024917,
+          "precision_pos": 0.10548,
+          "recall_pos": 0.8801,
+          "f1_pos": 0.18838,
+          "f1_at_05_default": 0.11789,
+          "confusion_matrix": {
+            "tn": 120316,
+            "fp": 39528,
+            "fn": 635,
+            "tp": 4661
+          },
+          "regime_label": "Ngưỡng 2: High Recall (An toàn >= 88%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.95484,
+          "specificity": 0.97528,
+          "roc_auc": 0.89892,
+          "pr_auc": 0.28211,
+          "threshold": 0.20362,
+          "precision_pos": 0.31174,
+          "recall_pos": 0.33799,
+          "f1_pos": 0.32433,
+          "f1_at_05_default": 0.11789,
+          "confusion_matrix": {
+            "tn": 155892,
+            "fp": 3952,
+            "fn": 3506,
+            "tp": 1790
+          },
+          "regime_label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)"
+        }
+      },
+      "test_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.94475,
+          "specificity": 0.96847,
+          "roc_auc": 0.88216,
+          "pr_auc": 0.28508,
+          "threshold": 0.175526,
+          "precision_pos": 0.31005,
+          "recall_pos": 0.35332,
+          "f1_pos": 0.33027,
+          "f1_at_05_default": 0.08349,
+          "confusion_matrix": {
+            "tn": 94658,
+            "fp": 3082,
+            "fn": 2535,
+            "tp": 1385
+          },
+          "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.72815,
+          "specificity": 0.72239,
+          "roc_auc": 0.88216,
+          "pr_auc": 0.28508,
+          "threshold": 0.024917,
+          "precision_pos": 0.11187,
+          "recall_pos": 0.87194,
+          "f1_pos": 0.19831,
+          "f1_at_05_default": 0.08349,
+          "confusion_matrix": {
+            "tn": 70606,
+            "fp": 27134,
+            "fn": 502,
+            "tp": 3418
+          },
+          "regime_label": "Ngưỡng 2: High Recall (An toàn >= 88%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.95054,
+          "specificity": 0.97664,
+          "roc_auc": 0.88216,
+          "pr_auc": 0.28508,
+          "threshold": 0.20362,
+          "precision_pos": 0.33979,
+          "recall_pos": 0.29974,
+          "f1_pos": 0.31851,
+          "f1_at_05_default": 0.08349,
+          "confusion_matrix": {
+            "tn": 95457,
+            "fp": 2283,
+            "fn": 2745,
+            "tp": 1175
+          },
+          "regime_label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)"
+        }
+      },
+      "val_spatial_metrics": {
+        "accuracy": 0.95543,
+        "specificity": 0.96099,
+        "roc_auc": 0.96902,
+        "pr_auc": 0.72633,
+        "spatial_roc_auc": 0.96902,
+        "spatial_pr_auc": 0.72633,
+        "threshold": 0.097117,
+        "precision_pos": 0.584,
+        "recall_pos": 0.78739,
+        "f1_pos": 0.67061,
+        "spatial_precision": 0.584,
+        "spatial_recall": 0.78739,
+        "spatial_f1": 0.67061,
+        "f1_at_05_default": 0.24575,
+        "tp_verified_alarms": 8753,
+        "confusion_matrix": {
+          "tn": 153609,
+          "fp": 6235,
+          "fn": 1126,
+          "tp": 4170
+        },
+        "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+      },
+      "test_spatial_metrics": {
+        "accuracy": 0.94874,
+        "specificity": 0.95696,
+        "roc_auc": 0.9607,
+        "pr_auc": 0.68827,
+        "spatial_roc_auc": 0.9607,
+        "spatial_pr_auc": 0.68827,
+        "threshold": 0.097117,
+        "precision_pos": 0.57428,
+        "recall_pos": 0.74388,
+        "f1_pos": 0.64817,
+        "spatial_precision": 0.57428,
+        "spatial_recall": 0.74388,
+        "spatial_f1": 0.64817,
+        "f1_at_05_default": 0.17531,
+        "tp_verified_alarms": 5675,
+        "confusion_matrix": {
+          "tn": 93533,
+          "fp": 4207,
+          "fn": 1004,
+          "tp": 2916
+        },
+        "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+      },
+      "val_spatial_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.95543,
+          "specificity": 0.96099,
+          "roc_auc": 0.96902,
+          "pr_auc": 0.72633,
+          "spatial_roc_auc": 0.96902,
+          "spatial_pr_auc": 0.72633,
+          "threshold": 0.097117,
+          "precision_pos": 0.584,
+          "recall_pos": 0.78739,
+          "f1_pos": 0.67061,
+          "spatial_precision": 0.584,
+          "spatial_recall": 0.78739,
+          "spatial_f1": 0.67061,
+          "f1_at_05_default": 0.24575,
+          "tp_verified_alarms": 8753,
+          "confusion_matrix": {
+            "tn": 153609,
+            "fp": 6235,
+            "fn": 1126,
+            "tp": 4170
+          },
+          "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.9125,
+          "specificity": 0.91292,
+          "roc_auc": 0.96902,
+          "pr_auc": 0.72633,
+          "spatial_roc_auc": 0.96902,
+          "spatial_pr_auc": 0.72633,
+          "threshold": 0.050824,
+          "precision_pos": 0.48599,
+          "recall_pos": 0.89992,
+          "f1_pos": 0.63114,
+          "spatial_precision": 0.48599,
+          "spatial_recall": 0.89992,
+          "spatial_f1": 0.63114,
+          "f1_at_05_default": 0.24575,
+          "tp_verified_alarms": 13160,
+          "confusion_matrix": {
+            "tn": 145925,
+            "fp": 13919,
+            "fn": 530,
+            "tp": 4766
+          },
+          "regime_label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.96735,
+          "specificity": 0.97627,
+          "roc_auc": 0.96902,
+          "pr_auc": 0.72633,
+          "spatial_roc_auc": 0.96902,
+          "spatial_pr_auc": 0.72633,
+          "threshold": 0.133525,
+          "precision_pos": 0.63522,
+          "recall_pos": 0.69807,
+          "f1_pos": 0.66516,
+          "spatial_precision": 0.63522,
+          "spatial_recall": 0.69807,
+          "spatial_f1": 0.66516,
+          "f1_at_05_default": 0.24575,
+          "tp_verified_alarms": 6605,
+          "confusion_matrix": {
+            "tn": 156051,
+            "fp": 3793,
+            "fn": 1599,
+            "tp": 3697
+          },
+          "regime_label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)"
+        }
+      },
+      "test_spatial_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.94874,
+          "specificity": 0.95696,
+          "roc_auc": 0.9607,
+          "pr_auc": 0.68827,
+          "spatial_roc_auc": 0.9607,
+          "spatial_pr_auc": 0.68827,
+          "threshold": 0.097117,
+          "precision_pos": 0.57428,
+          "recall_pos": 0.74388,
+          "f1_pos": 0.64817,
+          "spatial_precision": 0.57428,
+          "spatial_recall": 0.74388,
+          "spatial_f1": 0.64817,
+          "f1_at_05_default": 0.17531,
+          "tp_verified_alarms": 5675,
+          "confusion_matrix": {
+            "tn": 93533,
+            "fp": 4207,
+            "fn": 1004,
+            "tp": 2916
+          },
+          "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.89831,
+          "specificity": 0.89862,
+          "roc_auc": 0.9607,
+          "pr_auc": 0.68827,
+          "spatial_roc_auc": 0.9607,
+          "spatial_pr_auc": 0.68827,
+          "threshold": 0.050824,
+          "precision_pos": 0.4694,
+          "recall_pos": 0.89056,
+          "f1_pos": 0.61476,
+          "spatial_precision": 0.4694,
+          "spatial_recall": 0.89056,
+          "spatial_f1": 0.61476,
+          "f1_at_05_default": 0.17531,
+          "tp_verified_alarms": 8766,
+          "confusion_matrix": {
+            "tn": 87831,
+            "fp": 9909,
+            "fn": 429,
+            "tp": 3491
+          },
+          "regime_label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.96172,
+          "specificity": 0.97421,
+          "roc_auc": 0.9607,
+          "pr_auc": 0.68827,
+          "spatial_roc_auc": 0.9607,
+          "spatial_pr_auc": 0.68827,
+          "threshold": 0.133525,
+          "precision_pos": 0.62624,
+          "recall_pos": 0.65026,
+          "f1_pos": 0.63802,
+          "spatial_precision": 0.62624,
+          "spatial_recall": 0.65026,
+          "spatial_f1": 0.63802,
+          "f1_at_05_default": 0.17531,
+          "tp_verified_alarms": 4224,
+          "confusion_matrix": {
+            "tn": 95219,
+            "fp": 2521,
+            "fn": 1371,
+            "tp": 2549
+          },
+          "regime_label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)"
+        }
+      },
+      "top_15_features_gain": {
+        "active_fire_persistence": 125795.47,
+        "neighbor_spread_risk": 55672.38,
+        "days_since_fire": 38693.72,
+        "forest_loss_ratio_2001_2020": 35043.55,
+        "fire_prev_30d": 34048.0,
+        "dswrf": 27982.81,
+        "rh_min": 22154.29,
+        "neighbor_ffmc_mean": 20538.1,
+        "ffmc": 18227.55,
+        "tcdc_mean": 17599.48,
+        "neighbor_rh_min_mean": 16340.77,
+        "fire_days_14d": 14642.5,
+        "lat_center": 12786.36,
+        "sin_doy": 12675.43,
+        "gfa_climatology": 12204.13
+      },
+      "checkpoints": {
+        "joblib": "/root/models/lightgbm_single_day.joblib",
+        "default_joblib": "/root/models/lightgbm_wildfire.joblib",
+        "booster": "/root/models/lightgbm_single_day.booster"
+      },
+      "calibration_path": "/root/models/lightgbm_single_day_calibration.json",
+      "feature_schema": {
+        "static_feature_cols": [
+          "rh_min",
+          "ffmc",
+          "days_since_fire",
+          "fire_prev_30d",
+          "vpd_mean",
+          "gfa_climatology",
+          "tcdc_mean",
+          "dswrf",
+          "rain_3d",
+          "forest_loss_ratio_2001_2020",
+          "sin_doy",
+          "tree_cover_mean",
+          "t2m_max_7d",
+          "slope_mean",
+          "vietnam_fraction",
+          "lon_center",
+          "lat_center",
+          "fire_history_7d",
+          "rh_min_rolling_3d_mean",
+          "fire_history_3d",
+          "fire_days_3d",
+          "fire_days_7d",
+          "fire_days_14d",
+          "fire_frp_max_7d",
+          "nonforest_fire_7d",
+          "lowconf_fire_7d",
+          "neighbor_fire_prev_3d",
+          "neighbor_rh_min_mean",
+          "neighbor_fire_7d",
+          "neighbor_pixels_3d",
+          "regional_fire_7d",
+          "neighbor_ffmc_mean",
+          "rain_9d_sum",
+          "rh_min_rolling_7d_mean",
+          "rh_drop_vs_7d",
+          "vpd_rolling_3d_mean",
+          "ffmc_rolling_3d_mean",
+          "aridity_index",
+          "cos_doy",
+          "active_fire_persistence",
+          "neighbor_spread_risk"
+        ],
+        "dynamic_feature_cols": [
+          "rh_min_d1",
+          "ffmc_d1",
+          "vpd_mean_d1",
+          "dswrf_d1",
+          "tcdc_mean_d1",
+          "rh_min_d3",
+          "ffmc_d3",
+          "vpd_mean_d3",
+          "dswrf_d3",
+          "tcdc_mean_d3"
+        ],
+        "lightgbm_feature_cols": [
+          "rh_min",
+          "ffmc",
+          "days_since_fire",
+          "fire_prev_30d",
+          "vpd_mean",
+          "gfa_climatology",
+          "tcdc_mean",
+          "dswrf",
+          "rain_3d",
+          "forest_loss_ratio_2001_2020",
+          "sin_doy",
+          "tree_cover_mean",
+          "t2m_max_7d",
+          "slope_mean",
+          "vietnam_fraction",
+          "lon_center",
+          "lat_center",
+          "fire_history_7d",
+          "rh_min_rolling_3d_mean",
+          "fire_history_3d",
+          "fire_days_3d",
+          "fire_days_7d",
+          "fire_days_14d",
+          "fire_frp_max_7d",
+          "nonforest_fire_7d",
+          "lowconf_fire_7d",
+          "neighbor_fire_prev_3d",
+          "neighbor_rh_min_mean",
+          "neighbor_fire_7d",
+          "neighbor_pixels_3d",
+          "regional_fire_7d",
+          "neighbor_ffmc_mean",
+          "rain_9d_sum",
+          "rh_min_rolling_7d_mean",
+          "rh_drop_vs_7d",
+          "vpd_rolling_3d_mean",
+          "ffmc_rolling_3d_mean",
+          "aridity_index",
+          "cos_doy",
+          "active_fire_persistence",
+          "neighbor_spread_risk",
+          "rh_min_d1",
+          "ffmc_d1",
+          "vpd_mean_d1",
+          "dswrf_d1",
+          "tcdc_mean_d1",
+          "rh_min_d3",
+          "ffmc_d3",
+          "vpd_mean_d3",
+          "dswrf_d3",
+          "tcdc_mean_d3"
+        ]
+      }
+    },
+    "st_cnn_bilstm": {
+      "model_name": "st_cnn_bilstm",
+      "target_type": "single_day",
+      "device_used": "cuda",
+      "amp_fp16_enabled": true,
+      "dataloader_workers": 4,
+      "num_parameters": 513203,
+      "seq_len": 14,
+      "loss_function": "AsymmetricLoss(gamma_pos=0.5, gamma_neg=2.0, clip=0.02, pos_w=2.46)",
+      "platt_calibration": {
+        "a": 1.936810714908623,
+        "b": -1.5274254291288285
+      },
+      "scheduler": "OneCycleLR(max_lr=0.0008, pct_start=0.15, cos)",
+      "best_epoch": 8,
+      "optimal_threshold": 0.168833,
+      "thresholds": {
+        "max_f1": {
+          "label": "Ngưỡng 1: Max F1* (Cân bằng)",
+          "threshold": 0.168833,
+          "val_best_f1": 0.33379
+        },
+        "safety_high_recall": {
+          "label": "Ngưỡng 2: High Recall (An toàn >= 88%)",
+          "threshold": 0.023496,
+          "target_recall": 0.88
+        },
+        "high_specificity": {
+          "label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)",
+          "threshold": 0.209432,
+          "target_specificity": 0.96
+        }
+      },
+      "spatial_optimal_threshold": 0.100149,
+      "spatial_thresholds": {
+        "max_f1": {
+          "label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)",
+          "threshold": 0.100149,
+          "val_best_spatial_f1": 0.66639
+        },
+        "safety_high_recall": {
+          "label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)",
+          "threshold": 0.046458,
+          "target_recall": 0.9
+        },
+        "high_specificity": {
+          "label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)",
+          "threshold": 0.148926,
+          "target_specificity": 0.96
+        }
+      },
+      "elapsed_seconds": 78.8,
+      "val_metrics": {
+        "accuracy": 0.94941,
+        "specificity": 0.96777,
+        "roc_auc": 0.89607,
+        "pr_auc": 0.27841,
+        "threshold": 0.168833,
+        "precision_pos": 0.28889,
+        "recall_pos": 0.3952,
+        "f1_pos": 0.33379,
+        "f1_at_05_default": 0.13942,
+        "confusion_matrix": {
+          "tn": 154692,
+          "fp": 5152,
+          "fn": 3203,
+          "tp": 2093
+        },
+        "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+      },
+      "test_metrics": {
+        "accuracy": 0.94608,
+        "specificity": 0.96991,
+        "roc_auc": 0.88075,
+        "pr_auc": 0.28199,
+        "threshold": 0.168833,
+        "precision_pos": 0.31937,
+        "recall_pos": 0.35204,
+        "f1_pos": 0.33491,
+        "f1_at_05_default": 0.09758,
+        "confusion_matrix": {
+          "tn": 94799,
+          "fp": 2941,
+          "fn": 2540,
+          "tp": 1380
+        },
+        "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+      },
+      "val_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.94941,
+          "specificity": 0.96777,
+          "roc_auc": 0.89607,
+          "pr_auc": 0.27841,
+          "threshold": 0.168833,
+          "precision_pos": 0.28889,
+          "recall_pos": 0.3952,
+          "f1_pos": 0.33379,
+          "f1_at_05_default": 0.13942,
+          "confusion_matrix": {
+            "tn": 154692,
+            "fp": 5152,
+            "fn": 3203,
+            "tp": 2093
+          },
+          "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.75191,
+          "specificity": 0.74766,
+          "roc_auc": 0.89607,
+          "pr_auc": 0.27841,
+          "threshold": 0.023496,
+          "precision_pos": 0.10361,
+          "recall_pos": 0.88029,
+          "f1_pos": 0.18539,
+          "f1_at_05_default": 0.13942,
+          "confusion_matrix": {
+            "tn": 119509,
+            "fp": 40335,
+            "fn": 634,
+            "tp": 4662
+          },
+          "regime_label": "Ngưỡng 2: High Recall (An toàn >= 88%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.9564,
+          "specificity": 0.97706,
+          "roc_auc": 0.89607,
+          "pr_auc": 0.27841,
+          "threshold": 0.209432,
+          "precision_pos": 0.32468,
+          "recall_pos": 0.33289,
+          "f1_pos": 0.32873,
+          "f1_at_05_default": 0.13942,
+          "confusion_matrix": {
+            "tn": 156177,
+            "fp": 3667,
+            "fn": 3533,
+            "tp": 1763
+          },
+          "regime_label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)"
+        }
+      },
+      "test_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.94608,
+          "specificity": 0.96991,
+          "roc_auc": 0.88075,
+          "pr_auc": 0.28199,
+          "threshold": 0.168833,
+          "precision_pos": 0.31937,
+          "recall_pos": 0.35204,
+          "f1_pos": 0.33491,
+          "f1_at_05_default": 0.09758,
+          "confusion_matrix": {
+            "tn": 94799,
+            "fp": 2941,
+            "fn": 2540,
+            "tp": 1380
+          },
+          "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.72965,
+          "specificity": 0.72418,
+          "roc_auc": 0.88075,
+          "pr_auc": 0.28199,
+          "threshold": 0.023496,
+          "precision_pos": 0.11185,
+          "recall_pos": 0.86607,
+          "f1_pos": 0.19811,
+          "f1_at_05_default": 0.09758,
+          "confusion_matrix": {
+            "tn": 70781,
+            "fp": 26959,
+            "fn": 525,
+            "tp": 3395
+          },
+          "regime_label": "Ngưỡng 2: High Recall (An toàn >= 88%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.95341,
+          "specificity": 0.97997,
+          "roc_auc": 0.88075,
+          "pr_auc": 0.28199,
+          "threshold": 0.209432,
+          "precision_pos": 0.36839,
+          "recall_pos": 0.29133,
+          "f1_pos": 0.32536,
+          "f1_at_05_default": 0.09758,
+          "confusion_matrix": {
+            "tn": 95782,
+            "fp": 1958,
+            "fn": 2778,
+            "tp": 1142
+          },
+          "regime_label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)"
+        }
+      },
+      "val_spatial_metrics": {
+        "accuracy": 0.9603,
+        "specificity": 0.96714,
+        "roc_auc": 0.96873,
+        "pr_auc": 0.71453,
+        "spatial_roc_auc": 0.96873,
+        "spatial_pr_auc": 0.71453,
+        "threshold": 0.100149,
+        "precision_pos": 0.59704,
+        "recall_pos": 0.75397,
+        "f1_pos": 0.66639,
+        "spatial_precision": 0.59704,
+        "spatial_recall": 0.75397,
+        "spatial_f1": 0.66639,
+        "f1_at_05_default": 0.30772,
+        "tp_verified_alarms": 7783,
+        "confusion_matrix": {
+          "tn": 154591,
+          "fp": 5253,
+          "fn": 1303,
+          "tp": 3993
+        },
+        "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+      },
+      "test_spatial_metrics": {
+        "accuracy": 0.95626,
+        "specificity": 0.96602,
+        "roc_auc": 0.96353,
+        "pr_auc": 0.68344,
+        "spatial_roc_auc": 0.96353,
+        "spatial_pr_auc": 0.68344,
+        "threshold": 0.100149,
+        "precision_pos": 0.5953,
+        "recall_pos": 0.71276,
+        "f1_pos": 0.64875,
+        "spatial_precision": 0.5953,
+        "spatial_recall": 0.71276,
+        "spatial_f1": 0.64875,
+        "f1_at_05_default": 0.24279,
+        "tp_verified_alarms": 4885,
+        "confusion_matrix": {
+          "tn": 94419,
+          "fp": 3321,
+          "fn": 1126,
+          "tp": 2794
+        },
+        "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+      },
+      "val_spatial_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.9603,
+          "specificity": 0.96714,
+          "roc_auc": 0.96873,
+          "pr_auc": 0.71453,
+          "spatial_roc_auc": 0.96873,
+          "spatial_pr_auc": 0.71453,
+          "threshold": 0.100149,
+          "precision_pos": 0.59704,
+          "recall_pos": 0.75397,
+          "f1_pos": 0.66639,
+          "spatial_precision": 0.59704,
+          "spatial_recall": 0.75397,
+          "spatial_f1": 0.66639,
+          "f1_at_05_default": 0.30772,
+          "tp_verified_alarms": 7783,
+          "confusion_matrix": {
+            "tn": 154591,
+            "fp": 5253,
+            "fn": 1303,
+            "tp": 3993
+          },
+          "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.91205,
+          "specificity": 0.91245,
+          "roc_auc": 0.96873,
+          "pr_auc": 0.71453,
+          "spatial_roc_auc": 0.96873,
+          "spatial_pr_auc": 0.71453,
+          "threshold": 0.046458,
+          "precision_pos": 0.48168,
+          "recall_pos": 0.89992,
+          "f1_pos": 0.6275,
+          "spatial_precision": 0.48168,
+          "spatial_recall": 0.89992,
+          "spatial_f1": 0.6275,
+          "f1_at_05_default": 0.30772,
+          "tp_verified_alarms": 13005,
+          "confusion_matrix": {
+            "tn": 145850,
+            "fp": 13994,
+            "fn": 530,
+            "tp": 4766
+          },
+          "regime_label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.9718,
+          "specificity": 0.98193,
+          "roc_auc": 0.96873,
+          "pr_auc": 0.71453,
+          "spatial_roc_auc": 0.96873,
+          "spatial_pr_auc": 0.71453,
+          "threshold": 0.148926,
+          "precision_pos": 0.65721,
+          "recall_pos": 0.66597,
+          "f1_pos": 0.66156,
+          "spatial_precision": 0.65721,
+          "spatial_recall": 0.66597,
+          "spatial_f1": 0.66156,
+          "f1_at_05_default": 0.30772,
+          "tp_verified_alarms": 5537,
+          "confusion_matrix": {
+            "tn": 156956,
+            "fp": 2888,
+            "fn": 1769,
+            "tp": 3527
+          },
+          "regime_label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)"
+        }
+      },
+      "test_spatial_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.95626,
+          "specificity": 0.96602,
+          "roc_auc": 0.96353,
+          "pr_auc": 0.68344,
+          "spatial_roc_auc": 0.96353,
+          "spatial_pr_auc": 0.68344,
+          "threshold": 0.100149,
+          "precision_pos": 0.5953,
+          "recall_pos": 0.71276,
+          "f1_pos": 0.64875,
+          "spatial_precision": 0.5953,
+          "spatial_recall": 0.71276,
+          "spatial_f1": 0.64875,
+          "f1_at_05_default": 0.24279,
+          "tp_verified_alarms": 4885,
+          "confusion_matrix": {
+            "tn": 94419,
+            "fp": 3321,
+            "fn": 1126,
+            "tp": 2794
+          },
+          "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.90425,
+          "specificity": 0.90485,
+          "roc_auc": 0.96353,
+          "pr_auc": 0.68344,
+          "spatial_roc_auc": 0.96353,
+          "spatial_pr_auc": 0.68344,
+          "threshold": 0.046458,
+          "precision_pos": 0.47585,
+          "recall_pos": 0.88929,
+          "f1_pos": 0.61996,
+          "spatial_precision": 0.47585,
+          "spatial_recall": 0.88929,
+          "spatial_f1": 0.61996,
+          "f1_at_05_default": 0.24279,
+          "tp_verified_alarms": 8443,
+          "confusion_matrix": {
+            "tn": 88440,
+            "fp": 9300,
+            "fn": 434,
+            "tp": 3486
+          },
+          "regime_label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.96688,
+          "specificity": 0.98191,
+          "roc_auc": 0.96353,
+          "pr_auc": 0.68344,
+          "spatial_roc_auc": 0.96353,
+          "spatial_pr_auc": 0.68344,
+          "threshold": 0.148926,
+          "precision_pos": 0.65435,
+          "recall_pos": 0.59209,
+          "f1_pos": 0.62167,
+          "spatial_precision": 0.65435,
+          "spatial_recall": 0.59209,
+          "spatial_f1": 0.62167,
+          "f1_at_05_default": 0.24279,
+          "tp_verified_alarms": 3347,
+          "confusion_matrix": {
+            "tn": 95972,
+            "fp": 1768,
+            "fn": 1599,
+            "tp": 2321
+          },
+          "regime_label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)"
+        }
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "train_loss": 0.116166,
+          "val_loss": 0.078805,
+          "val_pr_auc": 0.18849,
+          "val_roc_auc": 0.88115,
+          "val_best_f1": 0.28735,
+          "val_opt_threshold": 0.43869,
+          "epoch_seconds": 9.69,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 2,
+          "train_loss": 0.067956,
+          "val_loss": 0.076,
+          "val_pr_auc": 0.24162,
+          "val_roc_auc": 0.89221,
+          "val_best_f1": 0.3151,
+          "val_opt_threshold": 0.43797,
+          "epoch_seconds": 4.26,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 3,
+          "train_loss": 0.065491,
+          "val_loss": 0.075469,
+          "val_pr_auc": 0.24516,
+          "val_roc_auc": 0.89356,
+          "val_best_f1": 0.32294,
+          "val_opt_threshold": 0.50857,
+          "epoch_seconds": 4.21,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 4,
+          "train_loss": 0.064554,
+          "val_loss": 0.076028,
+          "val_pr_auc": 0.26919,
+          "val_roc_auc": 0.89578,
+          "val_best_f1": 0.32923,
+          "val_opt_threshold": 0.4368,
+          "epoch_seconds": 4.23,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 5,
+          "train_loss": 0.063745,
+          "val_loss": 0.07511,
+          "val_pr_auc": 0.26815,
+          "val_roc_auc": 0.89581,
+          "val_best_f1": 0.3301,
+          "val_opt_threshold": 0.44861,
+          "epoch_seconds": 4.23,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 6,
+          "train_loss": 0.062974,
+          "val_loss": 0.076695,
+          "val_pr_auc": 0.27198,
+          "val_roc_auc": 0.89779,
+          "val_best_f1": 0.33173,
+          "val_opt_threshold": 0.41508,
+          "epoch_seconds": 4.22,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 7,
+          "train_loss": 0.062796,
+          "val_loss": 0.075073,
+          "val_pr_auc": 0.26727,
+          "val_roc_auc": 0.8961,
+          "val_best_f1": 0.32856,
+          "val_opt_threshold": 0.46229,
+          "epoch_seconds": 4.22,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 8,
+          "train_loss": 0.061946,
+          "val_loss": 0.074644,
+          "val_pr_auc": 0.27841,
+          "val_roc_auc": 0.89607,
+          "val_best_f1": 0.33379,
+          "val_opt_threshold": 0.49142,
+          "epoch_seconds": 4.23,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 9,
+          "train_loss": 0.0613,
+          "val_loss": 0.076702,
+          "val_pr_auc": 0.24662,
+          "val_roc_auc": 0.89293,
+          "val_best_f1": 0.32053,
+          "val_opt_threshold": 0.48937,
+          "epoch_seconds": 4.21,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 10,
+          "train_loss": 0.060481,
+          "val_loss": 0.074026,
+          "val_pr_auc": 0.27291,
+          "val_roc_auc": 0.89774,
+          "val_best_f1": 0.33285,
+          "val_opt_threshold": 0.48165,
+          "epoch_seconds": 4.21,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 11,
+          "train_loss": 0.059936,
+          "val_loss": 0.076619,
+          "val_pr_auc": 0.25509,
+          "val_roc_auc": 0.89392,
+          "val_best_f1": 0.3208,
+          "val_opt_threshold": 0.46803,
+          "epoch_seconds": 4.22,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 12,
+          "train_loss": 0.059455,
+          "val_loss": 0.075889,
+          "val_pr_auc": 0.25534,
+          "val_roc_auc": 0.89482,
+          "val_best_f1": 0.32154,
+          "val_opt_threshold": 0.49557,
+          "epoch_seconds": 4.24,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 13,
+          "train_loss": 0.058407,
+          "val_loss": 0.076213,
+          "val_pr_auc": 0.25207,
+          "val_roc_auc": 0.89131,
+          "val_best_f1": 0.31781,
+          "val_opt_threshold": 0.4639,
+          "epoch_seconds": 4.24,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 14,
+          "train_loss": 0.057662,
+          "val_loss": 0.077566,
+          "val_pr_auc": 0.25182,
+          "val_roc_auc": 0.89068,
+          "val_best_f1": 0.31612,
+          "val_opt_threshold": 0.48838,
+          "epoch_seconds": 4.24,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 15,
+          "train_loss": 0.057078,
+          "val_loss": 0.077679,
+          "val_pr_auc": 0.24486,
+          "val_roc_auc": 0.88927,
+          "val_best_f1": 0.31699,
+          "val_opt_threshold": 0.47139,
+          "epoch_seconds": 4.26,
+          "peak_vram_mib": 936.0
+        },
+        {
+          "epoch": 16,
+          "train_loss": 0.056049,
+          "val_loss": 0.079761,
+          "val_pr_auc": 0.24997,
+          "val_roc_auc": 0.88752,
+          "val_best_f1": 0.31521,
+          "val_opt_threshold": 0.53747,
+          "epoch_seconds": 4.24,
+          "peak_vram_mib": 936.0
+        }
+      ],
+      "checkpoints": {
+        "best_model": "/root/models/best_model.pt",
+        "pt": "/root/models/st_cnn_bilstm_single_day_best.pt",
+        "legacy_pt": "/root/models/st_cnn_bilstm_best.pt"
+      },
+      "calibration_path": "/root/models/st_cnn_bilstm_single_day_calibration.json",
+      "feature_schema": {
+        "static_feature_cols": [
+          "rh_min",
+          "ffmc",
+          "days_since_fire",
+          "fire_prev_30d",
+          "vpd_mean",
+          "gfa_climatology",
+          "tcdc_mean",
+          "dswrf",
+          "rain_3d",
+          "forest_loss_ratio_2001_2020",
+          "sin_doy",
+          "tree_cover_mean",
+          "t2m_max_7d",
+          "slope_mean",
+          "vietnam_fraction",
+          "lon_center",
+          "lat_center",
+          "fire_history_7d",
+          "rh_min_rolling_3d_mean",
+          "fire_history_3d",
+          "fire_days_3d",
+          "fire_days_7d",
+          "fire_days_14d",
+          "fire_frp_max_7d",
+          "nonforest_fire_7d",
+          "lowconf_fire_7d",
+          "neighbor_fire_prev_3d",
+          "neighbor_rh_min_mean",
+          "neighbor_fire_7d",
+          "neighbor_pixels_3d",
+          "regional_fire_7d",
+          "neighbor_ffmc_mean",
+          "rain_9d_sum",
+          "rh_min_rolling_7d_mean",
+          "rh_drop_vs_7d",
+          "vpd_rolling_3d_mean",
+          "ffmc_rolling_3d_mean",
+          "aridity_index",
+          "cos_doy",
+          "active_fire_persistence",
+          "neighbor_spread_risk"
+        ]
+      }
+    },
+    "hybrid_ensemble": {
+      "model_name": "hybrid_ensemble",
+      "target_type": "single_day",
+      "lgbm_logit_weight": 0.6,
+      "dl_logit_weight": 0.4,
+      "platt_calibration": {
+        "a": 1.027257927001926,
+        "b": 0.09061448202784364
+      },
+      "component_platt_calibrations": {
+        "lgbm": {
+          "a": 0.9080542471600825,
+          "b": -0.248906274795903
+        },
+        "st_cnn_bilstm": {
+          "a": 1.936810714908623,
+          "b": -1.5274254291288285
+        }
+      },
+      "optimal_threshold": 0.147372,
+      "thresholds": {
+        "max_f1": {
+          "label": "Ngưỡng 1: Max F1* (Cân bằng)",
+          "threshold": 0.147372,
+          "val_best_f1": 0.33687
+        },
+        "safety_high_recall": {
+          "label": "Ngưỡng 2: High Recall (An toàn >= 88%)",
+          "threshold": 0.025361,
+          "target_recall": 0.88
+        },
+        "high_specificity": {
+          "label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)",
+          "threshold": 0.197667,
+          "target_specificity": 0.96
+        }
+      },
+      "val_metrics": {
+        "accuracy": 0.94239,
+        "specificity": 0.95851,
+        "roc_auc": 0.90074,
+        "pr_auc": 0.28947,
+        "threshold": 0.147372,
+        "precision_pos": 0.26694,
+        "recall_pos": 0.456,
+        "f1_pos": 0.33675,
+        "f1_at_05_default": 0.13376,
+        "confusion_matrix": {
+          "tn": 153212,
+          "fp": 6632,
+          "fn": 2881,
+          "tp": 2415
+        },
+        "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+      },
+      "test_metrics": {
+        "accuracy": 0.93811,
+        "specificity": 0.95917,
+        "roc_auc": 0.88545,
+        "pr_auc": 0.29519,
+        "threshold": 0.147372,
+        "precision_pos": 0.28859,
+        "recall_pos": 0.41301,
+        "f1_pos": 0.33977,
+        "f1_at_05_default": 0.09756,
+        "confusion_matrix": {
+          "tn": 93749,
+          "fp": 3991,
+          "fn": 2301,
+          "tp": 1619
+        },
+        "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+      },
+      "val_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.94239,
+          "specificity": 0.95851,
+          "roc_auc": 0.90074,
+          "pr_auc": 0.28947,
+          "threshold": 0.147372,
+          "precision_pos": 0.26694,
+          "recall_pos": 0.456,
+          "f1_pos": 0.33675,
+          "f1_at_05_default": 0.13376,
+          "confusion_matrix": {
+            "tn": 153212,
+            "fp": 6632,
+            "fn": 2881,
+            "tp": 2415
+          },
+          "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.76458,
+          "specificity": 0.76075,
+          "roc_auc": 0.90074,
+          "pr_auc": 0.28947,
+          "threshold": 0.025361,
+          "precision_pos": 0.10862,
+          "recall_pos": 0.87991,
+          "f1_pos": 0.19337,
+          "f1_at_05_default": 0.13376,
+          "confusion_matrix": {
+            "tn": 121602,
+            "fp": 38242,
+            "fn": 636,
+            "tp": 4660
+          },
+          "regime_label": "Ngưỡng 2: High Recall (An toàn >= 88%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.95405,
+          "specificity": 0.97375,
+          "roc_auc": 0.90074,
+          "pr_auc": 0.28947,
+          "threshold": 0.197667,
+          "precision_pos": 0.31202,
+          "recall_pos": 0.35933,
+          "f1_pos": 0.33401,
+          "f1_at_05_default": 0.13376,
+          "confusion_matrix": {
+            "tn": 155648,
+            "fp": 4196,
+            "fn": 3393,
+            "tp": 1903
+          },
+          "regime_label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)"
+        }
+      },
+      "test_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.93811,
+          "specificity": 0.95917,
+          "roc_auc": 0.88545,
+          "pr_auc": 0.29519,
+          "threshold": 0.147372,
+          "precision_pos": 0.28859,
+          "recall_pos": 0.41301,
+          "f1_pos": 0.33977,
+          "f1_at_05_default": 0.09756,
+          "confusion_matrix": {
+            "tn": 93749,
+            "fp": 3991,
+            "fn": 2301,
+            "tp": 1619
+          },
+          "regime_label": "Ngưỡng 1: Max F1* (Cân bằng)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.73977,
+          "specificity": 0.7346,
+          "roc_auc": 0.88545,
+          "pr_auc": 0.29519,
+          "threshold": 0.025361,
+          "precision_pos": 0.11603,
+          "recall_pos": 0.86862,
+          "f1_pos": 0.20472,
+          "f1_at_05_default": 0.09756,
+          "confusion_matrix": {
+            "tn": 71800,
+            "fp": 25940,
+            "fn": 515,
+            "tp": 3405
+          },
+          "regime_label": "Ngưỡng 2: High Recall (An toàn >= 88%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.95069,
+          "specificity": 0.97608,
+          "roc_auc": 0.88545,
+          "pr_auc": 0.29519,
+          "threshold": 0.197667,
+          "precision_pos": 0.34747,
+          "recall_pos": 0.3176,
+          "f1_pos": 0.33187,
+          "f1_at_05_default": 0.09756,
+          "confusion_matrix": {
+            "tn": 95402,
+            "fp": 2338,
+            "fn": 2675,
+            "tp": 1245
+          },
+          "regime_label": "Ngưỡng 3: High Specificity (Ít báo giả > 95%)"
+        }
+      },
+      "spatial_optimal_threshold": 0.103181,
+      "spatial_thresholds": {
+        "max_f1": {
+          "label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)",
+          "threshold": 0.103181,
+          "val_best_spatial_f1": 0.67376
+        },
+        "safety_high_recall": {
+          "label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)",
+          "threshold": 0.050131,
+          "target_recall": 0.9
+        },
+        "high_specificity": {
+          "label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)",
+          "threshold": 0.120684,
+          "target_specificity": 0.96
+        }
+      },
+      "val_spatial_metrics": {
+        "accuracy": 0.95979,
+        "specificity": 0.96629,
+        "roc_auc": 0.96972,
+        "pr_auc": 0.73054,
+        "spatial_roc_auc": 0.96972,
+        "spatial_pr_auc": 0.73054,
+        "threshold": 0.103181,
+        "precision_pos": 0.6028,
+        "recall_pos": 0.7636,
+        "f1_pos": 0.67374,
+        "spatial_precision": 0.6028,
+        "spatial_recall": 0.7636,
+        "spatial_f1": 0.67374,
+        "f1_at_05_default": 0.27548,
+        "tp_verified_alarms": 8177,
+        "confusion_matrix": {
+          "tn": 154456,
+          "fp": 5388,
+          "fn": 1252,
+          "tp": 4044
+        },
+        "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+      },
+      "test_spatial_metrics": {
+        "accuracy": 0.95469,
+        "specificity": 0.96402,
+        "roc_auc": 0.96309,
+        "pr_auc": 0.69751,
+        "spatial_roc_auc": 0.96309,
+        "spatial_pr_auc": 0.69751,
+        "threshold": 0.103181,
+        "precision_pos": 0.59741,
+        "recall_pos": 0.72219,
+        "f1_pos": 0.6539,
+        "spatial_precision": 0.59741,
+        "spatial_recall": 0.72219,
+        "spatial_f1": 0.6539,
+        "f1_at_05_default": 0.21974,
+        "tp_verified_alarms": 5219,
+        "confusion_matrix": {
+          "tn": 94223,
+          "fp": 3517,
+          "fn": 1089,
+          "tp": 2831
+        },
+        "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+      },
+      "val_spatial_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.95979,
+          "specificity": 0.96629,
+          "roc_auc": 0.96972,
+          "pr_auc": 0.73054,
+          "spatial_roc_auc": 0.96972,
+          "spatial_pr_auc": 0.73054,
+          "threshold": 0.103181,
+          "precision_pos": 0.6028,
+          "recall_pos": 0.7636,
+          "f1_pos": 0.67374,
+          "spatial_precision": 0.6028,
+          "spatial_recall": 0.7636,
+          "spatial_f1": 0.67374,
+          "f1_at_05_default": 0.27548,
+          "tp_verified_alarms": 8177,
+          "confusion_matrix": {
+            "tn": 154456,
+            "fp": 5388,
+            "fn": 1252,
+            "tp": 4044
+          },
+          "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.91537,
+          "specificity": 0.91589,
+          "roc_auc": 0.96972,
+          "pr_auc": 0.73054,
+          "spatial_roc_auc": 0.96972,
+          "spatial_pr_auc": 0.73054,
+          "threshold": 0.050131,
+          "precision_pos": 0.49297,
+          "recall_pos": 0.89992,
+          "f1_pos": 0.637,
+          "spatial_precision": 0.49297,
+          "spatial_recall": 0.89992,
+          "spatial_f1": 0.637,
+          "f1_at_05_default": 0.27548,
+          "tp_verified_alarms": 13072,
+          "confusion_matrix": {
+            "tn": 146399,
+            "fp": 13445,
+            "fn": 530,
+            "tp": 4766
+          },
+          "regime_label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.96544,
+          "specificity": 0.97343,
+          "roc_auc": 0.96972,
+          "pr_auc": 0.73054,
+          "spatial_roc_auc": 0.96972,
+          "spatial_pr_auc": 0.73054,
+          "threshold": 0.120684,
+          "precision_pos": 0.62834,
+          "recall_pos": 0.72413,
+          "f1_pos": 0.67284,
+          "spatial_precision": 0.62834,
+          "spatial_recall": 0.72413,
+          "spatial_f1": 0.67284,
+          "f1_at_05_default": 0.27548,
+          "tp_verified_alarms": 7180,
+          "confusion_matrix": {
+            "tn": 155597,
+            "fp": 4247,
+            "fn": 1461,
+            "tp": 3835
+          },
+          "regime_label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)"
+        }
+      },
+      "test_spatial_multi_thresholds": {
+        "max_f1": {
+          "accuracy": 0.95469,
+          "specificity": 0.96402,
+          "roc_auc": 0.96309,
+          "pr_auc": 0.69751,
+          "spatial_roc_auc": 0.96309,
+          "spatial_pr_auc": 0.69751,
+          "threshold": 0.103181,
+          "precision_pos": 0.59741,
+          "recall_pos": 0.72219,
+          "f1_pos": 0.6539,
+          "spatial_precision": 0.59741,
+          "spatial_recall": 0.72219,
+          "spatial_f1": 0.6539,
+          "f1_at_05_default": 0.21974,
+          "tp_verified_alarms": 5219,
+          "confusion_matrix": {
+            "tn": 94223,
+            "fp": 3517,
+            "fn": 1089,
+            "tp": 2831
+          },
+          "regime_label": "Ngưỡng 1: Max Spatial F1* (Cân bằng r=1)"
+        },
+        "safety_high_recall": {
+          "accuracy": 0.90498,
+          "specificity": 0.90544,
+          "roc_auc": 0.96309,
+          "pr_auc": 0.69751,
+          "spatial_roc_auc": 0.96309,
+          "spatial_pr_auc": 0.69751,
+          "threshold": 0.050131,
+          "precision_pos": 0.48204,
+          "recall_pos": 0.89337,
+          "f1_pos": 0.6262,
+          "spatial_precision": 0.48204,
+          "spatial_recall": 0.89337,
+          "spatial_f1": 0.6262,
+          "f1_at_05_default": 0.21974,
+          "tp_verified_alarms": 8601,
+          "confusion_matrix": {
+            "tn": 88498,
+            "fp": 9242,
+            "fn": 418,
+            "tp": 3502
+          },
+          "regime_label": "Ngưỡng 2: Spatial Safety (Recall >= 90%)"
+        },
+        "high_specificity": {
+          "accuracy": 0.96087,
+          "specificity": 0.97232,
+          "roc_auc": 0.96309,
+          "pr_auc": 0.69751,
+          "spatial_roc_auc": 0.96309,
+          "spatial_pr_auc": 0.69751,
+          "threshold": 0.120684,
+          "precision_pos": 0.62638,
+          "recall_pos": 0.67526,
+          "f1_pos": 0.6499,
+          "spatial_precision": 0.62638,
+          "spatial_recall": 0.67526,
+          "spatial_f1": 0.6499,
+          "f1_at_05_default": 0.21974,
+          "tp_verified_alarms": 4535,
+          "confusion_matrix": {
+            "tn": 95035,
+            "fp": 2705,
+            "fn": 1273,
+            "tp": 2647
+          },
+          "regime_label": "Ngưỡng 3: Spatial Low-FA (Spec > 96%)"
+        }
+      },
+      "artifact_path": "/root/models/hybrid_ensemble_single_day.json",
+      "calibration_path": "/root/models/hybrid_ensemble_single_day_calibration.json",
+      "feature_schema": {
+        "static_feature_cols": [
+          "rh_min",
+          "ffmc",
+          "days_since_fire",
+          "fire_prev_30d",
+          "vpd_mean",
+          "gfa_climatology",
+          "tcdc_mean",
+          "dswrf",
+          "rain_3d",
+          "forest_loss_ratio_2001_2020",
+          "sin_doy",
+          "tree_cover_mean",
+          "t2m_max_7d",
+          "slope_mean",
+          "vietnam_fraction",
+          "lon_center",
+          "lat_center",
+          "fire_history_7d",
+          "rh_min_rolling_3d_mean",
+          "fire_history_3d",
+          "fire_days_3d",
+          "fire_days_7d",
+          "fire_days_14d",
+          "fire_frp_max_7d",
+          "nonforest_fire_7d",
+          "lowconf_fire_7d",
+          "neighbor_fire_prev_3d",
+          "neighbor_rh_min_mean",
+          "neighbor_fire_7d",
+          "neighbor_pixels_3d",
+          "regional_fire_7d",
+          "neighbor_ffmc_mean",
+          "rain_9d_sum",
+          "rh_min_rolling_7d_mean",
+          "rh_drop_vs_7d",
+          "vpd_rolling_3d_mean",
+          "ffmc_rolling_3d_mean",
+          "aridity_index",
+          "cos_doy",
+          "active_fire_persistence",
+          "neighbor_spread_risk"
+        ],
+        "dynamic_feature_cols": [
+          "rh_min_d1",
+          "ffmc_d1",
+          "vpd_mean_d1",
+          "dswrf_d1",
+          "tcdc_mean_d1",
+          "rh_min_d3",
+          "ffmc_d3",
+          "vpd_mean_d3",
+          "dswrf_d3",
+          "tcdc_mean_d3"
+        ],
+        "lightgbm_feature_cols": [
+          "rh_min",
+          "ffmc",
+          "days_since_fire",
+          "fire_prev_30d",
+          "vpd_mean",
+          "gfa_climatology",
+          "tcdc_mean",
+          "dswrf",
+          "rain_3d",
+          "forest_loss_ratio_2001_2020",
+          "sin_doy",
+          "tree_cover_mean",
+          "t2m_max_7d",
+          "slope_mean",
+          "vietnam_fraction",
+          "lon_center",
+          "lat_center",
+          "fire_history_7d",
+          "rh_min_rolling_3d_mean",
+          "fire_history_3d",
+          "fire_days_3d",
+          "fire_days_7d",
+          "fire_days_14d",
+          "fire_frp_max_7d",
+          "nonforest_fire_7d",
+          "lowconf_fire_7d",
+          "neighbor_fire_prev_3d",
+          "neighbor_rh_min_mean",
+          "neighbor_fire_7d",
+          "neighbor_pixels_3d",
+          "regional_fire_7d",
+          "neighbor_ffmc_mean",
+          "rain_9d_sum",
+          "rh_min_rolling_7d_mean",
+          "rh_drop_vs_7d",
+          "vpd_rolling_3d_mean",
+          "ffmc_rolling_3d_mean",
+          "aridity_index",
+          "cos_doy",
+          "active_fire_persistence",
+          "neighbor_spread_risk",
+          "rh_min_d1",
+          "ffmc_d1",
+          "vpd_mean_d1",
+          "dswrf_d1",
+          "tcdc_mean_d1",
+          "rh_min_d3",
+          "ffmc_d3",
+          "vpd_mean_d3",
+          "dswrf_d3",
+          "tcdc_mean_d3"
+        ]
+      }
+    }
+  }
+}

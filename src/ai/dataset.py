@@ -32,6 +32,12 @@ from torch.utils.data import Dataset
 # ==============================================================================
 INDEX_COLS: Tuple[str, str] = ("grid_id", "date")
 
+# MODIS observations are available only through UTC t-1 when the forecast is
+# issued at 16:00 ICT on t.  In this panel that observation is stored at row
+# t-2; keep the value centralised so no causal fire feature can silently drift
+# to an unsafe lag.
+SATELLITE_OBSERVATION_LAG_DAYS = 2
+
 FORBIDDEN_TARGET_COLS: frozenset[str] = frozenset(
     {
         "label",
@@ -92,15 +98,60 @@ ENGINEERED_SPATIOTEMPORAL_COLS: List[str] = [
     "ffmc_rolling_3d_mean",  # Chỉ số FFMC trung bình 3 ngày
     "aridity_index",  # Chỉ số khô hạn phi tuyến: (vpd_mean * ffmc) / (rh_min + 1)
     "cos_doy",  # Pha mùa vụ cos(2*pi*doy/365.25) bổ sung cho sin_doy
+    "active_fire_persistence",  # Tương tác "cháy tiếp diễn sang ngày mai": lửa gần đây x độ khô / (1 + mưa)
+    "neighbor_spread_risk",  # Nguy cơ lan từ ô lân cận: lửa láng giềng x độ khô (ffmc, vpd)
 ]
 
 DEFAULT_FEATURE_COLS: List[str] = BASE_FEATURE_COLS + ENGINEERED_SPATIOTEMPORAL_COLS
+
+# Từ khóa nhận diện cột đếm / lệch phải không âm -> áp dụng log1p trước Z-score
+SKEWED_LOG1P_KEYWORDS: Tuple[str, ...] = (
+    "fire_prev_",
+    "fire_history_",
+    "fire_days_",
+    "fire_frp_",
+    "nonforest_fire_",
+    "lowconf_fire_",
+    "neighbor_fire_",
+    "neighbor_pixels_",
+    "regional_fire_",
+    "rain_",
+    "gfa_climatology",
+    "aridity_index",
+    "days_since_fire",
+    "active_fire_persistence",
+    "neighbor_spread_risk",
+)
+
+
+def select_log1p_columns(feature_cols: Sequence[str]) -> List[int]:
+    """Trả về chỉ số các cột đếm/lệch phải cần biến đổi `log1p`."""
+    return [i for i, c in enumerate(feature_cols) if any(k in c for k in SKEWED_LOG1P_KEYWORDS)]
+
+
+def add_interaction_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Đặc trưng tương tác vật lý 24h (chỉ dùng thông tin nhân quả sẵn có tại thời điểm dự báo `t`)."""
+    ffmc_n = (df["ffmc"].astype(np.float32) / 100.0).clip(lower=0.0)
+    vpd = df["vpd_mean"].astype(np.float32).clip(lower=0.0)
+    rain = df["rain_3d"].astype(np.float32).fillna(0.0).clip(lower=0.0)
+    recency = 1.0 / (1.0 + df["days_since_fire"].astype(np.float32).clip(lower=0.0))
+    fire_signal = np.log1p(df["fire_history_3d"].astype(np.float32).clip(lower=0.0)) + recency
+    df["active_fire_persistence"] = (
+        fire_signal * ffmc_n * (1.0 + vpd) / (1.0 + rain)
+    ).astype(np.float32)
+    nbr = np.log1p(df["neighbor_fire_prev_3d"].astype(np.float32).clip(lower=0.0))
+    df["neighbor_spread_risk"] = (nbr * ffmc_n * (1.0 + vpd)).astype(np.float32)
+    return df
 
 
 # ==============================================================================
 # 2. TÍNH TOÁN NHÃN CỬA SỔ NGUY CƠ 3 NGÀY & ĐẶC TRƯNG KHÔNG GIAN - THỜI GIAN
 # ==============================================================================
-def _causal_past_sum_2d(panel: np.ndarray, window: int, causal_shift: int = 2) -> np.ndarray:
+def _causal_past_sum_2d(
+    panel: np.ndarray,
+    window: int,
+    causal_shift: int = SATELLITE_OBSERVATION_LAG_DAYS,
+) -> np.ndarray:
     """Tính tổng trượt nhân quả trên ma trận `(N_cells, N_days)` với độ trễ `causal_shift`."""
     n_cells, n_days = panel.shape
     clean = np.nan_to_num(panel, nan=0.0).astype(np.float32)
@@ -114,7 +165,11 @@ def _causal_past_sum_2d(panel: np.ndarray, window: int, causal_shift: int = 2) -
     return (csum[:, idx + 1] - csum[:, start]).astype(np.float32)
 
 
-def _causal_past_max_2d(panel: np.ndarray, window: int, causal_shift: int = 2) -> np.ndarray:
+def _causal_past_max_2d(
+    panel: np.ndarray,
+    window: int,
+    causal_shift: int = SATELLITE_OBSERVATION_LAG_DAYS,
+) -> np.ndarray:
     """Tính cực đại trượt nhân quả trên ma trận `(N_cells, N_days)` với độ trễ `causal_shift`."""
     _, n_days = panel.shape
     clean = np.nan_to_num(panel, nan=0.0).astype(np.float32)
@@ -230,19 +285,46 @@ def build_queen_neighbor_map(
 def _compute_queen_neighbor_rh_mean(
     rh_panel: np.ndarray,
     adj_q8_binary: np.ndarray,
+    fallback_median: float,
 ) -> np.ndarray:
-    """Tính `neighbor_rh_min_mean` an toàn với NaN và ô rừng đảo cô lập (bậc kề = 0)."""
+    """Tính `neighbor_rh_min_mean` với fallback đã fit trên train.
+
+    ``fallback_median`` phải được tính từ giai đoạn train trước khi gọi hàm.
+    Không được suy ra median từ toàn bộ panel ở đây, vì panel có cả Validation/Test
+    và sẽ làm rò rỉ thống kê thời gian khi một ô bị cô lập hoặc thiếu quan sát.
+    """
     rh_valid = np.isfinite(rh_panel).astype(np.float32)
     rh_clean = np.nan_to_num(rh_panel, nan=0.0).astype(np.float32)
     nbr_rh_sum = adj_q8_binary @ rh_clean
     nbr_rh_cnt = adj_q8_binary @ rh_valid
-    global_med = float(np.nanmedian(rh_panel)) if np.isfinite(rh_panel).any() else 50.0
-    self_fallback = np.where(np.isfinite(rh_panel), rh_panel, global_med).astype(np.float32)
+    fallback = float(fallback_median) if np.isfinite(fallback_median) else 50.0
+    self_fallback = np.where(np.isfinite(rh_panel), rh_panel, fallback).astype(np.float32)
     return np.where(
         nbr_rh_cnt > 0.0,
         nbr_rh_sum / np.maximum(nbr_rh_cnt, 1.0),
         self_fallback,
     ).astype(np.float32)
+
+
+def _fit_train_median(
+    values: np.ndarray | pd.Series,
+    dates: pd.Series,
+    train_end_year: int = 2023,
+    default: float = 0.0,
+) -> float:
+    """Fit một median chỉ trên feature có sẵn trong giai đoạn train.
+
+    Đây là thống kê imputation, không phải feature theo từng ngày. Vì vậy nó phải
+    tuân theo cùng data boundary với scaler ở ``build_chronological_splits`` và
+    tuyệt đối không nhìn vào 2024--2025.
+    """
+    years = pd.to_datetime(dates, errors="coerce").dt.year.to_numpy()
+    vals = np.asarray(values, dtype=np.float32)
+    train_vals = vals[(years <= int(train_end_year)) & np.isfinite(vals)]
+    if train_vals.size == 0:
+        return float(default)
+    median = float(np.median(train_vals))
+    return median if np.isfinite(median) else float(default)
 
 
 def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -260,6 +342,11 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
     n_days = len(unique_dates)
     is_complete_panel = (n_cells * n_days == len(df))
 
+    # Các median này là tham số preprocessing được fit cố định trên train
+    # (2021--2023), không được lấy từ toàn panel có chứa Validation/Test.
+    train_rh_median = _fit_train_median(df["rh_min"], df["date"], default=50.0)
+    train_ffmc_median = _fit_train_median(df["ffmc"], df["date"], default=85.0)
+
     # 1. Tính nhãn cửa sổ nguy cơ 3 ngày (72h tới)
     df["target_fire_3d"] = compute_target_fire_3d(df, base_label_col="label")
 
@@ -274,12 +361,20 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
 
         df["fire_history_7d"] = (
             npix_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(7, min_periods=1).sum())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(7, min_periods=1)
+                .sum()
+            )
             .astype(np.float32)
         )
         df["fire_history_3d"] = (
             npix_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(3, min_periods=1).sum())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(3, min_periods=1)
+                .sum()
+            )
             .astype(np.float32)
         )
         df["rh_min_rolling_3d_mean"] = (
@@ -287,32 +382,56 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
         )
         df["fire_days_3d"] = (
             lbl_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(3, min_periods=1).sum())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(3, min_periods=1)
+                .sum()
+            )
             .astype(np.float32)
         )
         df["fire_days_7d"] = (
             lbl_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(7, min_periods=1).sum())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(7, min_periods=1)
+                .sum()
+            )
             .astype(np.float32)
         )
         df["fire_days_14d"] = (
             lbl_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(14, min_periods=1).sum())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(14, min_periods=1)
+                .sum()
+            )
             .astype(np.float32)
         )
         df["fire_frp_max_7d"] = (
             frp_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(7, min_periods=1).max())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(7, min_periods=1)
+                .max()
+            )
             .astype(np.float32)
         )
         df["nonforest_fire_7d"] = (
             nonf_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(7, min_periods=1).sum())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(7, min_periods=1)
+                .sum()
+            )
             .astype(np.float32)
         )
         df["lowconf_fire_7d"] = (
             lowc_clean.groupby(df["grid_id"], sort=False)
-            .transform(lambda s: s.shift(2, fill_value=0.0).rolling(7, min_periods=1).sum())
+            .transform(
+                lambda s: s.shift(SATELLITE_OBSERVATION_LAG_DAYS, fill_value=0.0)
+                .rolling(7, min_periods=1)
+                .sum()
+            )
             .astype(np.float32)
         )
 
@@ -329,13 +448,37 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
         rh_grid[cell_codes, day_codes] = df["rh_min"].to_numpy(dtype=np.float32)
 
         df["neighbor_fire_prev_3d"] = (adj_q8 @ fh3_grid)[cell_codes, day_codes].astype(np.float32)
-        df["neighbor_rh_min_mean"] = _compute_queen_neighbor_rh_mean(rh_grid, adj_q8)[
+        df["neighbor_rh_min_mean"] = _compute_queen_neighbor_rh_mean(
+            rh_grid, adj_q8, fallback_median=train_rh_median
+        )[
             cell_codes, day_codes
         ]
         df["neighbor_fire_7d"] = (adj_q8_norm @ fd7_grid)[cell_codes, day_codes].astype(np.float32)
         df["neighbor_pixels_3d"] = (adj_q8_norm @ fh3_grid)[cell_codes, day_codes].astype(np.float32)
-        df["regional_fire_7d"] = df["neighbor_fire_7d"]
-        df["neighbor_ffmc_mean"] = df["ffmc"].astype(np.float32)
+        # Nhánh panel thiếu vẫn phải dùng đúng vùng bán kính 0.50° và FFMC của
+        # Queen-8, không được thay bằng feature của chính ô như implementation cũ.
+        coords = coords_df[["lat_center", "lon_center"]].to_numpy(dtype=np.float32)
+        dlat = np.abs(coords[:, None, 0] - coords[None, :, 0])
+        dlon = np.abs(coords[:, None, 1] - coords[None, :, 1])
+        self_mask = (dlat < 1e-5) & (dlon < 1e-5)
+        adj_reg = ((dlat <= 0.51) & (dlon <= 0.51) & (~self_mask)).astype(np.float32)
+        adj_reg_deg = adj_reg.sum(axis=1, keepdims=True)
+        adj_reg_norm = np.where(
+            adj_reg_deg > 0.0,
+            adj_reg / np.maximum(adj_reg_deg, 1.0),
+            0.0,
+        ).astype(np.float32)
+        df["regional_fire_7d"] = (adj_reg_norm @ fd7_grid)[cell_codes, day_codes].astype(np.float32)
+
+        ffmc_grid = np.full((n_cells, n_days), np.nan, dtype=np.float32)
+        ffmc_grid[cell_codes, day_codes] = df["ffmc"].to_numpy(dtype=np.float32)
+        ffmc_filled = np.where(np.isfinite(ffmc_grid), ffmc_grid, train_ffmc_median).astype(np.float32)
+        has_nbr = (adj_q8.sum(axis=1) > 0.0)[:, None]
+        df["neighbor_ffmc_mean"] = np.where(
+            has_nbr,
+            adj_q8_norm @ ffmc_filled,
+            ffmc_filled,
+        )[cell_codes, day_codes].astype(np.float32)
         r3_clean = df["rain_3d"].fillna(0.0)
         df["rain_9d_sum"] = (
             r3_clean
@@ -357,7 +500,7 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
         ).astype(np.float32)
         doy = pd.to_datetime(df["date"]).dt.dayofyear.to_numpy(dtype=np.float32)
         df["cos_doy"] = np.cos(2.0 * np.pi * doy / 365.25).astype(np.float32)
-        return df
+        return add_interaction_features(df)
 
     # 2. Nhánh Vector hóa tốc độ cao cho Panel hoàn chỉnh (460 ô × 1,794 ngày = 825,240 dòng)
     def _panel(col: str, default: float = 0.0) -> np.ndarray:
@@ -376,14 +519,14 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
     rain3_p = np.nan_to_num(_panel("rain_3d", 0.0), nan=0.0).astype(np.float32)
 
     # Đặc trưng lịch sử cháy nhân quả (shift=2 ngày phát dự báo = hết ngày UTC t-1)
-    fire_history_7d = _causal_past_sum_2d(npix_p, window=7, causal_shift=2)
-    fire_history_3d = _causal_past_sum_2d(npix_p, window=3, causal_shift=2)
-    fire_days_3d = _causal_past_sum_2d(label_p, window=3, causal_shift=2)
-    fire_days_7d = _causal_past_sum_2d(label_p, window=7, causal_shift=2)
-    fire_days_14d = _causal_past_sum_2d(label_p, window=14, causal_shift=2)
-    fire_frp_max_7d = _causal_past_max_2d(frp_p, window=7, causal_shift=2)
-    nonforest_fire_7d = _causal_past_sum_2d(nonf_p, window=7, causal_shift=2)
-    lowconf_fire_7d = _causal_past_sum_2d(lowc_p, window=7, causal_shift=2)
+    fire_history_7d = _causal_past_sum_2d(npix_p, window=7)
+    fire_history_3d = _causal_past_sum_2d(npix_p, window=3)
+    fire_days_3d = _causal_past_sum_2d(label_p, window=3)
+    fire_days_7d = _causal_past_sum_2d(label_p, window=7)
+    fire_days_14d = _causal_past_sum_2d(label_p, window=14)
+    fire_frp_max_7d = _causal_past_max_2d(frp_p, window=7)
+    nonforest_fire_7d = _causal_past_sum_2d(nonf_p, window=7)
+    lowconf_fire_7d = _causal_past_sum_2d(lowc_p, window=7)
 
     # Ma trận kề không gian Queen's Contiguity (8 ô tiếp giáp 0.25°) và Vùng (0.50°)
     lats = df["lat_center"].to_numpy(dtype=np.float32)[::n_days]
@@ -402,13 +545,15 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
     # - neighbor_fire_prev_3d: Tổng điểm cháy (n_pixels) của toàn bộ các ô láng giềng trong 3 ngày trước
     # - neighbor_rh_min_mean : Độ ẩm tối thiểu trung bình (rh_min) của các ô láng giềng tiếp giáp
     neighbor_fire_prev_3d = (adj_q8 @ fire_history_3d).astype(np.float32)
-    neighbor_rh_min_mean = _compute_queen_neighbor_rh_mean(rh_p, adj_q8)
+    neighbor_rh_min_mean = _compute_queen_neighbor_rh_mean(
+        rh_p, adj_q8, fallback_median=train_rh_median
+    )
 
     neighbor_fire_7d = adj_q8_norm @ fire_days_7d
     neighbor_pixels_3d = adj_q8_norm @ fire_history_3d
     regional_fire_7d = adj_reg_norm @ fire_days_7d
 
-    ffmc_filled = np.where(np.isfinite(ffmc_p), ffmc_p, np.nanmedian(ffmc_p)).astype(np.float32)
+    ffmc_filled = np.where(np.isfinite(ffmc_p), ffmc_p, train_ffmc_median).astype(np.float32)
     has_nbr = (adj_q8_deg.squeeze(-1) > 0)[:, None]
     neighbor_ffmc_mean = np.where(has_nbr, adj_q8_norm @ ffmc_filled, ffmc_filled).astype(np.float32)
 
@@ -454,7 +599,7 @@ def engineer_spatiotemporal_features(df: pd.DataFrame) -> pd.DataFrame:
     ).astype(np.float32)
     df["cos_doy"] = cos_doy_panel.ravel()
 
-    return df
+    return add_interaction_features(df)
 
 
 def detect_and_validate_features(df: pd.DataFrame) -> List[str]:
@@ -526,6 +671,21 @@ def load_and_prepare_dataset(
     n_neg = int((y_valid == 0).sum())
     imbalance_ratio = float(n_neg / max(n_pos, 1))
 
+    # Persist feature availability by chronological split. Missing satellite
+    # history is handled by train-fit imputation/LightGBM routing, but a sharp
+    # Val/Test-only increase is a production data-quality signal, not noise.
+    issue_years = pd.to_datetime(df["date"], errors="raise").dt.year
+    feature_missing_rate_by_split: Dict[str, Dict[str, float]] = {}
+    for split_name, split_mask in (
+        ("train_2021_2023", issue_years <= 2023),
+        ("val_2024", issue_years == 2024),
+        ("test_2025", issue_years >= 2025),
+    ):
+        rates = df.loc[split_mask, feature_cols].isna().mean()
+        feature_missing_rate_by_split[split_name] = {
+            col: round(float(rate), 6) for col, rate in rates.items() if float(rate) > 0.0
+        }
+
     coords_audit = df.groupby("grid_id", sort=True)[["lat_center", "lon_center"]].first()
     adj_q8_audit, _, _ = build_queen_contiguity_matrices(
         coords_audit["lat_center"].to_numpy(dtype=np.float32),
@@ -554,6 +714,8 @@ def load_and_prepare_dataset(
         "n_positive_1": n_pos,
         "positive_rate_pct": round(n_pos / max(n_valid, 1) * 100.0, 4),
         "imbalance_neg_per_pos": round(imbalance_ratio, 2),
+        "satellite_observation_lag_days": SATELLITE_OBSERVATION_LAG_DAYS,
+        "feature_missing_rate_by_split": feature_missing_rate_by_split,
     }
 
     target_desc = (
@@ -585,6 +747,9 @@ def load_and_prepare_dataset(
         "gồm `neighbor_fire_prev_3d` & `neighbor_rh_min_mean`)"
     )
     logger.info("=" * 88)
+    test_missing = feature_missing_rate_by_split["test_2025"]
+    if test_missing:
+        logger.warning(f"Feature NaN rate on Test 2025: {test_missing}")
 
     return df, feature_cols, target_col, audit_info
 
@@ -649,19 +814,27 @@ def build_chronological_splits(
     logger: logging.Logger,
 ) -> Dict[str, Any]:
     """Chuẩn bị đồng thời dữ liệu Tabular (LightGBM) và Panel 3D chuẩn hóa (PyTorch)."""
-    years = df["date"].str.slice(0, 4).astype(int).to_numpy()
+    issue_dates = pd.to_datetime(df["date"], errors="raise")
+    years = issue_dates.dt.year.to_numpy()
     valid_label = df[target_col].notna().to_numpy()
 
-    train_mask = (years <= train_end_year) & valid_label
-    val_mask = (years == val_year) & valid_label
+    # `label[t]` là kết quả quan sát của t+1; `target_fire_3d[t]` mở rộng tới
+    # t+3. Purge các issue-date cuối split để Validation không vô tình nhìn nhãn
+    # thuộc năm Test, và Train không nhìn nhãn thuộc năm Validation.
+    forecast_horizon_days = 1 if target_col == "label" else 3
+    train_target_cutoff = pd.Timestamp(year=int(train_end_year) + 1, month=1, day=1)
+    val_target_cutoff = pd.Timestamp(year=int(test_year), month=1, day=1)
+    target_dates = issue_dates + pd.Timedelta(days=forecast_horizon_days)
+    train_mask = (years <= train_end_year) & (target_dates < train_target_cutoff) & valid_label
+    val_mask = (years == val_year) & (target_dates < val_target_cutoff) & valid_label
     test_mask = (years >= test_year) & valid_label
 
     if not train_mask.any() or not val_mask.any() or not test_mask.any():
         raise ValueError("Một trong ba tập Train/Val/Test bị rỗng. Kiểm tra lại cấu hình năm chia tách.")
 
     for split_name, mask in [
-        (f"Train (<={train_end_year})", train_mask),
-        (f"Val ({val_year})", val_mask),
+        (f"Train (<={train_end_year}, purge={forecast_horizon_days}d)", train_mask),
+        (f"Val ({val_year}, purge={forecast_horizon_days}d)", val_mask),
         (f"Test (>={test_year})", test_mask),
     ]:
         y_s = df.loc[mask, target_col].to_numpy(dtype=np.int64)
@@ -676,13 +849,21 @@ def build_chronological_splits(
     raw_x = df[feature_cols].to_numpy(dtype=np.float32, copy=True)
     raw_y = df[target_col].to_numpy(dtype=np.float32, copy=True)
 
-    # Chuẩn hóa Z-score CHỈ TÍNH TRÊN TẬP TRAIN (<= 2023) chống rò rỉ thống kê
-    train_year_rows = years <= train_end_year
-    x_for_stats = raw_x[train_year_rows]
+    # Chuẩn hóa Z-score CHỈ fit trên train sau khi temporal purge. Không cho
+    # các hàng cuối năm bị purge ảnh hưởng vào median/mean/std.
+    train_year_rows = train_mask
+
+    # log1p cho biến đếm/lệch phải không âm (phép biến đổi từng phần tử, không dùng thống kê -> không rò rỉ)
+    log1p_idx = select_log1p_columns(feature_cols)
+    x_tf = raw_x.copy()
+    if log1p_idx:
+        x_tf[:, log1p_idx] = np.log1p(np.maximum(0.0, x_tf[:, log1p_idx]))  # NaN được giữ nguyên
+
+    x_for_stats = x_tf[train_year_rows]
     impute_medians = np.nanmedian(x_for_stats, axis=0).astype(np.float32)
     impute_medians = np.where(np.isnan(impute_medians), 0.0, impute_medians).astype(np.float32)
 
-    x_imputed = np.where(np.isnan(raw_x), impute_medians[None, :], raw_x).astype(np.float32)
+    x_imputed = np.where(np.isnan(x_tf), impute_medians[None, :], x_tf).astype(np.float32)
     scaler_mean = x_imputed[train_year_rows].mean(axis=0).astype(np.float32)
     scaler_std = x_imputed[train_year_rows].std(axis=0).astype(np.float32)
     scaler_std = np.where(scaler_std < 1e-6, 1.0, scaler_std).astype(np.float32)
@@ -733,7 +914,13 @@ def build_chronological_splits(
         "train_mask": train_mask,
         "val_mask": val_mask,
         "test_mask": test_mask,
+        "forecast_horizon_days": int(forecast_horizon_days),
+        "satellite_observation_lag_days": SATELLITE_OBSERVATION_LAG_DAYS,
+        "train_target_cutoff": train_target_cutoff.strftime("%Y-%m-%d"),
+        "val_target_cutoff": val_target_cutoff.strftime("%Y-%m-%d"),
         "impute_medians": impute_medians,
         "scaler_mean": scaler_mean,
         "scaler_std": scaler_std,
+        "log1p_idx": log1p_idx,
+        "log1p_cols": [feature_cols[i] for i in log1p_idx],
     }

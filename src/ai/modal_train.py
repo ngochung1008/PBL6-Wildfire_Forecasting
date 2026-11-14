@@ -26,11 +26,13 @@ Ví dụ chạy từ PowerShell:
 
 from __future__ import annotations
 
+import hashlib
+import json
 import shutil
 import sys
 import time
-from pathlib import Path
-from typing import Any, Dict
+from pathlib import Path, PurePosixPath
+from typing import Any, Dict, List, Tuple
 
 import modal
 
@@ -71,6 +73,90 @@ MODAL_GPU_HOURLY_USD: Dict[str, float] = {
 app = modal.App("wildfire-spatiotemporal-trainer")
 
 checkpoint_volume = modal.Volume.from_name("wildfire-checkpoints", create_if_missing=True)
+
+
+def _sha256_file(path: Path) -> str:
+    """Calculate a streaming SHA-256 for the artifact contract."""
+    digest = hashlib.sha256()
+    with path.open("rb") as f_in:
+        for chunk in iter(lambda: f_in.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _normalise_artifact_rel_path(raw_path: Any) -> str:
+    """Reject absolute/traversal artifact paths before reading a Modal Volume."""
+    if not isinstance(raw_path, str) or not raw_path.strip():
+        raise ValueError("artifact_manifest contains an empty or non-string artifact path")
+    candidate = PurePosixPath(raw_path.replace("\\", "/"))
+    if candidate.is_absolute() or ".." in candidate.parts or any(part in ("", ".") for part in candidate.parts):
+        raise ValueError(f"artifact_manifest contains unsafe artifact path: {raw_path!r}")
+    return candidate.as_posix()
+
+
+def _parse_artifact_manifest(manifest: Any, target_type: str) -> List[Dict[str, Any]]:
+    """Validate the portable portion of a training artifact manifest."""
+    if not isinstance(manifest, dict):
+        raise ValueError("artifact_manifest must be a JSON object")
+    if manifest.get("target_type") != target_type:
+        raise ValueError(
+            "artifact_manifest target_type mismatch: "
+            f"expected {target_type!r}, got {manifest.get('target_type')!r}"
+        )
+    artifacts = manifest.get("artifacts")
+    if not isinstance(artifacts, list) or not artifacts:
+        raise ValueError("artifact_manifest has no artifacts")
+
+    parsed: List[Dict[str, Any]] = []
+    seen_paths = set()
+    for entry in artifacts:
+        if not isinstance(entry, dict):
+            raise ValueError("artifact_manifest contains a non-object artifact entry")
+        rel_path = _normalise_artifact_rel_path(entry.get("path"))
+        expected_sha = entry.get("sha256")
+        if not isinstance(expected_sha, str) or len(expected_sha) != 64:
+            raise ValueError(f"artifact_manifest has invalid SHA-256 for {rel_path!r}")
+        try:
+            int(expected_sha, 16)
+        except ValueError as exc:
+            raise ValueError(f"artifact_manifest has invalid SHA-256 for {rel_path!r}") from exc
+        if rel_path in seen_paths:
+            raise ValueError(f"artifact_manifest duplicates artifact path {rel_path!r}")
+        seen_paths.add(rel_path)
+        parsed.append(
+            {
+                "path": rel_path,
+                "kind": str(entry.get("kind", "artifact")),
+                "required": bool(entry.get("required", True)),
+                "size_bytes": int(entry.get("size_bytes", -1)),
+                "sha256": expected_sha.lower(),
+            }
+        )
+    return parsed
+
+
+def _verify_manifest_files(
+    artifacts: List[Dict[str, Any]], base_dir: Path, *, source: str
+) -> None:
+    """Fail closed when a manifest artifact is absent, truncated or modified."""
+    for entry in artifacts:
+        artifact_path = base_dir.joinpath(*PurePosixPath(entry["path"]).parts)
+        if not artifact_path.is_file():
+            raise FileNotFoundError(
+                f"Required artifact is missing in {source}: {entry['path']} ({artifact_path})"
+            )
+        actual_size = artifact_path.stat().st_size
+        if entry["size_bytes"] >= 0 and actual_size != entry["size_bytes"]:
+            raise RuntimeError(
+                f"Artifact size mismatch in {source} for {entry['path']}: "
+                f"expected {entry['size_bytes']}, got {actual_size}"
+            )
+        actual_sha = _sha256_file(artifact_path)
+        if actual_sha != entry["sha256"]:
+            raise RuntimeError(
+                f"Artifact SHA-256 mismatch in {source} for {entry['path']}: "
+                f"expected {entry['sha256']}, got {actual_sha}"
+            )
 
 
 def _build_training_image() -> modal.Image:
@@ -212,27 +298,21 @@ def _execute_remote_training(
             "[Modal Cloud GPU Worker] Đã commit toàn bộ checkpoints & báo cáo vào Volume `wildfire-checkpoints`."
         )
 
+    manifest_path = out_dir / "artifact_manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError(
+            "Training completed but artifact_manifest.json was not produced; refusing an unverified sync."
+        )
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"artifact_manifest.json is invalid JSON: {exc}") from exc
+    manifest_artifacts = _parse_artifact_manifest(manifest, target_type)
+    _verify_manifest_files(manifest_artifacts, out_dir, source="Modal training output")
+
     wall_seconds = time.perf_counter() - wall_t0
     hourly_rate = MODAL_GPU_HOURLY_USD.get(gpu_type.upper(), 0.59)
     est_cost_usd = (wall_seconds / 3600.0) * hourly_rate
-
-    artifacts = ["training_summary.json", f"training_summary_{model_norm}_{target_type}.json", "training.log"]
-    if model_norm in ("lgbm", "all"):
-        artifacts.extend(
-            [
-                "lightgbm_wildfire.joblib",
-                f"lightgbm_{target_type}.joblib",
-                f"lightgbm_{target_type}.booster",
-            ]
-        )
-    if model_norm in ("st_cnn_bilstm", "all"):
-        artifacts.extend(
-            [
-                "best_model.pt",
-                "st_cnn_bilstm_best.pt",
-                f"st_cnn_bilstm_{target_type}_best.pt",
-            ]
-        )
 
     summary["cloud_execution"] = {
         "gpu_requested": gpu_type.upper(),
@@ -241,7 +321,8 @@ def _execute_remote_training(
         "container_wall_seconds": round(wall_seconds, 2),
         "estimated_gpu_cost_usd": round(est_cost_usd, 5),
         "volume_name": "wildfire-checkpoints",
-        "artifacts": artifacts,
+        "artifact_manifest": "artifact_manifest.json",
+        "artifacts": manifest_artifacts,
     }
     return summary
 
@@ -256,10 +337,10 @@ def _execute_remote_training(
 )
 def train_remote(
     model: str = "all",
-    target_type: str = "window_3d",
+    target_type: str = "single_day",
     epochs: int = 30,
     batch_size: int = 2048,
-    lr: float = 1.2e-3,
+    lr: float = 8e-4,
     gpu_type: str = "T4",
     seq_len: int = 14,
     hidden_dim: int = 96,
@@ -291,10 +372,10 @@ def train_remote(
 )
 def train_remote_a10g(
     model: str = "all",
-    target_type: str = "window_3d",
+    target_type: str = "single_day",
     epochs: int = 30,
     batch_size: int = 2048,
-    lr: float = 1.2e-3,
+    lr: float = 8e-4,
     gpu_type: str = "A10G",
     seq_len: int = 14,
     hidden_dim: int = 96,
@@ -319,33 +400,113 @@ def train_remote_a10g(
 # ==============================================================================
 # 3. LOCAL ENTRYPOINT & TỰ ĐỘNG TẢI CHECKPOINTS VỀ MÁY CỤC BỘ
 # ==============================================================================
-def _download_from_volume(remote_rel_path: str, local_dest: Path) -> int:
+def _download_from_volume(
+    remote_rel_path: str,
+    local_dest: Path,
+    expected_sha256: str | None = None,
+) -> Tuple[int, str]:
+    """Download atomically and verify before replacing an existing local artifact."""
+    remote_rel_path = _normalise_artifact_rel_path(remote_rel_path)
     local_dest.parent.mkdir(parents=True, exist_ok=True)
     tmp_dest = local_dest.with_suffix(local_dest.suffix + ".part")
     total_bytes = 0
-    with open(tmp_dest, "wb") as f_out:
-        for chunk in checkpoint_volume.read_file(remote_rel_path):
-            f_out.write(chunk)
-            total_bytes += len(chunk)
-    shutil.move(str(tmp_dest), str(local_dest))
-    return total_bytes
+    digest = hashlib.sha256()
+    try:
+        with open(tmp_dest, "wb") as f_out:
+            for chunk in checkpoint_volume.read_file(remote_rel_path):
+                f_out.write(chunk)
+                digest.update(chunk)
+                total_bytes += len(chunk)
+        actual_sha256 = digest.hexdigest()
+        if expected_sha256 is not None and actual_sha256 != expected_sha256.lower():
+            raise RuntimeError(
+                f"Checksum mismatch while downloading {remote_rel_path}: "
+                f"expected {expected_sha256}, got {actual_sha256}"
+            )
+        tmp_dest.replace(local_dest)
+        return total_bytes, actual_sha256
+    except Exception:
+        tmp_dest.unlink(missing_ok=True)
+        raise
+
+
+def _sync_artifacts_from_volume(
+    local_models_dir: Path,
+    local_reports_dir: Path,
+    target_type: str,
+    manifest_rel_path: str = "artifact_manifest.json",
+) -> List[Dict[str, Any]]:
+    """Fetch one committed run from Modal Volume and fail closed on every hash.
+
+    This runs entirely on the local CLI process.  It deliberately never calls a
+    remote training function, so it is safe after ``modal run --detach`` or a
+    disconnected terminal.
+    """
+    local_models_dir.mkdir(parents=True, exist_ok=True)
+    local_reports_dir.mkdir(parents=True, exist_ok=True)
+
+    # ``Volume.reload()`` is container-only in Modal. ``read_file()`` below is
+    # the local client API and reads the latest state committed by the worker.
+    manifest_dest = local_models_dir / "artifact_manifest.json"
+    _download_from_volume(manifest_rel_path, manifest_dest)
+    try:
+        local_manifest = json.loads(manifest_dest.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Downloaded artifact_manifest.json is invalid JSON: {exc}") from exc
+    manifest_artifacts = _parse_artifact_manifest(local_manifest, target_type)
+
+    print(f"Syncing {len(manifest_artifacts)} verified artifacts from Modal Volume...")
+    for entry in manifest_artifacts:
+        rel_path = entry["path"]
+        dest_path = local_models_dir.joinpath(*PurePosixPath(rel_path).parts)
+        n_bytes, _ = _download_from_volume(rel_path, dest_path, entry["sha256"])
+        print(f"  [OK] Downloaded {rel_path:42s} ({n_bytes / 1024.0:,.1f} KiB)")
+        if dest_path.suffix in (".json", ".log"):
+            report_dest = local_reports_dir.joinpath(*PurePosixPath(rel_path).parts)
+            report_dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(dest_path, report_dest)
+
+    _verify_manifest_files(manifest_artifacts, local_models_dir, source="local Modal sync")
+    shutil.copy2(manifest_dest, local_reports_dir / "artifact_manifest.json")
+    return manifest_artifacts
 
 
 @app.local_entrypoint()
 def main(
     model: str = "all",
-    target_type: str = "window_3d",
+    target_type: str = "single_day",
     epochs: int = 30,
     batch_size: int = 2048,
-    lr: float = 1.2e-3,
+    lr: float = 8e-4,
     gpu_type: str = "T4",
     seq_len: int = 14,
     hidden_dim: int = 96,
     patience: int = 8,
     loss_type: str = "asl",
     output_dir: str = "models",
+    sync_only: bool = False,
 ) -> None:
     """Điểm vào CLI cục bộ: đẩy huấn luyện lên Modal GPU T4 và kéo trọng số về `models/`."""
+    target_norm = target_type.strip().lower()
+    if target_norm not in ("window_3d", "single_day"):
+        raise ValueError(f"Unsupported --target-type: {target_type!r}")
+
+    # Keep recovery independent of workstation data/source/GPU state. This is
+    # the branch used after a detached Modal run has committed its Volume.
+    if sync_only:
+        local_models_dir = (PROJECT_ROOT / output_dir).resolve()
+        local_reports_dir = (PROJECT_ROOT / "reports").resolve()
+        artifacts = _sync_artifacts_from_volume(
+            local_models_dir=local_models_dir,
+            local_reports_dir=local_reports_dir,
+            target_type=target_norm,
+        )
+        print(
+            f"Sync-only completed: {len(artifacts)} checksum-verified artifacts "
+            f"were restored to {local_models_dir}."
+        )
+        return
+
     if not LOCAL_DATASET_PATH.is_file():
         raise FileNotFoundError(
             f"Không tìm thấy tệp dữ liệu cục bộ tại: {LOCAL_DATASET_PATH}\n"
@@ -363,6 +524,9 @@ def main(
         raise ValueError(
             f"--target-type chỉ hỗ trợ 'window_3d' hoặc 'single_day' (nhận được: {target_type!r})."
         )
+
+    if seq_len < 4:
+        raise ValueError("--seq-len must be >= 4 because delta-1d and delta-3d features are enabled.")
 
     dataset_mb = LOCAL_DATASET_PATH.stat().st_size / (1024**2)
     print("=" * 112)
@@ -399,22 +563,18 @@ def main(
     local_reports_dir.mkdir(parents=True, exist_ok=True)
 
     cloud_meta = summary.get("cloud_execution", {})
-    files_to_sync = cloud_meta.get(
-        "artifacts",
-        ["best_model.pt", "lightgbm_wildfire.joblib", "training_summary.json", "training.log"],
-    )
+    manifest_rel_path = cloud_meta.get("artifact_manifest")
+    if not isinstance(manifest_rel_path, str):
+        raise RuntimeError("Modal response did not provide artifact_manifest.json; refusing partial sync.")
 
     print("\n" + "=" * 112)
     print("ĐỒNG BỘ HÓA TRỌNG SỐ MÔ HÌNH & BÁO CÁO ĐÁNH GIÁ VỀ MÁY CỤC BỘ...")
-    for fname in files_to_sync:
-        dest_path = local_models_dir / fname
-        try:
-            n_bytes = _download_from_volume(fname, dest_path)
-            print(f"  [OK] Đã tải {fname:42s} -> {dest_path} ({n_bytes / 1024.0:,.1f} KiB)")
-            if fname.endswith((".json", ".log")):
-                shutil.copy2(dest_path, local_reports_dir / fname)
-        except Exception as exc:
-            print(f"  [!] Không thể tải `{fname}`: {exc}")
+    _sync_artifacts_from_volume(
+        local_models_dir=local_models_dir,
+        local_reports_dir=local_reports_dir,
+        target_type=target_norm,
+        manifest_rel_path=manifest_rel_path,
+    )
 
     print("-" * 112)
     print("TỔNG KẾT ĐỐI SÁNH KÉP TRÊN MODAL CLOUD GPU — TẬP TEST OUT-OF-TIME (2025):")

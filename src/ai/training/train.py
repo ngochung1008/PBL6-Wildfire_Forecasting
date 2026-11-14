@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import logging
 import math
@@ -35,6 +36,7 @@ import shutil
 import sys
 import time
 from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -124,7 +126,7 @@ class TrainConfig:
     """Cấu hình toàn diện cho pipeline huấn luyện dự báo cháy rừng nâng cấp."""
 
     data_path: str = str(DATASET_PATH)
-    target_type: str = "window_3d"  # "window_3d" (cửa sổ nguy cơ 3 ngày) | "single_day" (1 ngày)
+    target_type: str = "single_day"  # "window_3d" (cửa sổ nguy cơ 3 ngày) | "single_day" (1 ngày)
     model_type: str = "all"  # "lgbm" | "st_cnn_bilstm" | "res_mlp" | "all"
     train_end_year: int = 2023
     val_year: int = 2024
@@ -134,25 +136,34 @@ class TrainConfig:
     seq_len: int = 14
     epochs: int = 20
     batch_size: int = 2048
-    learning_rate: float = 1.2e-3
-    weight_decay: float = 1e-4
+    learning_rate: float = 8e-4
+    weight_decay: float = 1e-3
     hidden_dim: int = 96
     dropout: float = 0.25
     loss_type: str = "asl"  # "asl" (Asymmetric Loss) | "focal" (SigmoidFocalLoss) | "weighted_bce"
     focal_alpha: float = 0.25  # Chuẩn Lin et al. kết hợp bù trừ pos_weight chống bỏ sót cháy (FN)
     focal_gamma: float = 2.0
     asl_gamma_pos: float = 0.5
-    asl_gamma_neg: float = 2.5
-    asl_clip: float = 0.03
-    scheduler_type: str = "cosine_warm_restarts"  # "cosine_warm_restarts" | "onecycle"
+    asl_gamma_neg: float = 2.0  # Giảm từ 2.5: bớt đẩy xác suất lên cao -> ít False Positive tràn lan
+    asl_clip: float = 0.02  # Giảm từ 0.03: dịch ngưỡng xác suất âm nhẹ hơn
+    pos_weight_power: float = 0.25  # pos_weight hiệu dụng = (N_neg/N_pos)^power (0.25 -> ~2.46 khi 36.66:1)
+    scheduler_type: str = "onecycle"  # "onecycle" (mặc định, không restart) | "cosine_warm_restarts"
+    onecycle_pct_start: float = 0.15
     grad_clip: float = 1.0
     patience: int = 6
 
-    # Hyperparameters cho LightGBM
-    lgbm_estimators: int = 1200
-    lgbm_lr: float = 0.045
-    lgbm_num_leaves: int = 63
-    lgbm_pos_weight_mode: str = "sqrt"  # "sqrt" | "full" | "none"
+    # Hyperparameters cho LightGBM (tinh chỉnh cho tỷ lệ ~36.7:1)
+    lgbm_estimators: int = 1500
+    lgbm_lr: float = 0.03
+    lgbm_num_leaves: int = 31
+    lgbm_min_child_samples: int = 200
+    lgbm_subsample: float = 0.8
+    lgbm_colsample_bytree: float = 0.7
+    lgbm_reg_alpha: float = 1.0
+    lgbm_reg_lambda: float = 10.0
+    # Calibrated unweighted LightGBM outperformed sqrt class weighting on the
+    # 2024/2025 single-day out-of-time fast ablation.
+    lgbm_pos_weight_mode: str = "none"  # "sqrt" | "full" | "none"
     lgbm_seeds: int = 1
 
     # Mục tiêu hiệu chuẩn ngưỡng đa mục tiêu (Multi-Objective Thresholding)
@@ -180,9 +191,195 @@ def _close_logger_handlers(logger: logging.Logger) -> None:
         logger.removeHandler(handler)
 
 
+def _write_json(path: Path, payload: Dict[str, Any]) -> None:
+    """Ghi JSON UTF-8 nhất quán cho artifact triển khai."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def _sha256_file(path: Path) -> str:
+    """Tính SHA-256 theo stream để manifest kiểm chứng được trên Modal/local."""
+    digest = hashlib.sha256()
+    with path.open("rb") as f_in:
+        for chunk in iter(lambda: f_in.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _add_manifest_artifact(
+    entries: List[Dict[str, Any]],
+    path: Path,
+    model_dir: Path,
+    kind: str,
+    required: bool,
+) -> None:
+    """Thêm một artifact đã tồn tại vào manifest với path tương đối an toàn."""
+    if not path.is_file():
+        if required:
+            raise FileNotFoundError(f"Thiếu artifact bắt buộc để publish: {path}")
+        return
+    try:
+        rel_path = path.resolve().relative_to(model_dir.resolve()).as_posix()
+    except ValueError as exc:
+        raise ValueError(f"Artifact phải nằm trong model_dir để Modal sync an toàn: {path}") from exc
+    entries.append(
+        {
+            "path": rel_path,
+            "kind": kind,
+            "required": bool(required),
+            "size_bytes": int(path.stat().st_size),
+            "sha256": _sha256_file(path),
+        }
+    )
+
+
+def write_artifact_manifest(
+    cfg: "TrainConfig",
+    feature_cols: Sequence[str],
+    splits: Dict[str, Any],
+    results: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Xuất deployment manifest tự chứa cho một training run.
+
+    Manifest là source of truth cho quá trình Modal download và inference: schema
+    feature, transform train-only, artifact bắt buộc và checksum cùng được chốt
+    tại một thời điểm sau khi tất cả file log đã đóng.
+    """
+    model_dir = Path(cfg.model_dir).resolve()
+    target_type = str(cfg.target_type)
+    model_results = results.get("models", {})
+    entries: List[Dict[str, Any]] = []
+
+    lgbm_res = model_results.get("lgbm")
+    if lgbm_res is not None:
+        checkpoints = lgbm_res.get("checkpoints", {})
+        _add_manifest_artifact(entries, Path(checkpoints["joblib"]), model_dir, "lgbm_joblib", True)
+        _add_manifest_artifact(entries, Path(checkpoints["booster"]), model_dir, "lgbm_booster", True)
+        _add_manifest_artifact(
+            entries,
+            Path(lgbm_res["calibration_path"]),
+            model_dir,
+            "lgbm_calibration",
+            True,
+        )
+        _add_manifest_artifact(
+            entries,
+            Path(checkpoints.get("default_joblib", model_dir / "lightgbm_wildfire.joblib")),
+            model_dir,
+            "lgbm_legacy_alias",
+            False,
+        )
+
+    dl_res = model_results.get("st_cnn_bilstm") or model_results.get("res_mlp")
+    if dl_res is not None:
+        checkpoints = dl_res.get("checkpoints", {})
+        _add_manifest_artifact(entries, Path(checkpoints["pt"]), model_dir, "dl_checkpoint", True)
+        _add_manifest_artifact(
+            entries,
+            Path(dl_res["calibration_path"]),
+            model_dir,
+            "dl_calibration",
+            True,
+        )
+        _add_manifest_artifact(
+            entries,
+            Path(checkpoints.get("legacy_pt", model_dir / "st_cnn_bilstm_best.pt")),
+            model_dir,
+            "dl_legacy_alias",
+            False,
+        )
+        _add_manifest_artifact(
+            entries,
+            Path(checkpoints.get("best_model", model_dir / "best_model.pt")),
+            model_dir,
+            "dl_best_alias",
+            False,
+        )
+
+    hybrid_res = model_results.get("hybrid_ensemble")
+    if hybrid_res is not None:
+        _add_manifest_artifact(
+            entries,
+            Path(hybrid_res["artifact_path"]),
+            model_dir,
+            "hybrid_ensemble",
+            True,
+        )
+        _add_manifest_artifact(
+            entries,
+            Path(hybrid_res["calibration_path"]),
+            model_dir,
+            "hybrid_calibration",
+            True,
+        )
+
+    summary_name = f"training_summary_{cfg.model_type}_{target_type}.json"
+    _add_manifest_artifact(entries, model_dir / summary_name, model_dir, "training_summary", True)
+    _add_manifest_artifact(entries, model_dir / "training_summary.json", model_dir, "training_summary_alias", True)
+    _add_manifest_artifact(entries, model_dir / "training.log", model_dir, "training_log", True)
+
+    lgbm_schema = (lgbm_res or {}).get("feature_schema", {})
+    dynamic_feature_cols = list(lgbm_schema.get("dynamic_feature_cols", []))
+    manifest: Dict[str, Any] = {
+        "schema_version": 3,
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "target_type": target_type,
+        "model_type": cfg.model_type,
+        "feature_names": {
+            "static": list(feature_cols),
+            "dynamic": dynamic_feature_cols,
+            "lightgbm": list(feature_cols) + dynamic_feature_cols,
+            # Backward-compatible aliases for the current single-day contract.
+            "static_41": list(feature_cols),
+            "dynamic_10": dynamic_feature_cols,
+            "lightgbm_51": list(feature_cols) + dynamic_feature_cols,
+        },
+        "feature_contract": {
+            "static_feature_count": len(feature_cols),
+            "dynamic_feature_count": len(dynamic_feature_cols),
+            "lightgbm_feature_count": len(feature_cols) + len(dynamic_feature_cols),
+            "satellite_observation_lag_days": int(
+                splits.get("satellite_observation_lag_days", 2)
+            ),
+        },
+        "lightgbm_training": {
+            "pos_weight_mode": cfg.lgbm_pos_weight_mode,
+            "effective_scale_pos_weight": (lgbm_res or {}).get("scale_pos_weight"),
+            "n_jobs": -1,
+            "candidate_selection": (lgbm_res or {}).get("candidate_selection", {}),
+        },
+        "log1p_cols": list(splits.get("log1p_cols", [])),
+        "train_statistics": {
+            "impute_medians": np.asarray(splits["impute_medians"], dtype=np.float32).tolist(),
+            "mean": np.asarray(splits["scaler_mean"], dtype=np.float32).tolist(),
+            "std": np.asarray(splits["scaler_std"], dtype=np.float32).tolist(),
+            "forecast_horizon_days": int(splits["forecast_horizon_days"]),
+            "train_target_cutoff": splits["train_target_cutoff"],
+            "val_target_cutoff": splits["val_target_cutoff"],
+        },
+        "data_quality": {
+            "feature_missing_rate_by_split": results.get("data_audit", {}).get(
+                "feature_missing_rate_by_split", {}
+            )
+        },
+        "artifacts": entries,
+    }
+    manifest_path = model_dir / "artifact_manifest.json"
+    _write_json(manifest_path, manifest)
+    return {"path": str(manifest_path), "artifacts": entries}
+
+
 def setup_logger(report_dir: Path, model_dir: Optional[Path] = None) -> logging.Logger:
     """Khởi tạo logger xuất đồng thời ra console, `reports/training.log` và `models/training.log`."""
     report_dir.mkdir(parents=True, exist_ok=True)
+    # A legacy Windows console can use a non-Unicode code page.  Keep training
+    # logs fail-safe there (file handlers below are explicitly UTF-8), instead
+    # of letting one Vietnamese status line emit a logging traceback.
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(errors="backslashreplace")
+        except (OSError, ValueError):
+            pass
     logger = logging.getLogger("WildfireTrainer")
     logger.setLevel(logging.INFO)
     _close_logger_handlers(logger)
@@ -463,6 +660,64 @@ class ResidualTabularMLP(nn.Module):
 # ==============================================================================
 # 3. BỘ TỐI ƯU HÓA NGƯỠNG ĐA MỤC TIÊU & ĐÁNH GIÁ TOÀN DIỆN
 # ==============================================================================
+def _clip_logit(p: np.ndarray) -> np.ndarray:
+    p_clip = np.clip(np.asarray(p, dtype=np.float64), 1e-6, 1.0 - 1e-6)
+    return np.log(p_clip / (1.0 - p_clip))
+
+
+def fit_platt_calibrator(y_true: np.ndarray, y_prob: np.ndarray) -> Dict[str, float]:
+    """Platt scaling `p' = sigmoid(a * logit(p) + b)` fit trên Validation (đơn điệu -> không đổi ROC/PR-AUC)."""
+    from sklearn.linear_model import LogisticRegression
+
+    z = _clip_logit(y_prob).reshape(-1, 1)
+    y = np.asarray(y_true, dtype=np.int64)
+    if y.min() == y.max():
+        return {"a": 1.0, "b": 0.0}
+    lr = LogisticRegression(C=1e6, solver="lbfgs", max_iter=500)
+    lr.fit(z, y)
+    a, b = float(lr.coef_[0, 0]), float(lr.intercept_[0])
+    if not np.isfinite(a) or a <= 0.0:
+        return {"a": 1.0, "b": 0.0}
+    return {"a": a, "b": b}
+
+
+def apply_platt(y_prob: np.ndarray, platt: Dict[str, float]) -> np.ndarray:
+    z = platt["a"] * _clip_logit(y_prob) + platt["b"]
+    return 1.0 / (1.0 + np.exp(-np.clip(z, -30.0, 30.0)))
+
+
+LGBM_DYNAMIC_BASE_COLS: Tuple[str, ...] = ("rh_min", "ffmc", "vpd_mean", "dswrf", "tcdc_mean")
+
+
+def build_lgbm_dynamic_features(
+    splits: Dict[str, Any],
+    idx: np.ndarray,
+    feature_cols: Sequence[str],
+    seq_len: int,
+) -> Tuple[np.ndarray, List[str]]:
+    """Trích đặc trưng động học ngắn hạn từ tensor chuỗi `(N, L, F)` (đã log1p + Z-score):
+    `x[:, -1] - x[:, -2]` (độ lệch 1 ngày) và `x[:, -1] - x[:, -4]` (độ lệch 3 ngày) cho biến thời tiết chính."""
+    if seq_len < 4:
+        raise ValueError(
+            "seq_len phải >= 4 vì LightGBM dynamic features cần x[t], x[t-1] và x[t-3]."
+        )
+    cols = [c for c in LGBM_DYNAMIC_BASE_COLS if c in feature_cols]
+    col_idx = [list(feature_cols).index(c) for c in cols]
+    panel: torch.Tensor = splits["padded_panel_t"]
+    c_t = torch.as_tensor(splits["cell_codes"][idx], dtype=torch.long)
+    d_t = torch.as_tensor(splits["day_codes"][idx], dtype=torch.long)
+
+    def _at(offset: int) -> torch.Tensor:
+        return panel[c_t, d_t + (seq_len - 1 - offset)][:, col_idx]
+
+    x0 = _at(0)
+    d1 = (x0 - _at(1)).numpy()
+    d3 = (x0 - _at(3)).numpy()
+    feats = np.concatenate([d1, d3], axis=1).astype(np.float32)
+    names = [f"{c}_d1" for c in cols] + [f"{c}_d3" for c in cols]
+    return feats, names
+
+
 def find_optimal_f1_threshold(y_true: np.ndarray, y_prob: np.ndarray) -> Tuple[float, float]:
     """Tìm ngưỡng xác suất cực đại hóa F1-Score lớp dương trên tập Validation."""
     precisions, recalls, thresholds = precision_recall_curve(y_true, y_prob)
@@ -536,6 +791,27 @@ def calibrate_multi_objective_thresholds(
             thr_spec = float(thr_v[best_spec_idx])
         else:
             thr_spec = float(np.quantile(y_prob_f, 0.95))
+
+    # Ba mức vận hành sẽ được UI/API diễn giải theo mức độ nghiêm trọng tăng dần.
+    # Các objective độc lập đôi khi trả về thứ tự ngược (đặc biệt với tập validation
+    # mất cân bằng), khiến một cảnh báo "nguy hiểm" có ngưỡng thấp hơn "an toàn".
+    # Lấy min cho safety giữ/đẩy Recall lên, lấy max cho high-specificity giữ/đẩy
+    # Specificity lên; mức Max-F1 được kẹp vào giữa hai mức đó.
+    raw_safety, raw_f1, raw_spec = thr_safety, thr_f1, thr_spec
+    thr_safety = min(raw_safety, raw_f1, raw_spec)
+    thr_f1 = max(raw_f1, thr_safety)
+    thr_spec = max(raw_spec, thr_f1)
+    if (thr_safety, thr_f1, thr_spec) != (raw_safety, raw_f1, raw_spec):
+        logging.getLogger("WildfireTrainer").warning(
+            "Monotonicity guard adjusted calibration thresholds: "
+            "safety=%.6f->%.6f, max_f1=%.6f->%.6f, high_specificity=%.6f->%.6f",
+            raw_safety,
+            thr_safety,
+            raw_f1,
+            thr_f1,
+            raw_spec,
+            thr_spec,
+        )
 
     return {
         "max_f1": {
@@ -1063,32 +1339,115 @@ def train_lightgbm_model(
     idx_va = _select_split_indices(splits["val_mask"], cap=cap_eval, seed=cfg.seed)
     idx_te = _select_split_indices(splits["test_mask"], cap=cap_eval, seed=cfg.seed)
 
-    x_train, y_train = raw_x[idx_tr], raw_y[idx_tr]
-    x_val, y_val = raw_x[idx_va], raw_y[idx_va]
-    x_test, y_test = raw_x[idx_te], raw_y[idx_te]
+    if cfg.seq_len < 4:
+        raise ValueError(
+            "--seq_len phải >= 4: các đặc trưng LightGBM delta 1d/3d cần ít nhất 4 ngày lịch sử."
+        )
+    seq_len_dyn = int(cfg.seq_len)
+    dyn_tr, dyn_names = build_lgbm_dynamic_features(splits, idx_tr, feature_cols, seq_len_dyn)
+    dyn_va, _ = build_lgbm_dynamic_features(splits, idx_va, feature_cols, seq_len_dyn)
+    dyn_te, _ = build_lgbm_dynamic_features(splits, idx_te, feature_cols, seq_len_dyn)
+    lgbm_feature_cols = list(feature_cols) + dyn_names
+    if cfg.target_type == "single_day" and (len(feature_cols) != 41 or len(dyn_names) != 10):
+        raise ValueError(
+            "single_day artifact contract requires exactly 41 static and 10 dynamic LightGBM features; "
+            f"got {len(feature_cols)} static and {len(dyn_names)} dynamic."
+        )
+
+    x_train, y_train = np.concatenate([raw_x[idx_tr], dyn_tr], axis=1), raw_y[idx_tr]
+    x_val, y_val = np.concatenate([raw_x[idx_va], dyn_va], axis=1), raw_y[idx_va]
+    x_test, y_test = np.concatenate([raw_x[idx_te], dyn_te], axis=1), raw_y[idx_te]
 
     logger.info("=" * 112)
-    logger.info(f"BẮT ĐẦU HUẤN LUYỆN MÔ HÌNH 1: LIGHTGBM GBDT (Target={cfg.target_type})")
-
-    lgbm_params = LightGBMHyperParams(
-        n_estimators=cfg.lgbm_estimators if cfg.max_samples == 0 else 120,
-        learning_rate=cfg.lgbm_lr,
-        num_leaves=cfg.lgbm_num_leaves,
-        pos_weight_mode=cfg.lgbm_pos_weight_mode,
-        n_seeds=cfg.lgbm_seeds if cfg.max_samples == 0 else 1,
-        seed=cfg.seed,
-    )
-    wrapper = WildfireLightGBMWrapper(lgbm_params).fit(
-        x_train=x_train,
-        y_train=y_train,
-        x_val=x_val,
-        y_val=y_val,
-        feature_cols=feature_cols,
-        logger=logger,
+    logger.info(
+        f"BẮT ĐẦU HUẤN LUYỆN MÔ HÌNH 1: LIGHTGBM GBDT (Target={cfg.target_type}) | "
+        f"{len(feature_cols)} đặc trưng bảng + {len(dyn_names)} đặc trưng động học (Δ1d, Δ3d)"
     )
 
-    val_probs = wrapper.predict_proba(x_val)
-    test_probs = wrapper.predict_proba(x_test)
+    full_data_training = cfg.max_samples == 0
+    full_data_seeds = (42, 1337, 2026)
+    candidate_specs = (
+        [("conservative", 31, 200), ("expressive", 63, 160)]
+        if full_data_training
+        else [("configured_smoke", cfg.lgbm_num_leaves, cfg.lgbm_min_child_samples)]
+    )
+    candidate_runs: List[Dict[str, Any]] = []
+    fitted_candidates: List[Tuple[Dict[str, Any], WildfireLightGBMWrapper]] = []
+    if full_data_training:
+        logger.info(
+            "Full-data LightGBM selection: two candidates, fixed seeds %s, early stopping on Validation PR-AUC.",
+            list(full_data_seeds),
+        )
+
+    for candidate_name, num_leaves, min_child_samples in candidate_specs:
+        lgbm_params = LightGBMHyperParams(
+            n_estimators=cfg.lgbm_estimators if full_data_training else 120,
+            learning_rate=cfg.lgbm_lr,
+            num_leaves=num_leaves,
+            min_child_samples=min_child_samples,
+            subsample=cfg.lgbm_subsample,
+            colsample_bytree=cfg.lgbm_colsample_bytree,
+            reg_alpha=cfg.lgbm_reg_alpha,
+            reg_lambda=cfg.lgbm_reg_lambda,
+            pos_weight_mode=cfg.lgbm_pos_weight_mode,
+            n_seeds=len(full_data_seeds) if full_data_training else 1,
+            seed=cfg.seed,
+            seed_values=full_data_seeds if full_data_training else (),
+            subsample_for_bin=500_000,
+        )
+        candidate_wrapper = WildfireLightGBMWrapper(lgbm_params).fit(
+            x_train=x_train,
+            y_train=y_train,
+            x_val=x_val,
+            y_val=y_val,
+            feature_cols=lgbm_feature_cols,
+            logger=logger,
+        )
+        candidate_val_probs = candidate_wrapper.predict_proba(x_val)
+        candidate_record: Dict[str, Any] = {
+            "name": candidate_name,
+            "num_leaves": int(num_leaves),
+            "min_child_samples": int(min_child_samples),
+            "subsample_for_bin": int(lgbm_params.subsample_for_bin),
+            "seeds": list(lgbm_params.seed_values) if lgbm_params.seed_values else [cfg.seed],
+            "val_pr_auc_raw": round(float(average_precision_score(y_val, candidate_val_probs)), 6),
+            "val_roc_auc_raw": round(float(roc_auc_score(y_val, candidate_val_probs)), 6),
+            "best_iterations": list(candidate_wrapper.best_iterations),
+        }
+        candidate_runs.append(candidate_record)
+        fitted_candidates.append((candidate_record, candidate_wrapper))
+        logger.info(
+            "LightGBM candidate %s: Val PR-AUC=%.6f | Val ROC-AUC=%.6f | best_iterations=%s",
+            candidate_name,
+            candidate_record["val_pr_auc_raw"],
+            candidate_record["val_roc_auc_raw"],
+            candidate_record["best_iterations"],
+        )
+
+    selected_record, wrapper = max(
+        fitted_candidates,
+        key=lambda item: (item[0]["val_pr_auc_raw"], item[0]["val_roc_auc_raw"]),
+    )
+    fitted_candidates.clear()  # release non-winning candidate ensembles promptly
+    candidate_selection = {
+        "selection_metric": "validation_average_precision_raw",
+        "full_data_auto_selection": full_data_training,
+        "winner": selected_record["name"],
+        "candidates": candidate_runs,
+    }
+    logger.info(
+        "Selected LightGBM candidate %s by Validation PR-AUC=%.6f.",
+        selected_record["name"],
+        selected_record["val_pr_auc_raw"],
+    )
+
+    # Platt calibration trên Validation -> ngưỡng & Hybrid Ensemble làm việc trên xác suất đã hiệu chuẩn
+    val_probs_raw = wrapper.predict_proba(x_val)
+    test_probs_raw = wrapper.predict_proba(x_test)
+    platt = fit_platt_calibrator(y_val, val_probs_raw)
+    val_probs = apply_platt(val_probs_raw, platt)
+    test_probs = apply_platt(test_probs_raw, platt)
+    logger.info(f"LightGBM Platt calibration: a={platt['a']:.4f}, b={platt['b']:.4f}")
 
     thresholds = calibrate_multi_objective_thresholds(
         y_val,
@@ -1109,20 +1468,59 @@ def train_lightgbm_model(
         logger, "LIGHTGBM GBDT", "TEST OUT-OF-TIME (2025)", test_multi, test_sp_multi
     )
 
+    preprocessing = {
+        "static_feature_cols": list(feature_cols),
+        "dynamic_feature_cols": dyn_names,
+        "lightgbm_feature_cols": lgbm_feature_cols,
+        "dynamic_base_cols": list(LGBM_DYNAMIC_BASE_COLS),
+        "seq_len": seq_len_dyn,
+        "log1p_cols": list(splits.get("log1p_cols", [])),
+        "impute_medians": np.asarray(splits["impute_medians"], dtype=np.float32).tolist(),
+        "scaler_mean": np.asarray(splits["scaler_mean"], dtype=np.float32).tolist(),
+        "scaler_std": np.asarray(splits["scaler_std"], dtype=np.float32).tolist(),
+        "forecast_horizon_days": int(splits["forecast_horizon_days"]),
+        "candidate_selection": candidate_selection,
+    }
     saved_paths = wrapper.save(
         model_dir=Path(cfg.model_dir),
         target_type=cfg.target_type,
         thresholds=thresholds,
         val_metrics=val_multi["max_f1"],
         test_metrics=test_multi["max_f1"],
+        platt_calibration=platt,
+        preprocessing=preprocessing,
     )
     logger.info(f"Đã lưu LightGBM Checkpoint tại: {saved_paths['joblib']} ({elapsed:.1f}s)")
+    # Lưu kèm Platt + danh sách đặc trưng động học để suy luận tái lập được ngưỡng đã hiệu chuẩn
+    platt_path = Path(cfg.model_dir) / f"lightgbm_{cfg.target_type}_calibration.json"
+    _write_json(
+        platt_path,
+        {
+            "schema_version": 1,
+            "model_name": "lgbm",
+            "target_type": cfg.target_type,
+            "probability_transform": "sigmoid(a * logit(raw_probability) + b)",
+            "platt": platt,
+            "candidate_selection": candidate_selection,
+            "thresholds": thresholds,
+            "spatial_thresholds": sp_thresholds,
+            "feature_schema": {
+                "static_feature_cols": list(feature_cols),
+                "dynamic_feature_cols": dyn_names,
+                "lightgbm_feature_cols": lgbm_feature_cols,
+                "dynamic_base_cols": list(LGBM_DYNAMIC_BASE_COLS),
+            },
+            "preprocessing": preprocessing,
+        },
+    )
 
     result = {
         "model_name": "lgbm",
+        "platt_calibration": platt,
         "target_type": cfg.target_type,
         "best_iterations": wrapper.best_iterations,
         "scale_pos_weight": round(wrapper.scale_pos_weight, 4),
+        "candidate_selection": candidate_selection,
         "optimal_threshold": thresholds["max_f1"]["threshold"],
         "thresholds": thresholds,
         "spatial_optimal_threshold": sp_thresholds["max_f1"]["threshold"],
@@ -1138,6 +1536,12 @@ def train_lightgbm_model(
         "test_spatial_multi_thresholds": test_sp_multi,
         "top_15_features_gain": dict(list(wrapper.feature_importance_gain().items())[:15]),
         "checkpoints": saved_paths,
+        "calibration_path": str(platt_path),
+        "feature_schema": {
+            "static_feature_cols": list(feature_cols),
+            "dynamic_feature_cols": dyn_names,
+            "lightgbm_feature_cols": lgbm_feature_cols,
+        },
     }
     return result, val_probs, test_probs
 
@@ -1288,6 +1692,8 @@ def train_deep_learning_model(
     n_neg = float((y_train_np == 0).sum())
     prior_prob = n_pos / max(n_pos + n_neg, 1.0)
     auto_pos_weight = math.sqrt(n_neg / max(n_pos, 1.0))
+    # pos_weight hiệu dụng mềm hơn: (N_neg/N_pos)^power (36.66:1, power=0.25 -> ~2.46) để tránh FP tràn lan
+    soft_pos_weight = max(1.0, (n_neg / max(n_pos, 1.0)) ** float(cfg.pos_weight_power))
 
     if model_kind == "st_cnn_bilstm":
         model: nn.Module = SpatioTemporalWildfireNet(
@@ -1310,19 +1716,20 @@ def train_deep_learning_model(
     n_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
 
     if cfg.loss_type == "asl":
+        asl_pos_w = max(1.5, soft_pos_weight)
         criterion: nn.Module = AsymmetricLossWithLogits(
             gamma_pos=cfg.asl_gamma_pos,
             gamma_neg=cfg.asl_gamma_neg,
             clip=cfg.asl_clip,
-            pos_weight=max(1.5, auto_pos_weight * 0.65),
+            pos_weight=asl_pos_w,
         )
         loss_desc = (
             f"AsymmetricLoss(gamma_pos={cfg.asl_gamma_pos}, gamma_neg={cfg.asl_gamma_neg}, "
-            f"clip={cfg.asl_clip}, pos_w={max(1.5, auto_pos_weight * 0.65):.2f})"
+            f"clip={cfg.asl_clip}, pos_w={asl_pos_w:.2f})"
         )
     elif cfg.loss_type == "focal":
-        # SigmoidFocalLoss(alpha=0.25, gamma=2.0) kèm bù trừ trọng số dương chống bỏ sót cháy (FN)
-        eff_pos_w = auto_pos_weight * ((1.0 - cfg.focal_alpha) / max(cfg.focal_alpha, 1e-3))
+        # SigmoidFocalLoss(alpha, gamma): tỷ lệ trọng số dương/âm hiệu dụng = soft_pos_weight
+        eff_pos_w = soft_pos_weight * ((1.0 - cfg.focal_alpha) / max(cfg.focal_alpha, 1e-3))
         criterion = BinaryFocalLossWithLogits(
             alpha=cfg.focal_alpha,
             gamma=cfg.focal_gamma,
@@ -1333,7 +1740,7 @@ def train_deep_learning_model(
             f"pos_boost={eff_pos_w:.2f})"
         )
     else:
-        pos_w = torch.tensor([auto_pos_weight], device=device)
+        pos_w = torch.tensor([soft_pos_weight], device=device)
         criterion = nn.BCEWithLogitsLoss(pos_weight=pos_w)
         loss_desc = f"WeightedBCEWithLogits(pos_weight={pos_w.item():.2f})"
 
@@ -1360,10 +1767,10 @@ def train_deep_learning_model(
             max_lr=cfg.learning_rate,
             epochs=cfg.epochs,
             steps_per_epoch=steps_per_epoch,
-            pct_start=0.2,
+            pct_start=cfg.onecycle_pct_start,
             anneal_strategy="cos",
         )
-        sched_desc = f"OneCycleLR(max_lr={cfg.learning_rate})"
+        sched_desc = f"OneCycleLR(max_lr={cfg.learning_rate}, pct_start={cfg.onecycle_pct_start}, cos)"
 
     use_amp = device.type == "cuda"
     scaler = _create_grad_scaler(use_amp)
@@ -1502,8 +1909,16 @@ def train_deep_learning_model(
     best_ckpt = torch.load(ckpt_path, map_location=device, weights_only=False)
     model.load_state_dict(best_ckpt["model_state_dict"])
 
-    _, y_val_true, val_probs = evaluate_dl_epoch(model, val_loader, criterion, device, use_amp)
-    _, y_test_true, test_probs = evaluate_dl_epoch(model, test_loader, criterion, device, use_amp)
+    _, y_val_true, val_probs_raw = evaluate_dl_epoch(model, val_loader, criterion, device, use_amp)
+    _, y_test_true, test_probs_raw = evaluate_dl_epoch(model, test_loader, criterion, device, use_amp)
+
+    # Platt calibration trên Validation trước khi tìm ngưỡng & trước khi pha trộn Hybrid
+    platt = fit_platt_calibrator(y_val_true, val_probs_raw)
+    val_probs = apply_platt(val_probs_raw, platt)
+    test_probs = apply_platt(test_probs_raw, platt)
+    logger.info(f"{model_kind.upper()} Platt calibration: a={platt['a']:.4f}, b={platt['b']:.4f}")
+    best_ckpt["platt"] = platt
+    best_ckpt["log1p_cols"] = splits.get("log1p_cols", [])
 
     thresholds = calibrate_multi_objective_thresholds(
         y_val_true,
@@ -1525,9 +1940,35 @@ def train_deep_learning_model(
         splits, idx_va, y_val_true, val_probs, idx_te, y_test_true, test_probs, cfg
     )
     best_ckpt["spatial_thresholds"] = sp_thresholds
+    preprocessing = {
+        "static_feature_cols": list(feature_cols),
+        "seq_len": int(cfg.seq_len),
+        "log1p_cols": list(splits.get("log1p_cols", [])),
+        "impute_medians": np.asarray(splits["impute_medians"], dtype=np.float32).tolist(),
+        "scaler_mean": np.asarray(splits["scaler_mean"], dtype=np.float32).tolist(),
+        "scaler_std": np.asarray(splits["scaler_std"], dtype=np.float32).tolist(),
+        "forecast_horizon_days": int(splits["forecast_horizon_days"]),
+    }
+    best_ckpt["preprocessing"] = preprocessing
     torch.save(best_ckpt, ckpt_path)
     shutil.copy2(ckpt_path, legacy_ckpt_path)
     shutil.copy2(ckpt_path, best_alias_path)
+
+    calibration_path = Path(cfg.model_dir) / f"{model_kind}_{cfg.target_type}_calibration.json"
+    _write_json(
+        calibration_path,
+        {
+            "schema_version": 1,
+            "model_name": model_kind,
+            "target_type": cfg.target_type,
+            "probability_transform": "sigmoid(a * logit(raw_probability) + b)",
+            "platt": platt,
+            "thresholds": thresholds,
+            "spatial_thresholds": sp_thresholds,
+            "feature_schema": {"static_feature_cols": list(feature_cols)},
+            "preprocessing": preprocessing,
+        },
+    )
 
     elapsed = time.perf_counter() - t0
     log_dual_evaluation_report(
@@ -1555,6 +1996,7 @@ def train_deep_learning_model(
         "num_parameters": n_params,
         "seq_len": cfg.seq_len,
         "loss_function": loss_desc,
+        "platt_calibration": platt,
         "scheduler": sched_desc,
         "best_epoch": best_epoch,
         "optimal_threshold": thresholds["max_f1"]["threshold"],
@@ -1576,6 +2018,8 @@ def train_deep_learning_model(
             "pt": str(ckpt_path),
             "legacy_pt": str(legacy_ckpt_path),
         },
+        "calibration_path": str(calibration_path),
+        "feature_schema": {"static_feature_cols": list(feature_cols)},
     }
     return result, val_probs, test_probs
 
@@ -1604,6 +2048,8 @@ def evaluate_hybrid_ensemble(
     splits: Optional[Dict[str, Any]] = None,
     idx_val: Optional[np.ndarray] = None,
     idx_test: Optional[np.ndarray] = None,
+    component_calibrations: Optional[Dict[str, Dict[str, float]]] = None,
+    feature_schema: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Tìm trọng số kết hợp Log-Odds tối ưu trên Validation (2024) giữa LightGBM & ST_CNN_BiLSTM."""
     z_val_lgb = _prob_to_logit(val_prob_lgbm)
@@ -1633,8 +2079,14 @@ def evaluate_hybrid_ensemble(
             best_score = score
             best_w = float(w)
 
-    ens_val_prob = _logit_to_prob(best_w * z_val_lgb + (1.0 - best_w) * z_val_dl)
-    ens_test_prob = _logit_to_prob(best_w * z_test_lgb + (1.0 - best_w) * z_test_dl)
+    # Calibrate the blended probability separately.  Component probabilities are
+    # already Platt-calibrated, but a logit blend can still have a different base
+    # rate and therefore needs its own deployment calibration contract.
+    ens_val_raw = _logit_to_prob(best_w * z_val_lgb + (1.0 - best_w) * z_val_dl)
+    ens_test_raw = _logit_to_prob(best_w * z_test_lgb + (1.0 - best_w) * z_test_dl)
+    platt = fit_platt_calibrator(y_val, ens_val_raw)
+    ens_val_prob = apply_platt(ens_val_raw, platt)
+    ens_test_prob = apply_platt(ens_test_raw, platt)
 
     thresholds = calibrate_multi_objective_thresholds(
         y_val,
@@ -1655,6 +2107,8 @@ def evaluate_hybrid_ensemble(
         "target_type": cfg.target_type,
         "lgbm_logit_weight": round(best_w, 3),
         "dl_logit_weight": round(1.0 - best_w, 3),
+        "platt_calibration": platt,
+        "component_platt_calibrations": component_calibrations or {},
         "optimal_threshold": thresholds["max_f1"]["threshold"],
         "thresholds": thresholds,
         "val_metrics": val_multi["max_f1"],
@@ -1691,6 +2145,44 @@ def evaluate_hybrid_ensemble(
             logger, "HYBRID ENSEMBLE (LGBM + BiLSTM)", "TEST OUT-OF-TIME (2025)", test_multi
         )
 
+    schema = feature_schema or {}
+    artifact_path = Path(cfg.model_dir) / f"hybrid_ensemble_{cfg.target_type}.json"
+    calibration_path = Path(cfg.model_dir) / f"hybrid_ensemble_{cfg.target_type}_calibration.json"
+    artifact_payload: Dict[str, Any] = {
+        "schema_version": 1,
+        "model_name": "hybrid_ensemble",
+        "target_type": cfg.target_type,
+        "probability_transform": "sigmoid(a * logit(raw_blend_probability) + b)",
+        "w": round(best_w, 6),
+        "lgbm_logit_weight": round(best_w, 6),
+        "dl_logit_weight": round(1.0 - best_w, 6),
+        "component_platt_calibrations": component_calibrations or {},
+        "platt": platt,
+        "thresholds": thresholds,
+        "spatial_thresholds": out_res.get("spatial_thresholds", {}),
+        "feature_schema": schema,
+        "log1p_cols": list((splits or {}).get("log1p_cols", [])),
+    }
+    _write_json(artifact_path, artifact_payload)
+    _write_json(
+        calibration_path,
+        {
+            "schema_version": 1,
+            "model_name": "hybrid_ensemble",
+            "target_type": cfg.target_type,
+            "probability_transform": artifact_payload["probability_transform"],
+            "platt": platt,
+            "component_platt_calibrations": component_calibrations or {},
+            "thresholds": thresholds,
+            "spatial_thresholds": out_res.get("spatial_thresholds", {}),
+            "feature_schema": schema,
+        },
+    )
+    out_res["artifact_path"] = str(artifact_path)
+    out_res["calibration_path"] = str(calibration_path)
+    out_res["feature_schema"] = schema
+    logger.info("Hybrid Platt calibration: a=%.4f, b=%.4f", platt["a"], platt["b"])
+
     return out_res
 
 
@@ -1700,6 +2192,10 @@ def evaluate_hybrid_ensemble(
 def run_training_pipeline(cfg: TrainConfig) -> Dict[str, Any]:
     """Thực thi trọn vẹn luồng kiến tạo đặc trưng, huấn luyện, hiệu chuẩn 3 ngưỡng và xuất báo cáo."""
     cfg.model_type = normalize_model_choice(cfg.model_type)
+    if cfg.seq_len < 4:
+        raise ValueError(
+            "seq_len must be >= 4: delta-1d and delta-3d LightGBM features need four history days."
+        )
     report_dir = Path(cfg.report_dir)
     model_dir = Path(cfg.model_dir)
     report_dir.mkdir(parents=True, exist_ok=True)
@@ -1790,6 +2286,19 @@ def run_training_pipeline(cfg: TrainConfig) -> Dict[str, Any]:
                 splits=splits,
                 idx_val=idx_val_eval,
                 idx_test=idx_test_eval,
+                component_calibrations={
+                    "lgbm": results["models"]["lgbm"]["platt_calibration"],
+                    "st_cnn_bilstm": results["models"]["st_cnn_bilstm"]["platt_calibration"],
+                },
+                feature_schema={
+                    "static_feature_cols": list(feature_cols),
+                    "dynamic_feature_cols": results["models"]["lgbm"]["feature_schema"][
+                        "dynamic_feature_cols"
+                    ],
+                    "lightgbm_feature_cols": results["models"]["lgbm"]["feature_schema"][
+                        "lightgbm_feature_cols"
+                    ],
+                },
             )
 
         summary_name = f"training_summary_{cfg.model_type}_{cfg.target_type}.json"
@@ -1856,6 +2365,10 @@ def run_training_pipeline(cfg: TrainConfig) -> Dict[str, Any]:
         logger.info(f"Báo cáo JSON đầy đủ lưu tại: {report_dir / summary_name}")
         logger.info("=" * 114)
 
+        # Hash the final, flushed log and summaries only after all reporting has
+        # completed; Modal will treat this manifest as the sync source of truth.
+        _close_logger_handlers(logger)
+        results["artifact_manifest"] = write_artifact_manifest(cfg, feature_cols, splits, results)
         return results
     finally:
         _close_logger_handlers(logger)
@@ -1876,7 +2389,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> TrainConfig:
         "--target_type",
         type=str,
         choices=["single_day", "window_3d"],
-        default="window_3d",
+        default="single_day",
         help="Chế độ mục tiêu dự báo: window_3d (nguy cơ 3 ngày tới t->t+2) hoặc single_day (1 ngày)",
     )
     parser.add_argument(
@@ -1890,7 +2403,8 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> TrainConfig:
     )
     parser.add_argument("--epochs", type=int, default=20, help="Số epochs tối đa cho ST_CNN_BiLSTM")
     parser.add_argument("--batch_size", type=int, default=2048, help="Kích thước mini-batch cho GPU")
-    parser.add_argument("--learning_rate", type=float, default=1.2e-3, help="Learning rate đỉnh")
+    parser.add_argument("--learning_rate", type=float, default=8e-4, help="Learning rate đỉnh (OneCycleLR max_lr)")
+    parser.add_argument("--weight_decay", type=float, default=1e-3, help="Weight decay AdamW")
     parser.add_argument("--seq_len", type=int, default=14, help="Độ dài cửa sổ chuỗi lịch sử (ngày)")
     parser.add_argument("--hidden_dim", type=int, default=96, help="Số chiều ẩn của 1D-ResCNN & BiLSTM")
     parser.add_argument("--dropout", type=float, default=0.25, help="Tỷ lệ Dropout")
@@ -1908,14 +2422,14 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> TrainConfig:
         "--scheduler_type",
         type=str,
         choices=["cosine_warm_restarts", "onecycle"],
-        default="cosine_warm_restarts",
+        default="onecycle",
         help="Bộ lập lịch Learning Rate cho ST_CNN_BiLSTM",
     )
     parser.add_argument(
         "--lgbm_pos_weight_mode",
         type=str,
         choices=["sqrt", "full", "none"],
-        default="sqrt",
+        default="none",
         help="Chế độ scale_pos_weight tự động cho LightGBM",
     )
     parser.add_argument("--lgbm_seeds", type=int, default=1, help="Số hạt giống bagging cho LightGBM")

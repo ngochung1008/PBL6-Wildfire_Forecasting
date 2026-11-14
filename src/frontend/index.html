@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyroSentinel VN • Trung tâm Dự báo Cháy rừng B2B</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/layout.css" />
+  <link rel="stylesheet" href="assets/css/panels.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-badge">PS</div>
+      <div>
+        <div class="brand-title">PyroSentinel VN <span class="tag-b2b">B2B GIS</span></div>
+        <div id="targetDateLabel" class="brand-sub">Đang nạp dữ liệu dự báo...</div>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <div class="control-block">
+        <label class="ctrl-label" for="datePicker">Lịch sử (31/01/2021 – 31/12/2025) &amp; Live</label>
+        <div class="date-controls">
+          <input id="datePicker" type="date" class="input-dark mono" min="2021-01-31" />
+          <button id="btnLiveForecast" class="btn-live" type="button" title="Gọi Open-Meteo real-time dự báo ngày mai">● Dự báo ngày mai (Live)</button>
+          <button class="btn-chip preset-date-btn" data-date="2024-03-15" title="Mùa khô chuẩn (Val 2024)">2024-03-15</button>
+          <button class="btn-chip preset-date-btn" data-date="2025-09-15" title="Gián đoạn vệ tinh (DEGRADED)">2025-09-15 (Lỗi vệ tinh)</button>
+          <button class="btn-chip preset-date-btn" data-date="2025-12-31" title="Ngày cuối cùng trong dữ liệu lịch sử">31/12/2025</button>
+        </div>
+      </div>
+      <div class="control-block">
+        <span class="ctrl-label">Chế độ tác chiến AI</span>
+        <div class="mode-switcher" role="group" aria-label="Chế độ tác chiến">
+          <button class="mode-btn" data-mode="safety_high_recall" title="Recall >= 88% (ngưỡng 0.0249)">Quét sớm Recall cao</button>
+          <button class="mode-btn active" data-mode="max_f1" title="Cân bằng Max F1* (ngưỡng 0.1755)">Cân bằng Max F1</button>
+          <button class="mode-btn" data-mode="high_specificity" title="Ít báo giả Spec > 96% (ngưỡng 0.2036)">Xác minh nghiêm ngặt</button>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="qualityBadge" class="quality-pill status-ok" type="button" title="Xem chi tiết kiểm toán dữ liệu">
+        <span class="dot"></span><span id="qualityText">OK: Dữ liệu đầy đủ</span>
+      </button>
+      <button id="openAuditBtn" class="btn-primary" type="button">Báo cáo Kiểm toán AI</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel panel-left">
+      <section class="kpi-grid">
+        <div class="kpi-card kpi-critical"><div class="kpi-lbl">Khẩn cấp (CRITICAL)</div><div id="kpiCritical" class="kpi-val mono">--</div><div class="kpi-sub">Ô cháy xác suất cao nhất</div></div>
+        <div class="kpi-card kpi-high"><div class="kpi-lbl">Nguy cơ Cao (HIGH)</div><div id="kpiHigh" class="kpi-val mono">--</div><div class="kpi-sub">Đạt ngưỡng cân bằng F1*</div></div>
+        <div class="kpi-card kpi-buffer"><div class="kpi-lbl">Vùng đệm ~30km</div><div id="kpiBuffer" class="kpi-val mono">--</div><div class="kpi-sub">Ô Queen-8 tiếp giáp nóng</div></div>
+        <div class="kpi-card kpi-auc"><div class="kpi-lbl">Sp.ROC-AUC (r=1)</div><div id="kpiSpatialAuc" class="kpi-val mono">--</div><div class="kpi-sub">Độ tin cậy Test 2025</div></div>
+      </section>
+      <div id="kpiModeHint" class="mode-hint-bar">Chế độ: Đang khởi tạo...</div>
+      <section class="card-section">
+        <div class="section-head"><h2>Giám sát Tài sản Doanh nghiệp</h2><span class="badge-subtle">Queen-8 ~30km</span></div>
+        <div class="asset-presets">
+          <button id="btnPresetForest" class="btn-preset" type="button">Rừng Tây Nguyên (50.000 ha)</button>
+          <button id="btnPresetPowerline" class="btn-preset" type="button">Tuyến 500kV Nghệ An - Quảng Bình</button>
+        </div>
+        <textarea id="assetGeojsonInput" class="input-dark mono asset-textarea" rows="3" placeholder="Dán GeoJSON Polygon / LineString hoặc chọn preset..."></textarea>
+        <div class="asset-actions">
+          <label class="btn-chip">Tải .geojson<input id="assetFileInput" type="file" accept=".json,.geojson" hidden /></label>
+          <button id="btnClearAsset" class="btn-chip" type="button">Xóa lớp</button>
+          <button id="btnRunAsset" class="btn-accent" type="button">Giao cắt tài sản</button>
+        </div>
+        <div id="assetResultBox" class="asset-result hidden"></div>
+      </section>
+      <section class="card-section hotspot-section">
+        <div class="section-head">
+          <h2>Top 15 Khu vực Tuần tra</h2>
+          <select id="regionFilter" class="select-dark" aria-label="Lọc theo vùng"><option value="">Toàn quốc (460 ô)</option></select>
+        </div>
+        <input id="searchCellInput" type="search" class="input-dark search-input" placeholder="Tìm tỉnh hoặc mã ô lưới (VD: Điện Biên)..." />
+        <div id="hotspotList" class="hotspot-list"></div>
+      </section>
+    </aside>
+
+    <section class="panel-map">
+      <div id="map"></div>
+      <div class="map-basemap-bar" role="group" aria-label="Chọn lớp bản đồ nền">
+        <button class="basemap-btn active" data-basemap="esri_light" type="button">Bản đồ Sáng</button>
+        <button class="basemap-btn" data-basemap="osm" type="button">OpenStreetMap</button>
+        <button class="basemap-btn" data-basemap="esri_satellite" type="button">Vệ tinh</button>
+      </div>
+      <div id="degradedAlertBanner" class="degraded-banner hidden"></div>
+      <div class="map-legend">
+        <div class="legend-title">Mức rủi ro ngày mai <span id="mapModeLegend" class="mono"></span></div>
+        <div class="legend-items">
+          <span><i class="sw sw-crit"></i>CRITICAL</span>
+          <span><i class="sw sw-high"></i>HIGH</span>
+          <span><i class="sw sw-watch"></i>WATCH</span>
+          <span><i class="sw sw-low"></i>LOW</span>
+          <span><i class="sw sw-buf"></i>Đệm ~30km</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel panel-right">
+      <div id="cellEmptyState" class="empty-state">Đang tải chi tiết ô lưới ưu tiên...</div>
+      <div id="cellDetailContent" class="cell-detail hidden">
+        <div class="cell-header">
+          <div>
+            <div class="cell-id-row"><span id="cellTitle" class="cell-id mono">--</span><span id="cellQualityBadge" class="mini-pill">OK</span></div>
+            <div id="cellSubtitle" class="cell-sub">--</div>
+          </div>
+          <div class="prob-box"><span id="cellProbValue" class="prob-num mono">--</span><span id="cellRiskBadge" class="risk-pill">--</span></div>
+        </div>
+        <div id="cellMetricsRow" class="metrics-strip"></div>
+        <div class="card-section">
+          <div class="section-head"><h2>Giải thích AI (TreeSHAP Top 4)</h2><span id="cellLogOdds" class="badge-subtle mono">--</span></div>
+          <div id="shapDriversList" class="xai-list"></div>
+          <div class="chart-wrap chart-shap"><canvas id="shapChart"></canvas></div>
+        </div>
+        <div class="card-section">
+          <div class="section-head"><h2>Khí tượng &amp; Nhiên liệu 14 ngày</h2><span class="badge-subtle">RH% / FFMC / Tmax °C</span></div>
+          <div class="chart-wrap chart-weather"><canvas id="weatherChart"></canvas></div>
+        </div>
+        <div class="card-section">
+          <div class="section-head"><h2>Ô Lân cận Bán kính ~30km</h2><span class="badge-subtle">Queen's 8</span></div>
+          <div id="neighborsList" class="neighbor-chips"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="auditModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auditModalTitle">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div><h2 id="auditModalTitle">Báo cáo Kiểm toán Mô hình &amp; Dữ liệu B2B</h2><p class="brand-sub">Dữ liệu thực nghiệm từ <code>GET /api/v1/system/audit</code></p></div>
+        <button id="closeAuditBtn" class="btn-chip" type="button">Đóng (Esc)</button>
+      </div>
+      <div id="auditModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
