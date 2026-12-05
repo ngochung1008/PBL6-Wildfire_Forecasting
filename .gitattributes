@@ -1,0 +1,1 @@
+models/smoke_det/smoke_convnext_prod.pt filter=lfs diff=lfs merge=lfs -text

@@ -100,7 +100,20 @@ def _compute_cluster_daily_variables(
     keep_indices = [i for i, d in enumerate(raw_dates) if d <= issue_date_str] or list(range(len(raw_dates)))
     dates = [raw_dates[i] for i in keep_indices]
     n_c, n_t = len(cluster_items), len(dates)
-    keys = ("rh_min", "ffmc", "vpd_mean", "dswrf", "tcdc_mean", "rain_3d", "t2m_max_7d")
+    keys = (
+        "rh_min",
+        "ffmc",
+        "vpd_mean",
+        "vpd_max_kpa",
+        "dswrf",
+        "tcdc_mean",
+        "rain_mm",
+        "rain_3d",
+        "rain_sum_7d",
+        "t2m_max",
+        "t2m_max_7d",
+        "wind_kmh",
+    )
     mats = {k: np.zeros((n_c, n_t), dtype=np.float64) for k in keys}
     for ci, item in enumerate(cluster_items):
         daily = item.get("daily", {})
@@ -118,11 +131,16 @@ def _compute_cluster_daily_variables(
             mats["ffmc"][ci, ti] = ffmc_val
 
         mats["rh_min"][ci] = rh
+        mats["vpd_max_kpa"][ci] = vpd_max
         mats["vpd_mean"][ci] = vpd_max * 0.55
         mats["dswrf"][ci] = sw * (1e6 / 32400.0)
         mats["tcdc_mean"][ci] = cloud
+        mats["rain_mm"][ci] = rain
         mats["rain_3d"][ci] = pd.Series(rain).rolling(3, min_periods=1).sum().to_numpy(dtype=np.float64)
+        mats["rain_sum_7d"][ci] = pd.Series(rain).rolling(7, min_periods=1).sum().to_numpy(dtype=np.float64)
+        mats["t2m_max"][ci] = tmax
         mats["t2m_max_7d"][ci] = pd.Series(tmax).rolling(7, min_periods=1).max().to_numpy(dtype=np.float64)
+        mats["wind_kmh"][ci] = wind
 
     return dates, mats
 

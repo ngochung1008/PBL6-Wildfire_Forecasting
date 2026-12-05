@@ -90,12 +90,71 @@ desktop.ini
 /data/interim/
 /data/static/
 /data/reports/
+raw/
+era5_land_2000_2026/
+**/vietnam_wildfire_features_2000_2026.parquet
 
-# Keep data grid definitions and guidance files
-!/data/processed/README.md
-!/data/processed/*.geojson
-!/data/events/*.json
-!/data/events/*.geojson
+# Frontend Dependencies & Build Cache
+node_modules/
+apps/web/node_modules/
+
+# Selective Data Directory Un-ignore Rules (keep large raw/training sets ignored)
+!data/
+data/*
+!data/.gitkeep
+
+!data/events/
+data/events/*
+!data/events/*.json
+!data/events/*.geojson
+
+!data/processed/
+data/processed/*
+!data/processed/README.md
+!data/processed/*.geojson
+!data/processed/dataset.parquet
+
+!data/01_forest_segmentation/
+data/01_forest_segmentation/*
+!data/01_forest_segmentation/processed/
+data/01_forest_segmentation/processed/*
+!data/01_forest_segmentation/processed/forest_mask_grid.parquet
+!data/01_forest_segmentation/processed/forest_model_predictions_grid.parquet
+
+!data/02a_smoke_detection/
+data/02a_smoke_detection/*
+!data/02a_smoke_detection/processed/
+data/02a_smoke_detection/processed/*
+!data/02a_smoke_detection/processed/fasdd_unified/
+data/02a_smoke_detection/processed/fasdd_unified/*
+!data/02a_smoke_detection/processed/fasdd_unified/images/
+data/02a_smoke_detection/processed/fasdd_unified/images/*
+!data/02a_smoke_detection/processed/fasdd_unified/images/test/
+data/02a_smoke_detection/processed/fasdd_unified/images/test/*
+!data/02a_smoke_detection/processed/fasdd_unified/images/test/syn_test_000_smoke.jpg
+!data/02a_smoke_detection/processed/fasdd_unified/images/test/syn_test_001_fire.jpg
+!data/02a_smoke_detection/processed/fasdd_unified/images/train/
+data/02a_smoke_detection/processed/fasdd_unified/images/train/*
+!data/02a_smoke_detection/processed/fasdd_unified/images/train/hardneg_train_001_mountain_fog.jpg
+
+!data/04_weather_risk_forecasting/
+data/04_weather_risk_forecasting/*
+!data/04_weather_risk_forecasting/processed/
+data/04_weather_risk_forecasting/processed/*
+!data/04_weather_risk_forecasting/processed/weather_grid_climatology_460.parquet
+!data/04_weather_risk_forecasting/processed/static_human_grid_460.parquet
+
+!data/05_multimodal_fusion/
+data/05_multimodal_fusion/*
+!data/05_multimodal_fusion/events/
+!data/05_multimodal_fusion/events/*
+!data/05_multimodal_fusion/synced/
+!data/05_multimodal_fusion/synced/*
+!data/05_multimodal_fusion/processed/
+data/05_multimodal_fusion/processed/*
+!data/05_multimodal_fusion/processed/fusion_oot_dataset_2023_2026.parquet
+!data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.parquet
+!data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.json
 
 # Storage directories
 /storage/raw/
@@ -105,7 +164,6 @@ desktop.ini
 !storage/**/.gitkeep
 
 # --- 9. Model Training Weights & Checkpoint Binaries ---
-/models/
 /checkpoints/
 *.joblib
 *.booster
@@ -116,6 +174,40 @@ desktop.ini
 *.bin
 *.onnx
 *.tflite
+
+!models/
+models/*
+!models/**/.gitkeep
+!models/**/metrics*.json
+!models/forest_seg/
+models/forest_seg/*
+!models/forest_seg/forest_segformer_prod.pt
+!models/forest_seg/metrics*.json
+!models/forest_seg/.gitkeep
+!models/fusion/
+models/fusion/*
+!models/fusion/*.joblib
+!models/fusion/metrics*.json
+!models/fusion/.gitkeep
+!models/smoke_det/
+models/smoke_det/*
+!models/smoke_det/smoke_yolo_prod.pt
+!models/smoke_det/smoke_convnext_prod.pt
+!models/smoke_det/metrics*.json
+!models/smoke_det/.gitkeep
+!models/smoke_sensor/
+models/smoke_sensor/*
+!models/smoke_sensor/*.joblib
+!models/smoke_sensor/metrics*.json
+!models/thermal_fire/
+models/thermal_fire/*
+!models/thermal_fire/*.joblib
+!models/thermal_fire/metrics*.json
+!models/weather_risk/
+models/weather_risk/*
+!models/weather_risk/*.joblib
+!models/weather_risk/metrics*.json
+!models/weather_risk/.gitkeep
 
 # --- 10. Logs, Temporary Files & Scratch ---
 *.log
@@ -128,11 +220,6 @@ scratch/
 /storage/
 !storage/**/.gitkeep
 
-data/
-*.npz
-ml_pipeline.zip
-hh/
-data/
 *.npz
 ml_pipeline.zip
 hh/

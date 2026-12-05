@@ -1,11 +1,11 @@
 """services/api/services/forecast/predictor.py
 ---------------------------------------------
 Bộ chấm điểm rủi ro cháy rừng Multi-Modal AI Fusion cho 460 ô lưới Việt Nam:
-1. Model 4 (Weather Risk): LightGBM (+ CatBoost nếu có) + Platt Calibration.
-2. Model 3 (Thermal Anomaly): Isolation Forest + Deep Autoencoder.
-3. Model 1 (Forest Mask): Mật độ rừng chuẩn hóa theo lưới.
-4. Model 2 (Smoke Detection): Tắt mặc định qua `ENABLE_SMOKE_MODEL=false` (`smoke_score = 0.0`).
-5. Fusion Meta-Learner: `SpatialMaskedMetaLearner` + phân rã đóng góp từng modality.
+1. Model 4 (Weather Risk): Multi-Horizon LightGBM + XGBoost + CatBoost + Isotonic (78 features).
+2. Model 3 (Thermal Anomaly): LightGBM + XGBoost + CatBoost + Isotonic (`thermal_detector_prod.joblib`).
+3. Model 1 (Forest Mask): Mật độ rừng chuẩn hóa theo lưới từ SegFormer 9 kênh.
+4. Model 2 (Smoke Detection): Tắt mặc định trên lưới 460 ô qua `ENABLE_SMOKE_MODEL=false`.
+5. Fusion Meta-Learner: `multimodal_fusion_prod.joblib` (Kênh A + Kênh B 24h/48h/72h + 3 Physical Gates).
 """
 
 from __future__ import annotations
@@ -71,7 +71,7 @@ def score_issue_date(
     is_live_meteo: bool = False,
     live_meta: Optional[Dict[str, Any]] = None,
 ) -> ScoredDailyForecast:
-    """Thực thi trọn vẹn chuỗi Multi-Modal: Model 4 + Model 3 + Model 1 (+ Model 2=0.0) -> Meta-Fusion."""
+    """Thực thi trọn vẹn chuỗi Multi-Modal: Model 4 + Model 3 + Model 1 -> Meta-Fusion thật."""
     quality = audit_issue_date_quality(
         df,
         issue_ts,
@@ -82,29 +82,40 @@ def score_issue_date(
     degraded_set = set(quality.degraded_cell_ids)
     pack = build_daily_feature_pack(df, issue_ts, bundle, spatial_index)
 
-    weather_probs = (
-        pack.today_df["weather_risk_24h"].fillna(0.0).to_numpy(dtype=np.float64)
-        if "weather_risk_24h" in pack.today_df.columns
-        else bundle.weather_model.predict_proba(pack.weather_X)
-    )
-    thermal_scores = bundle.thermal_model.score_dataframe(pack.today_df)
+    ctx_df = pack.today_df.copy()
+    ctx_df["forest_prob"] = pack.forest_density
+    if "is_forest_eligible" not in ctx_df.columns:
+        ctx_df["is_forest_eligible"] = pack.forest_density >= bundle.meta_fusion.forest_veto_threshold
+    else:
+        ctx_df["is_forest_eligible"] = ctx_df["is_forest_eligible"].fillna(
+            pd.Series(pack.forest_density >= bundle.meta_fusion.forest_veto_threshold, index=ctx_df.index)
+        ).astype(bool)
+
+    # 1. Stage 04: Weather Risk (24h, 48h, 72h) — chấm động trên 78 features nếu live hoặc thiếu cột
+    for h_name in ("24h", "48h", "72h"):
+        col = f"weather_risk_{h_name}"
+        has_valid = col in ctx_df.columns and not pd.to_numeric(ctx_df[col], errors="coerce").isna().any()
+        if is_live_meteo or not has_valid:
+            ctx_df[col] = bundle.weather_model.predict_horizon(pack.weather_X, h_name).astype(np.float32)
+        else:
+            ctx_df[col] = pd.to_numeric(ctx_df[col], errors="coerce").fillna(0.0).astype(np.float32)
+
+    weather_probs = ctx_df["weather_risk_24h"].to_numpy(dtype=np.float64)
+
+    # 2. Stage 03: Thermal Fire Detector (chạy inference thật từ thermal_detector_prod.joblib)
+    thermal_scores = bundle.thermal_model.score_dataframe(ctx_df)
+    ctx_df["thermal_fire_prob"] = thermal_scores.astype(np.float32)
+
+    # 3. Stage 02: Smoke (mặc định 0.0 trên lưới 460 ô khi ENABLE_SMOKE_MODEL=false)
     smoke_scores = (
-        pack.today_df["smoke_sensor_prob"].fillna(0.0).to_numpy(dtype=np.float32)
-        if bundle.smoke_model_enabled and "smoke_sensor_prob" in pack.today_df.columns
+        pd.to_numeric(ctx_df["smoke_sensor_prob"], errors="coerce").fillna(0.0).to_numpy(dtype=np.float32)
+        if bundle.smoke_model_enabled and "smoke_sensor_prob" in ctx_df.columns
         else np.zeros(len(spatial_index.cells), dtype=np.float32)
     )
+    ctx_df["smoke_sensor_prob"] = smoke_scores
 
-    fusion_input = pd.DataFrame(
-        {
-            "grid_id": [c.grid_id for c in spatial_index.cells],
-            "issue_date": issue_ts.strftime("%Y-%m-%d"),
-            "forest_density": pack.forest_density,
-            "smoke_prob": smoke_scores,
-            "thermal_anomaly_score": thermal_scores,
-            "weather_risk_prob": weather_probs,
-        }
-    )
-    fused_df = bundle.meta_fusion.predict_with_attribution(fusion_input)
+    # 4. Stage 05: Multimodal Fusion (Kênh A + Kênh B 24h/48h/72h + 3 Physical Gates + Isotonic Calibration)
+    fused_df = bundle.meta_fusion.score_all_channels(ctx_df)
     fusion_probs = fused_df["fusion_wildfire_prob"].to_numpy(dtype=np.float64)
 
     t_watch = float(bundle.thresholds.get("watch", 0.08))
@@ -128,58 +139,42 @@ def score_issue_date(
         if in_buffer:
             buffer_cells_count += 1
 
-        row_today = pack.today_df.iloc[i]
-        row_fus = fused_df.iloc[i]
+        row_today = fused_df.iloc[i]
         comm_info = bundle.commercial_alerts_map.get(meta.grid_id, {})
-        comm_date_str = str(comm_info.get("date", ""))[:10]
+        # Sửa lỗi dùng cột `timestamp` thay vì `date` và tuyệt đối KHÔNG ghép khi chuỗi ngày rỗng
+        comm_date_raw = comm_info.get("timestamp") or comm_info.get("date") or ""
+        comm_date_str = str(comm_date_raw)[:10]
+        use_snapshot = bool(comm_info and comm_date_str and comm_date_str == issue_date_str and not is_live_meteo)
+
         fuel_frac = float(bundle.forest_fuel_map.get(meta.grid_id, meta.forest_ratio))
         smk_sensor = float(row_today.get("smoke_sensor_prob", smoke_scores[i]) or 0.0)
         smk_visual = float(row_today.get("smoke_visual_prob", 0.0) or 0.0)
         if not np.isfinite(smk_sensor):
             smk_sensor = 0.0
         if not np.isfinite(smk_visual):
-            smk_visual = float(comm_info.get("smoke_visual_prob", 0.0) or 0.0)
+            smk_visual = 0.0
 
-        if comm_info and (comm_date_str == issue_date_str or not comm_date_str):
-            act_prob = float(comm_info.get("active_fire_prob", thermal_scores[i] * pack.forest_density[i]))
-            fc_24 = float(comm_info.get("forecast_risk_24h", prob))
-            fc_48 = float(comm_info.get("forecast_risk_48h", row_today.get("weather_risk_48h", prob)))
-            fc_72 = float(comm_info.get("forecast_risk_72h", row_today.get("weather_risk_72h", prob)))
-            c_alert = str(comm_info.get("commercial_alert_level", "NORMAL"))
-            if c_alert not in {"NORMAL", "WATCH", "WARNING", "CRITICAL"}:
-                c_alert = "NORMAL"
-            c_reasons = str(comm_info.get("trigger_reasons", "CLEAR_LOW_RISK"))
+        if use_snapshot:
+            act_prob = float(comm_info.get("active_fire_prob", row_today.get("active_fire_prob", 0.0)))
+            fc_24 = float(comm_info.get("forecast_risk_24h", row_today.get("forecast_risk_24h", prob)))
+            fc_48 = float(comm_info.get("forecast_risk_48h", row_today.get("forecast_risk_48h", fc_24)))
+            fc_72 = float(comm_info.get("forecast_risk_72h", row_today.get("forecast_risk_72h", fc_48)))
+            c_alert = str(comm_info.get("commercial_alert_level", row_today.get("commercial_alert_level", "NORMAL")))
+            c_reasons = str(comm_info.get("trigger_reasons", row_today.get("trigger_reasons", "CLEAR_LOW_RISK")))
+            ind_pen = float(comm_info.get("industrial_heat_penalty", row_today.get("industrial_heat_penalty", 0.0)) or 0.0)
+            rank_val = int(comm_info.get("rank_daily", row_today.get("rank_daily", 0)) or 0)
         else:
-            therm_p = float(thermal_scores[i])
-            fc_24 = float(row_today.get("weather_risk_24h", prob) or prob)
-            fc_48 = float(row_today.get("weather_risk_48h", fc_24) or fc_24)
-            fc_72 = float(row_today.get("weather_risk_72h", fc_48) or fc_48)
-            if fuel_frac < 0.15:
-                act_prob = 0.0
-                fc_24 = round(fc_24 * 0.1, 5)
-                fc_48 = round(fc_48 * 0.1, 5)
-                fc_72 = round(fc_72 * 0.1, 5)
-                c_alert = "NORMAL"
-                c_reasons = "NON_FOREST_FUEL_GATE_VETO"
-            else:
-                act_prob = float(np.clip(max(prob, 0.65 * therm_p + 0.25 * smk_sensor + 0.10 * fc_24), 0.0, 1.0))
-                max_fc = max(fc_24, fc_48, fc_72)
-                if act_prob >= 0.42 or (therm_p >= 0.50 and smk_sensor >= 0.35):
-                    c_alert = "CRITICAL"
-                    c_reasons = (
-                        "THERMAL+SMOKE_CONFIRMED|ACTIVE_FIRE_HIGH"
-                        if (therm_p >= 0.50 and smk_sensor >= 0.35)
-                        else "ACTIVE_FIRE_PROB_CRITICAL"
-                    )
-                elif act_prob >= 0.20 or max_fc >= 0.68:
-                    c_alert = "WARNING"
-                    c_reasons = "ELEVATED_WEATHER_RISK_24H_72H" if max_fc >= 0.68 else "THERMAL_ANOMALY_WARNING"
-                elif max_fc >= 0.42 or act_prob >= 0.08:
-                    c_alert = "WATCH"
-                    c_reasons = "ELEVATED_WEATHER_RISK_24H_72H" if max_fc >= 0.42 else "DRY_FUEL_WEATHER_WATCH"
-                else:
-                    c_alert = "NORMAL"
-                    c_reasons = "CLEAR_LOW_RISK"
+            act_prob = float(row_today.get("active_fire_prob", 0.0) or 0.0)
+            fc_24 = float(row_today.get("forecast_risk_24h", prob) or prob)
+            fc_48 = float(row_today.get("forecast_risk_48h", fc_24) or fc_24)
+            fc_72 = float(row_today.get("forecast_risk_72h", fc_48) or fc_48)
+            c_alert = str(row_today.get("commercial_alert_level", "NORMAL"))
+            c_reasons = str(row_today.get("trigger_reasons", "CLEAR_LOW_RISK"))
+            ind_pen = float(row_today.get("industrial_heat_penalty", 0.0) or 0.0)
+            rank_val = int(row_today.get("rank_daily", 0) or 0)
+
+        if c_alert not in {"NORMAL", "WATCH", "WARNING", "CRITICAL"}:
+            c_alert = "NORMAL"
 
         alert_counts[c_alert] = alert_counts.get(c_alert, 0) + 1
 
@@ -197,7 +192,7 @@ def score_issue_date(
                 "risk_label_vi": label_vi,
                 "neighbor_max_prob": round(nbr_max, 6),
                 "in_spatial_buffer_30km": in_buffer,
-                "spatial_veto_passed": bool(row_fus["spatial_veto_passed"]),
+                "spatial_veto_passed": bool(row_today["spatial_veto_passed"]),
                 "data_quality": (
                     "LIVE_METEO"
                     if quality.status == "LIVE_METEO"
@@ -210,10 +205,10 @@ def score_issue_date(
                     "smoke_det": round(float(smoke_scores[i]), 6),
                 },
                 "modality_attribution": {
-                    "weather_risk": round(float(row_fus["attr_weather_risk"]), 6),
-                    "thermal_anom": round(float(row_fus["attr_thermal_anom"]), 6),
-                    "forest_mask": round(float(row_fus["attr_forest_mask"]), 6),
-                    "smoke_det": round(float(row_fus["attr_smoke_det"]), 6),
+                    "weather_risk": round(float(row_today["attr_weather_risk"]), 6),
+                    "thermal_anom": round(float(row_today["attr_thermal_anom"]), 6),
+                    "forest_mask": round(float(row_today["attr_forest_mask"]), 6),
+                    "smoke_det": round(float(row_today["attr_smoke_det"]), 6),
                 },
                 "active_fire_prob": round(act_prob, 5),
                 "forecast_risk_24h": round(fc_24, 5),
@@ -224,8 +219,8 @@ def score_issue_date(
                 "alert_level": c_alert,
                 "trigger_reasons": c_reasons,
                 "forest_fuel_fraction": round(fuel_frac, 4),
-                "industrial_heat_penalty": round(float(comm_info.get("industrial_heat_penalty", 0.0) or 0.0), 4),
-                "rank_daily": int(comm_info.get("rank_daily", 0) or 0),
+                "industrial_heat_penalty": round(ind_pen, 4),
+                "rank_daily": rank_val,
                 "rh_min": _opt_float(row_today.get("rh_min"), 2),
                 "ffmc": _opt_float(row_today.get("ffmc"), 2),
                 "fwi": _opt_float(row_today.get("fwi"), 2),
@@ -242,7 +237,6 @@ def score_issue_date(
             }
         )
 
-    # Đảm bảo mọi ô đều có rank_daily (1..460) ngay cả khi truy vấn ngày lịch sử không trùng snapshot cuối
     if any(c["rank_daily"] <= 0 for c in cells_out):
         ranked_order = sorted(
             cells_out,

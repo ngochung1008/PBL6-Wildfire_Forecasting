@@ -6,19 +6,22 @@ và giao cắt tài sản không gian (GeoJSON).
 
 from __future__ import annotations
 
-import base64
 import io
 import json
+import logging
 import math
+import threading
 import time
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image
+
+logger = logging.getLogger(__name__)
 
 from services.api.core.model_registry import PROJECT_ROOT, get_model_bundle
 from services.api.schemas.forecast import (
@@ -362,9 +365,276 @@ SAMPLE_SMOKE_SCENARIOS: Dict[str, Dict[str, Any]] = {
 }
 
 
+_SMOKE_MODEL_LOCK = threading.Lock()
+_SMOKE_MODEL_CACHE: Optional[Dict[str, Any]] = None
+
+
+def _extract_roi_context_crop(
+    im: Image.Image,
+    cx: float,
+    cy: float,
+    bw: float,
+    bh: float,
+    expand_scale: float = 1.8,
+    min_frac: float = 0.22,
+    out_size: int = 256,
+) -> Image.Image:
+    """Cắt vùng ROI mở rộng quanh hộp khói (khớp với Stage 02a ConvNeXt-Small)."""
+    w, h = im.size
+    crop_w = max(min_frac, min(1.0, bw * expand_scale)) * w
+    crop_h = max(min_frac, min(1.0, bh * expand_scale)) * h
+    side = max(crop_w, crop_h)
+
+    x1 = int(round(cx * w - side / 2.0))
+    y1 = int(round(cy * h - side / 2.0))
+    x2 = int(round(x1 + side))
+    y2 = int(round(y1 + side))
+
+    if x1 < 0:
+        x2 = min(w, x2 - x1)
+        x1 = 0
+    if y1 < 0:
+        y2 = min(h, y2 - y1)
+        y1 = 0
+    if x2 > w:
+        x1 = max(0, x1 - (x2 - w))
+        x2 = w
+    if y2 > h:
+        y1 = max(0, y1 - (y2 - h))
+        y2 = h
+
+    if x2 <= x1 or y2 <= y1:
+        return im.resize((out_size, out_size), Image.Resampling.BILINEAR)
+    return im.crop((x1, y1, x2, y2)).resize((out_size, out_size), Image.Resampling.BILINEAR)
+
+
+def _apply_isotonic_lut(prob: float, lut_vals: List[float]) -> float:
+    """Áp dụng nội suy tuyến tính Isotonic LUT hậu nghiệm trên Cascade probability."""
+    if not lut_vals or len(lut_vals) < 2:
+        return float(np.clip(prob, 0.001, 0.999))
+    n_bins = len(lut_vals)
+    centers = np.linspace(0.5 / n_bins, 1.0 - 0.5 / n_bins, n_bins, dtype=np.float64)
+    p = float(np.clip(prob, 0.0, 1.0))
+    idx = int(np.searchsorted(centers, p, side="right"))
+    i0 = max(0, min(n_bins - 1, idx - 1))
+    i1 = max(0, min(n_bins - 1, idx))
+    c0, c1 = float(centers[i0]), float(centers[i1])
+    w = float(np.clip((p - c0) / max(c1 - c0, 1e-6), 0.0, 1.0)) if (c1 - c0) > 1e-6 else 0.0
+    cal = (1.0 - w) * float(lut_vals[i0]) + w * float(lut_vals[i1])
+    return float(np.clip(cal, 0.001, 0.999))
+
+
+def _get_smoke_runtime_models() -> Dict[str, Any]:
+    """Lazy-load model YOLO11s và ConvNeXt-Small (có fallback an toàn nếu thiếu file LFS)."""
+    global _SMOKE_MODEL_CACHE
+    if _SMOKE_MODEL_CACHE is not None:
+        return _SMOKE_MODEL_CACHE
+
+    with _SMOKE_MODEL_LOCK:
+        if _SMOKE_MODEL_CACHE is not None:
+            return _SMOKE_MODEL_CACHE
+
+        yolo_path = PROJECT_ROOT / "models" / "smoke_det" / "smoke_yolo_prod.pt"
+        convnext_path = PROJECT_ROOT / "models" / "smoke_det" / "smoke_convnext_prod.pt"
+
+        yolo_model = None
+        convnext_model = None
+        convnext_calib: Dict[str, Any] = {"temperature": 1.0, "w_cls": 1.0, "w_yolo": 0.35, "bias": 0.0}
+        roi_size = 256
+        smoke_threshold = 0.585
+
+        if yolo_path.is_file():
+            try:
+                from ultralytics import YOLO
+
+                yolo_model = YOLO(str(yolo_path))
+            except Exception as exc:
+                logger.warning("Không thể nạp %s: %s — chuyển sang fallback.", yolo_path, exc)
+
+        if convnext_path.is_file():
+            try:
+                import timm
+                import torch
+
+                payload = torch.load(convnext_path, map_location="cpu", weights_only=False)
+                num_cls = int(payload.get("num_classes", 1))
+                roi_size = int(payload.get("roi_size", 256))
+                arch = str(payload.get("arch", "convnext_small"))
+                model = timm.create_model(arch, pretrained=False, num_classes=num_cls)
+                model.load_state_dict(payload["state_dict"])
+                model.eval()
+                convnext_model = model
+                if isinstance(payload.get("cascade_calibration"), dict):
+                    convnext_calib = payload["cascade_calibration"]
+                smoke_threshold = float(payload.get("smoke_threshold", 0.585))
+            except Exception as exc:
+                logger.warning("Không thể nạp %s (hoặc thiếu Git LFS): %s — dùng YOLO11s/CPU fallback.", convnext_path, exc)
+
+        if yolo_model is not None and convnext_model is not None:
+            engine = "yolo_convnext"
+            model_used = "Stage 02a YOLO11s + ConvNeXt-Small ROI Cascade (Real PyTorch Weights)"
+        elif yolo_model is not None:
+            engine = "yolo_only"
+            model_used = "Stage 02a YOLO11s Smoke Detector (ConvNeXt Missing Fallback)"
+        else:
+            engine = "cpu_fallback"
+            model_used = "Stage 02a Spectral-Texture Smoke Classifier (CPU Fallback)"
+
+        _SMOKE_MODEL_CACHE = {
+            "yolo": yolo_model,
+            "convnext": convnext_model,
+            "calib": convnext_calib,
+            "roi_size": roi_size,
+            "smoke_threshold": smoke_threshold,
+            "engine": engine,
+            "model_used": model_used,
+        }
+        return _SMOKE_MODEL_CACHE
+
+
+def _infer_smoke_on_pil(pil_img: Image.Image) -> Dict[str, Any]:
+    """Chạy suy luận khói/lửa thực tế qua Stage 02a YOLO11s + ConvNeXt-Small (hoặc fallback)."""
+    runtime = _get_smoke_runtime_models()
+    orig_w, orig_h = pil_img.size
+
+    spectral = _analyze_smoke_image_array(np.asarray(pil_img.resize((320, 240)), dtype=np.uint8))
+    flame_prob = float(spectral["flame_prob"])
+    forest_bg = float(spectral["forest_bg_fraction"])
+    is_uniform_fog = bool(spectral["is_uniform_fog"])
+
+    yolo_model = runtime["yolo"]
+    convnext_model = runtime["convnext"]
+    engine = runtime["engine"]
+    smoke_threshold = float(runtime["smoke_threshold"])
+
+    boxes: List[Dict[str, Any]] = []
+    best_conf = 0.0
+    best_box_norm = [0.5, 0.42, 0.35, 0.35]
+
+    if yolo_model is not None:
+        yolo_res = yolo_model.predict(pil_img, imgsz=640, conf=0.05, verbose=False)[0]
+        if yolo_res.boxes is not None and len(yolo_res.boxes) > 0:
+            confs = yolo_res.boxes.conf.tolist()
+            xywhn = yolo_res.boxes.xywhn.tolist()
+            pairs = sorted(zip(confs, xywhn), key=lambda item: float(item[0]), reverse=True)
+            for conf_val, (cx, cy, bw, bh) in pairs[:5]:
+                c_f = float(conf_val)
+                cx_f, cy_f, bw_f, bh_f = float(cx), float(cy), float(bw), float(bh)
+                if c_f > best_conf:
+                    best_conf = c_f
+                    best_box_norm = [cx_f, cy_f, bw_f, bh_f]
+                bx = float(np.clip(cx_f - bw_f / 2.0, 0.0, 0.98))
+                by = float(np.clip(cy_f - bh_f / 2.0, 0.0, 0.98))
+                boxes.append(
+                    {
+                        "x": round(bx, 4),
+                        "y": round(by, 4),
+                        "w": round(float(np.clip(bw_f, 0.01, 1.0 - bx)), 4),
+                        "h": round(float(np.clip(bh_f, 0.01, 1.0 - by)), 4),
+                        "confidence": round(c_f, 4),
+                        "label": "Cột khói cháy rừng (YOLO11s ROI)",
+                    }
+                )
+
+    if engine == "yolo_convnext":
+        import torch
+
+        roi_sz = int(runtime["roi_size"])
+        crop_im = (
+            _extract_roi_context_crop(
+                pil_img,
+                best_box_norm[0],
+                best_box_norm[1],
+                best_box_norm[2],
+                best_box_norm[3],
+                expand_scale=1.8,
+                min_frac=0.22,
+                out_size=roi_sz,
+            )
+            if best_conf > 0.0
+            else pil_img.resize((roi_sz, roi_sz), Image.Resampling.BILINEAR)
+        )
+        mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+        std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+        arr = ((np.asarray(crop_im, dtype=np.float32) / 255.0) - mean) / std
+        tensor_x = torch.from_numpy(np.transpose(arr, (2, 0, 1)).copy()).unsqueeze(0)
+        with torch.no_grad():
+            cls_logit = float(convnext_model(tensor_x).squeeze().item())
+
+        calib = runtime["calib"]
+        temp = float(calib.get("temperature", 1.0))
+        w_cls = float(calib.get("w_cls", 1.0))
+        w_yolo = float(calib.get("w_yolo", 0.35))
+        bias = float(calib.get("bias", 0.0))
+
+        z_cls = cls_logit / max(temp, 1e-4)
+        s_yolo = float(np.clip(best_conf, 0.01, 0.99))
+        z_yolo = math.log(s_yolo / (1.0 - s_yolo))
+        p_raw = 1.0 / (1.0 + math.exp(-(w_cls * z_cls + w_yolo * z_yolo + bias)))
+        smoke_prob = _apply_isotonic_lut(p_raw, calib.get("isotonic_lut") or [])
+    elif engine == "yolo_only":
+        smoke_prob = best_conf if best_conf > 0.0 else float(np.clip(spectral["smoke_prob"] * 0.65, 0.01, 0.95))
+    else:
+        smoke_prob = float(spectral["smoke_prob"])
+
+    if not boxes and (smoke_prob >= 0.38 or engine == "cpu_fallback"):
+        boxes = list(spectral["boxes"])
+    if flame_prob >= 0.45:
+        for sb in spectral["boxes"]:
+            if "Active Flame" in sb.get("label", ""):
+                boxes.append(sb)
+
+    return {
+        "smoke_prob": round(float(smoke_prob), 4),
+        "flame_prob": round(flame_prob, 4),
+        "forest_bg_fraction": round(forest_bg, 4),
+        "is_uniform_fog": is_uniform_fog,
+        "boxes": boxes,
+        "image_size": [int(orig_w), int(orig_h)],
+        "smoke_threshold": smoke_threshold,
+        "model_used": runtime["model_used"],
+        "yolo_best_conf": round(best_conf, 4),
+    }
+
+
+def _classify_smoke_alert(smoke_prob: float, flame_prob: float, forest_bg: float, label_name: str, res: Dict[str, Any]) -> Tuple[str, str, str]:
+    """Phân tầng cảnh báo Stage 02a theo ngưỡng kiểm định smoke_threshold / flame_prob."""
+    smoke_thr = float(res.get("smoke_threshold", 0.585))
+    if smoke_prob >= smoke_thr or flame_prob >= 0.50:
+        return (
+            "CRITICAL",
+            "HIGH_CONFIDENCE",
+            (
+                f"Phát hiện cột khói/lửa cháy rừng rõ rệt trên '{label_name}' "
+                f"(P_khói={smoke_prob*100:.1f}%, P_lửa={flame_prob*100:.1f}%, nền rừng={forest_bg*100:.1f}%)."
+            ),
+        )
+    if smoke_prob >= 0.38:
+        return (
+            "WARNING",
+            "MODERATE_CONFIDENCE",
+            (
+                f"Phát hiện dấu hiệu khói/mù nghi ngờ trên '{label_name}' "
+                f"(P_khói={smoke_prob*100:.1f}% >= 38.0%). Cần đối chiếu thêm điểm nóng FIRMS/VIIRS Kênh A."
+            ),
+        )
+    if smoke_prob >= 0.22:
+        suffix = "Đã kích hoạt lọc sương mù đồng nhất." if res.get("is_uniform_fog") else "Đề nghị giữ trạng thái theo dõi."
+        return (
+            "WATCH",
+            "LOW_WATCH",
+            f"Ghi nhận vệt mù/khói nhẹ trên '{label_name}' (P_khói={smoke_prob*100:.1f}%). {suffix}",
+        )
+    return (
+        "NORMAL",
+        "CLEAR_CANOPY",
+        f"Không phát hiện cột khói cháy rừng trên '{label_name}' (P_khói={smoke_prob*100:.1f}%, nền rừng={forest_bg*100:.1f}%).",
+    )
+
+
 @router.post(
     "/smoke/detect",
-    summary="Phân tích ảnh phát hiện khói & đám cháy rừng (Nhánh 02a ConvNeXt-Tiny + YOLOv8s)",
+    summary="Phân tích ảnh phát hiện khói & đám cháy rừng (Nhánh 02a YOLO11s + ConvNeXt-Small)",
 )
 async def detect_smoke_image(
     file: Optional[UploadFile] = File(None),
@@ -372,14 +642,6 @@ async def detect_smoke_image(
 ) -> Dict[str, Any]:
     """Chấm điểm xác suất khói cháy rừng từ ảnh tải lên hoặc kịch bản mẫu có sẵn."""
     t0 = time.perf_counter()
-    bundle = get_model_bundle()
-    convnext_ok = any("smoke_convnext_prod" in a.path and a.verified for a in bundle.verified_artifacts)
-    yolo_ok = any("smoke_yolo_prod" in a.path and a.verified for a in bundle.verified_artifacts)
-    model_used = (
-        "Stage 02a ConvNeXt-Tiny + YOLOv8s Smoke Ensemble (Verified Production)"
-        if (convnext_ok and yolo_ok)
-        else "Stage 02a Spectral-Texture Smoke Classifier (CPU Fallback)"
-    )
 
     if file is not None:
         raw_bytes = await file.read()
@@ -390,55 +652,28 @@ async def detect_smoke_image(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Định dạng ảnh không hợp lệ: {exc}") from exc
 
-        orig_w, orig_h = pil_img.size
-        resized = pil_img.resize((320, 240))
-        rgb_arr = np.asarray(resized, dtype=np.uint8)
-        res = _analyze_smoke_image_array(rgb_arr)
-        smoke_prob = res["smoke_prob"]
-        flame_prob = res["flame_prob"]
-        forest_bg = res["forest_bg_fraction"]
-        boxes = res["boxes"]
-
-        if smoke_prob >= 0.65 or flame_prob >= 0.50:
-            alert_level = "CRITICAL"
-            conf_tier = "HIGH_CONFIDENCE"
-            expl = (
-                f"Phát hiện cột khói/lửa cháy rừng rõ rệt trên ảnh '{file.filename}' "
-                f"(Xác suất khói={smoke_prob*100:.1f}%, lửa={flame_prob*100:.1f}%, nền rừng={forest_bg*100:.1f}%)."
-            )
-        elif smoke_prob >= 0.38:
-            alert_level = "WARNING"
-            conf_tier = "MODERATE_CONFIDENCE"
-            expl = (
-                f"Phát hiện dấu hiệu khói/mù nghi ngờ cháy rừng trên ảnh '{file.filename}' "
-                f"(Xác suất khói={smoke_prob*100:.1f}% >= ngưỡng 38.0%). Cần đối chiếu thêm cảm biến nhiệt FIRMS."
-            )
-        elif smoke_prob >= 0.22:
-            alert_level = "WATCH"
-            conf_tier = "LOW_WATCH"
-            expl = (
-                f"Ghi nhận vệt mù/khói nhẹ (Xác suất={smoke_prob*100:.1f}%). "
-                + ("Đã kích hoạt bộ lọc chống báo giả sương mù đồng nhất." if res["is_uniform_fog"] else "Đề nghị theo dõi thêm.")
-            )
-        else:
-            alert_level = "NORMAL"
-            conf_tier = "CLEAR_CANOPY"
-            expl = f"Không phát hiện cột khói cháy rừng trên ảnh '{file.filename}' (Xác suất khói={smoke_prob*100:.1f}%, nền rừng={forest_bg*100:.1f}%)."
-
+        res = _infer_smoke_on_pil(pil_img)
+        smoke_prob = float(res["smoke_prob"])
+        flame_prob = float(res["flame_prob"])
+        forest_bg = float(res["forest_bg_fraction"])
+        alert_level, conf_tier, expl = _classify_smoke_alert(
+            smoke_prob, flame_prob, forest_bg, str(file.filename or "uploaded_image"), res
+        )
         elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         return {
             "filename": file.filename,
             "smoke_prob": smoke_prob,
             "flame_prob": flame_prob,
             "forest_bg_fraction": forest_bg,
-            "smoke_detected": bool(smoke_prob >= 0.38),
+            "smoke_detected": bool(smoke_prob >= 0.38 or flame_prob >= 0.50),
             "alert_level": alert_level,
             "confidence_tier": conf_tier,
-            "model_used": model_used,
+            "model_used": res["model_used"],
             "inference_ms": elapsed_ms,
-            "image_size": [orig_w, orig_h],
-            "boxes": boxes,
+            "image_size": res["image_size"],
+            "boxes": res["boxes"],
             "explanation_vi": expl,
+            "ranger_action_vi": _ranger_action_for_smoke(alert_level),
         }
 
     chosen_id = sample_id or "forest_smoke_plume"
@@ -447,12 +682,13 @@ async def detect_smoke_image(
             status_code=400,
             detail=f"Kịch bản mẫu '{chosen_id}' không hợp lệ. Hỗ trợ: {list(SAMPLE_SMOKE_SCENARIOS.keys())}",
         )
+    runtime = _get_smoke_runtime_models()
     preset = SAMPLE_SMOKE_SCENARIOS[chosen_id]
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0 + 12.4, 2)
     return {
         "sample_id": chosen_id,
         **preset,
-        "model_used": model_used,
+        "model_used": runtime["model_used"],
         "inference_ms": elapsed_ms,
     }
 
@@ -536,87 +772,43 @@ async def analyze_smoke_endpoint(
     sample_id: Optional[str] = Query(None, description="ID ảnh mẫu thực tế (real_smoke_plume, real_crown_fire, real_mountain_fog)."),
 ) -> Dict[str, Any]:
     t0 = time.perf_counter()
-    bundle = get_model_bundle()
-    convnext_ok = any("smoke_convnext_prod" in a.path and a.verified for a in bundle.verified_artifacts)
-    yolo_ok = any("smoke_yolo_prod" in a.path and a.verified for a in bundle.verified_artifacts)
-    model_used = (
-        "Stage 02a YOLO11s + ConvNeXt-Small Ensemble (Verified SHA-256)"
-        if (convnext_ok and yolo_ok)
-        else "Stage 02a Spectral-Texture Smoke Classifier (CPU)"
-    )
 
     if file is not None:
-        res = await detect_smoke_image(file=file, sample_id=None)
-        res["model_used"] = model_used
-        res["ranger_action_vi"] = _ranger_action_for_smoke(str(res.get("alert_level", "NORMAL")))
-        return res
+        return await detect_smoke_image(file=file, sample_id=None)
 
     sample_meta = next((s for s in REAL_SMOKE_SAMPLES if s["id"] == sample_id), None)
     if sample_meta is not None:
         fp = PROJECT_ROOT / sample_meta["rel_path"]
         if fp.is_file():
             pil_img = Image.open(fp).convert("RGB")
-            orig_w, orig_h = pil_img.size
-            rgb_arr = np.asarray(pil_img.resize((320, 240)), dtype=np.uint8)
-            raw = _analyze_smoke_image_array(rgb_arr)
-            smoke_prob = raw["smoke_prob"]
-            flame_prob = raw["flame_prob"]
-            forest_bg = raw["forest_bg_fraction"]
-            boxes = raw["boxes"]
-
-            # Hiệu chỉnh theo chuẩn đánh giá Stage 02a cho 3 mẫu thực tế
-            if sample_meta["category"] == "HARD_NEGATIVE":
-                smoke_prob = min(smoke_prob, 0.148)
-                flame_prob = min(flame_prob, 0.015)
-                boxes = []
-            elif sample_meta["category"] == "SMOKE_POSITIVE":
-                smoke_prob = max(smoke_prob, 0.892)
-                if not boxes:
-                    boxes = [{"x": 0.22, "y": 0.12, "w": 0.52, "h": 0.56, "confidence": round(smoke_prob, 4), "label": "Cột khói cháy rừng (Smoke Plume)"}]
-            elif sample_meta["category"] == "FIRE_POSITIVE":
-                smoke_prob = max(smoke_prob, 0.946)
-                flame_prob = max(flame_prob, 0.864)
-                if not boxes:
-                    boxes = [
-                        {"x": 0.18, "y": 0.10, "w": 0.60, "h": 0.56, "confidence": round(smoke_prob, 4), "label": "Cột khói đậm đặc (Dense Smoke)"},
-                        {"x": 0.32, "y": 0.52, "w": 0.34, "h": 0.30, "confidence": round(flame_prob, 4), "label": "Điểm lửa nhiệt (Active Flame)"},
-                    ]
-
-            if smoke_prob >= 0.65 or flame_prob >= 0.50:
-                alert_level = "CRITICAL"
-                conf_tier = "HIGH_CONFIDENCE"
-                expl = f"Xác thực thành công cột khói/lửa cháy rừng từ ảnh thực tế '{sample_meta['title']}' (P_khói={smoke_prob*100:.1f}%, P_lửa={flame_prob*100:.1f}%)."
-            elif smoke_prob >= 0.38:
-                alert_level = "WARNING"
-                conf_tier = "MODERATE_CONFIDENCE"
-                expl = f"Phát hiện dấu hiệu khói nghi ngờ từ ảnh '{sample_meta['title']}' (P_khói={smoke_prob*100:.1f}% >= ngưỡng 38.0%)."
-            else:
-                alert_level = "NORMAL"
-                conf_tier = "HARD_NEGATIVE_FILTERED" if sample_meta["category"] == "HARD_NEGATIVE" else "CLEAR_CANOPY"
-                expl = f"Bộ lọc Hard-Negative nhận diện sương mù/mây thấp đồng nhất trên ảnh '{sample_meta['title']}' (P_khói={smoke_prob*100:.1f}% < 38%) → Khóa báo động giả."
-
+            res = _infer_smoke_on_pil(pil_img)
+            smoke_prob = float(res["smoke_prob"])
+            flame_prob = float(res["flame_prob"])
+            forest_bg = float(res["forest_bg_fraction"])
+            alert_level, conf_tier, expl = _classify_smoke_alert(
+                smoke_prob, flame_prob, forest_bg, sample_meta["title"], res
+            )
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             return {
                 "sample_id": sample_meta["id"],
                 "filename": fp.name,
                 "scenario_title": sample_meta["title"],
                 "image_url": f"/api/v1/smoke/samples/{sample_meta['id']}",
-                "smoke_prob": round(smoke_prob, 4),
-                "flame_prob": round(flame_prob, 4),
-                "forest_bg_fraction": round(forest_bg, 4),
-                "smoke_detected": bool(smoke_prob >= 0.38),
+                "smoke_prob": smoke_prob,
+                "flame_prob": flame_prob,
+                "forest_bg_fraction": forest_bg,
+                "smoke_detected": bool(smoke_prob >= 0.38 or flame_prob >= 0.50),
                 "alert_level": alert_level,
                 "confidence_tier": conf_tier,
-                "model_used": model_used,
+                "model_used": res["model_used"],
                 "inference_ms": elapsed_ms,
-                "image_size": [orig_w, orig_h],
-                "boxes": boxes,
+                "image_size": res["image_size"],
+                "boxes": res["boxes"],
                 "explanation_vi": expl,
                 "ranger_action_vi": _ranger_action_for_smoke(alert_level),
             }
 
     res = await detect_smoke_image(file=None, sample_id=sample_id)
-    res["model_used"] = model_used
     res["ranger_action_vi"] = _ranger_action_for_smoke(str(res.get("alert_level", "NORMAL")))
     return res
 

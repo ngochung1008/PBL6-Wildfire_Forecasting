@@ -20,7 +20,9 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from ml_pipeline.core.config.settings import DATASET_PATH
+from ml_pipeline.core.config.settings import DATASET_PATH, WEATHER_PROC_DATA_DIR
+
+CLIMATOLOGY_PATH = WEATHER_PROC_DATA_DIR / "weather_grid_climatology_460.parquet"
 
 SATELLITE_OBSERVATION_LAG_DAYS = 2
 AUDITED_INPUT_COLS: Tuple[str, ...] = (
@@ -115,8 +117,15 @@ def merge_weather_forecast_rows(
         incoming["sin_doy"] = np.sin(2.0 * np.pi * doy / 365.25).astype(np.float32)
 
     static_cols = [
-        "lat_center", "lon_center", "slope_mean", "tree_cover_mean",
-        "vietnam_fraction", "forest_loss_ratio_2001_2020", "gfa_climatology",
+        c
+        for c in (
+            "lat_center", "lon_center", "grid_lat", "grid_lon", "ecoregion",
+            "is_forest_eligible", "forest_prob", "forest_ratio", "surface_fuel_ratio", "fuel_ratio",
+            "population_log", "road_dist_km", "ndvi_forest", "evi_forest", "oni", "soil_moisture",
+            "co_column_density", "aod_550nm",
+            "slope_mean", "tree_cover_mean", "vietnam_fraction", "forest_loss_ratio_2001_2020", "gfa_climatology",
+        )
+        if c in base_df.columns
     ]
     latest_static = base_df.sort_values("date").groupby("grid_id")[static_cols].last()
     for col in static_cols:
@@ -262,6 +271,16 @@ def extract_cell_weather_history_14d(
 
 _DATA_LOCK = threading.Lock()
 _DATASET_CACHE: Optional[pd.DataFrame] = None
+_CLIM_CACHE: Optional[pd.DataFrame] = None
+
+
+def get_weather_climatology() -> Optional[pd.DataFrame]:
+    """Nạp bảng tham chiếu khí hậu/địa hình (460 ô × 12 tháng) nếu có."""
+    global _CLIM_CACHE
+    with _DATA_LOCK:
+        if _CLIM_CACHE is None and CLIMATOLOGY_PATH.is_file():
+            _CLIM_CACHE = pd.read_parquet(CLIMATOLOGY_PATH)
+        return _CLIM_CACHE
 
 
 def get_base_dataset(dataset_path: Optional[Path] = None, force_reload: bool = False) -> pd.DataFrame:

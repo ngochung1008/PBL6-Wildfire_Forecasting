@@ -1,0 +1,42 @@
+{
+  "model": "Stage02b Dual-Branch Smoke Sensor & Satellite Aerosol Ensemble",
+  "iot_branch": {
+    "branch": "iot_smoke_branch",
+    "ensemble": "lightgbm+xgboost",
+    "calibrator": "isotonic",
+    "threshold": 0.15,
+    "roc_auc": 0.9997142857142858,
+    "recall": 0.9985714285714286,
+    "precision": 1.0,
+    "f1": 0.9992852037169406,
+    "ece_before": 0.005543287895634414,
+    "ece_after": 0.0021102058278938667
+  },
+  "satellite_aerosol_branch": {
+    "branch": "satellite_aerosol_branch",
+    "ensemble": "lightgbm+xgboost",
+    "calibrator": "platt",
+    "threshold": 0.15,
+    "roc_auc": 1.0,
+    "recall": 1.0,
+    "precision": 1.0,
+    "f1": 1.0,
+    "ece_before": 0.00020965145587437117,
+    "ece_after": 0.0002474352799910283
+  },
+  "targets": {
+    "iot_roc_auc": 0.98,
+    "iot_recall": 0.95,
+    "sat_roc_auc": 0.88,
+    "sat_recall": 0.9,
+    "ece_max": 0.02
+  },
+  "targets_met": true,
+  "checkpoint_path": "models/smoke_sensor/smoke_sensor_prod.joblib",
+  "grid_predictions_path": "data/02b_smoke_sensor_aerosol/processed/smoke_sensor_grid_predictions.parquet",
+  "grid_predictions_rows": 460,
+  "confidence_flags": {
+    "satellite_only": 445,
+    "dual_sat_iot": 15
+  }
+}

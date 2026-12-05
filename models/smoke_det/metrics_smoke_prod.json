@@ -1,0 +1,81 @@
+{
+  "model": "Stage02 Single-Class Smoke System (yolo11s.pt imgsz=768 + convnext_small ROI 1.8x)",
+  "mode": "modal-prod",
+  "classes": {
+    "0": "smoke"
+  },
+  "data_provenance": {
+    "pyronear/pyro-sdis": 3259,
+    "Simuletic/Long_Distance_Wildfire_Smoke_Detection_Dataset": 239,
+    "Himawari9_VN_Cloud_HardNegatives": 300
+  },
+  "dataset_summary": {
+    "train": {
+      "images": 2689,
+      "smoke_boxes": 2502,
+      "hard_negatives": 621
+    },
+    "val": {
+      "images": 583,
+      "smoke_boxes": 517,
+      "hard_negatives": 134
+    },
+    "test": {
+      "images": 526,
+      "smoke_boxes": 485,
+      "hard_negatives": 104
+    }
+  },
+  "convnext_balanced_splits": {
+    "train": {
+      "1": 1757,
+      "0": 1757
+    },
+    "val": {
+      "1": 381,
+      "0": 381
+    },
+    "test": {
+      "0": 358,
+      "1": 358
+    }
+  },
+  "yolo_arch": "yolo11s.pt",
+  "yolo_ckpt": "models/smoke_det/smoke_yolo_prod.pt",
+  "yolo_metrics": {
+    "precision": 0.6859677734698094,
+    "smoke_recall_at_f1_peak": 0.6247422680412371,
+    "smoke_ap50": 0.6621331723526096,
+    "map50": 0.6621331723526096,
+    "map50_95": 0.33472956720139657,
+    "imgsz": 768,
+    "single_cls": true,
+    "smoke_recall": 0.9413407821229051
+  },
+  "convnext_arch": "convnext_small",
+  "convnext_ckpt": "models/smoke_det/smoke_convnext_prod.pt",
+  "calibration": {
+    "temperature": 1.576878309249878,
+    "w_cls": 0.6828208565711975,
+    "w_yolo": 0.4424595534801483,
+    "bias": 1.0406996011734009,
+    "smoke_threshold": 0.585,
+    "ece_before": 0.07434143004014075,
+    "ece_after": 0.053900192777735945
+  },
+  "convnext_test_metrics": {
+    "accuracy": 0.9036312849162011,
+    "smoke_recall": 0.9413407821229051,
+    "smoke_precision": 0.8753246753246753,
+    "f1": 0.9071332436069987,
+    "hard_negative_false_alarm_rate": 0.1340782122905028
+  },
+  "targets": {
+    "smoke_recall": 0.9,
+    "map50": 0.8,
+    "hard_neg_far_max": 0.1,
+    "ece_max": 0.02
+  },
+  "targets_met": false,
+  "commercial_valid": true
+}

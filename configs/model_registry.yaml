@@ -59,7 +59,7 @@ models:
       metrics: metrics_prod.json
       in_channels: 9
       classes: [non_burnable, dense_forest, surface_fuel]
-      status: pending_modal_train
+      status: ready
 
   smoke_det:
     enabled_default: false  # Disabled by default via ENABLE_SMOKE_MODEL=false

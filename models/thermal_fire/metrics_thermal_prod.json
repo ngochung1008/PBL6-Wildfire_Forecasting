@@ -1,0 +1,131 @@
+{
+  "stage": "03_thermal_fire_detection",
+  "model_family": "LightGBM + XGBoost + CatBoost Ensemble (Zero-Circularity Labels)",
+  "calibrator": "isotonic",
+  "ensemble_weights": {
+    "lgbm": 0.25,
+    "xgb": 0.35,
+    "catboost": 0.4
+  },
+  "decision_threshold": 0.35,
+  "feature_count": 37,
+  "splits": {
+    "train_2000_2022_clean": 193242,
+    "val_2023_2024_clean": 28300,
+    "test_2025_2026_clean": 20583,
+    "test_2025_2026_all": 24509
+  },
+  "val_calibrated": {
+    "threshold": 0.35,
+    "accuracy": 0.77781,
+    "balanced_accuracy": 0.77723,
+    "roc_auc": 0.85992,
+    "pr_auc": 0.85636,
+    "recall": 0.83455,
+    "precision": 0.75252,
+    "false_alert_share": 0.24748,
+    "specificity": 0.71991,
+    "fpr": 0.28009,
+    "f1": 0.79142,
+    "brier": 0.15075,
+    "ece": 0.0,
+    "confusion_matrix": {
+      "TP": 11929,
+      "FP": 3923,
+      "TN": 10083,
+      "FN": 2365
+    }
+  },
+  "test_calibrated_clean": {
+    "threshold": 0.35,
+    "accuracy": 0.76928,
+    "balanced_accuracy": 0.77119,
+    "roc_auc": 0.85055,
+    "pr_auc": 0.82323,
+    "recall": 0.79005,
+    "precision": 0.72249,
+    "false_alert_share": 0.27751,
+    "specificity": 0.75232,
+    "fpr": 0.24768,
+    "f1": 0.75476,
+    "brier": 0.15405,
+    "ece": 0.00835,
+    "confusion_matrix": {
+      "TP": 7308,
+      "FP": 2807,
+      "TN": 8526,
+      "FN": 1942
+    }
+  },
+  "test_calibrated_all": {
+    "threshold": 0.35,
+    "accuracy": 0.64642,
+    "balanced_accuracy": 0.6747,
+    "roc_auc": 0.76142,
+    "pr_auc": 0.67019,
+    "recall": 0.79005,
+    "precision": 0.52081,
+    "false_alert_share": 0.47919,
+    "specificity": 0.55934,
+    "fpr": 0.44066,
+    "f1": 0.62778,
+    "brier": 0.21775,
+    "ece": 0.12318,
+    "confusion_matrix": {
+      "TP": 7308,
+      "FP": 6724,
+      "TN": 8535,
+      "FN": 1942
+    }
+  },
+  "top_features": [
+    {
+      "feature": "hotspot_count",
+      "importance": 0.21679
+    },
+    {
+      "feature": "persistence_24h",
+      "importance": 0.13178
+    },
+    {
+      "feature": "fuel_prob_mean",
+      "importance": 0.11846
+    },
+    {
+      "feature": "prev_14d_active_days",
+      "importance": 0.04415
+    },
+    {
+      "feature": "neighbor_fire_count_3x3",
+      "importance": 0.02956
+    },
+    {
+      "feature": "cos_doy",
+      "importance": 0.02891
+    },
+    {
+      "feature": "grid_lat",
+      "importance": 0.02688
+    },
+    {
+      "feature": "grid_lon",
+      "importance": 0.0261
+    },
+    {
+      "feature": "sin_doy",
+      "importance": 0.02567
+    },
+    {
+      "feature": "fuel_ratio",
+      "importance": 0.02548
+    },
+    {
+      "feature": "frp_mean",
+      "importance": 0.02483
+    },
+    {
+      "feature": "night_fire_ratio",
+      "importance": 0.01805
+    }
+  ]
+}

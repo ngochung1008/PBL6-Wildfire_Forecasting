@@ -1,0 +1,384 @@
+{
+  "stage": "04_weather_risk_forecasting",
+  "model_family": "Multi-Horizon LightGBM + XGBoost + CatBoost Ensemble (Drought + VPD + 3x3 Inertia)",
+  "calibrator": "isotonic",
+  "feature_count": 78,
+  "splits": {
+    "train_2001_2022": 1848280,
+    "val_2023_2024": 336260,
+    "test_2025_2026": 313720
+  },
+  "horizons": {
+    "24h": {
+      "ensemble_weights": {
+        "lgbm": 0.2,
+        "xgb": 0.4,
+        "catboost": 0.4
+      },
+      "optimal_threshold": 0.25,
+      "val_calibrated": {
+        "threshold": 0.25,
+        "accuracy": 0.90843,
+        "balanced_accuracy": 0.74188,
+        "roc_auc": 0.8931,
+        "pr_auc": 0.52848,
+        "recall": 0.53993,
+        "precision": 0.48019,
+        "false_alert_share": 0.51981,
+        "specificity": 0.94384,
+        "fpr": 0.05616,
+        "f1": 0.50831,
+        "brier": 0.0562,
+        "ece": 0.0,
+        "confusion_matrix": {
+          "TP": 15916,
+          "FP": 17229,
+          "TN": 289553,
+          "FN": 13562
+        }
+      },
+      "test_calibrated": {
+        "threshold": 0.25,
+        "accuracy": 0.91901,
+        "balanced_accuracy": 0.7107,
+        "roc_auc": 0.88316,
+        "pr_auc": 0.43467,
+        "recall": 0.46943,
+        "precision": 0.41735,
+        "false_alert_share": 0.58265,
+        "specificity": 0.95197,
+        "fpr": 0.04803,
+        "f1": 0.44186,
+        "brier": 0.04884,
+        "ece": 0.00615,
+        "confusion_matrix": {
+          "TP": 10057,
+          "FP": 14040,
+          "TN": 278256,
+          "FN": 11367
+        }
+      },
+      "test_at_021": {
+        "threshold": 0.21,
+        "accuracy": 0.9108,
+        "balanced_accuracy": 0.72642,
+        "roc_auc": 0.88316,
+        "pr_auc": 0.43467,
+        "recall": 0.51288,
+        "precision": 0.38504,
+        "false_alert_share": 0.61496,
+        "specificity": 0.93996,
+        "fpr": 0.06004,
+        "f1": 0.43986,
+        "brier": 0.04884,
+        "ece": 0.00615,
+        "confusion_matrix": {
+          "TP": 10988,
+          "FP": 17549,
+          "TN": 274747,
+          "FN": 10436
+        }
+      },
+      "top_features": [
+        {
+          "feature": "seasonal_fire_climatology",
+          "importance": 0.19503
+        },
+        {
+          "feature": "neighbor_fire_3d",
+          "importance": 0.12128
+        },
+        {
+          "feature": "fire_self_3d",
+          "importance": 0.08876
+        },
+        {
+          "feature": "neighbor_fire_1d",
+          "importance": 0.08696
+        },
+        {
+          "feature": "fire_prev_30d",
+          "importance": 0.03786
+        },
+        {
+          "feature": "ssrd_wm2",
+          "importance": 0.02896
+        },
+        {
+          "feature": "days_since_fire",
+          "importance": 0.02887
+        },
+        {
+          "feature": "cos_doy",
+          "importance": 0.02252
+        },
+        {
+          "feature": "vpd_mean",
+          "importance": 0.01768
+        },
+        {
+          "feature": "vpd_max_kpa",
+          "importance": 0.01751
+        },
+        {
+          "feature": "rh_min",
+          "importance": 0.01668
+        },
+        {
+          "feature": "sin_doy",
+          "importance": 0.01562
+        }
+      ]
+    },
+    "48h": {
+      "ensemble_weights": {
+        "lgbm": 0.4,
+        "xgb": 0.2,
+        "catboost": 0.4
+      },
+      "optimal_threshold": 0.28,
+      "val_calibrated": {
+        "threshold": 0.28,
+        "accuracy": 0.86697,
+        "balanced_accuracy": 0.75414,
+        "roc_auc": 0.87698,
+        "pr_auc": 0.59683,
+        "recall": 0.59791,
+        "precision": 0.51832,
+        "false_alert_share": 0.48168,
+        "specificity": 0.91037,
+        "fpr": 0.08963,
+        "f1": 0.55528,
+        "brier": 0.08123,
+        "ece": 0.0,
+        "confusion_matrix": {
+          "TP": 27926,
+          "FP": 25952,
+          "TN": 263602,
+          "FN": 18780
+        }
+      },
+      "test_calibrated": {
+        "threshold": 0.28,
+        "accuracy": 0.87447,
+        "balanced_accuracy": 0.73109,
+        "roc_auc": 0.86633,
+        "pr_auc": 0.50673,
+        "recall": 0.54628,
+        "precision": 0.45058,
+        "false_alert_share": 0.54942,
+        "specificity": 0.9159,
+        "fpr": 0.0841,
+        "f1": 0.49384,
+        "brier": 0.07379,
+        "ece": 0.01064,
+        "confusion_matrix": {
+          "TP": 19211,
+          "FP": 23425,
+          "TN": 255128,
+          "FN": 15956
+        }
+      },
+      "test_at_021": {
+        "threshold": 0.21,
+        "accuracy": 0.84062,
+        "balanced_accuracy": 0.76474,
+        "roc_auc": 0.86633,
+        "pr_auc": 0.50673,
+        "recall": 0.66693,
+        "precision": 0.37987,
+        "false_alert_share": 0.62013,
+        "specificity": 0.86255,
+        "fpr": 0.13745,
+        "f1": 0.48404,
+        "brier": 0.07379,
+        "ece": 0.01064,
+        "confusion_matrix": {
+          "TP": 23454,
+          "FP": 38288,
+          "TN": 240265,
+          "FN": 11713
+        }
+      },
+      "top_features": [
+        {
+          "feature": "seasonal_fire_climatology",
+          "importance": 0.22151
+        },
+        {
+          "feature": "neighbor_fire_1d",
+          "importance": 0.04521
+        },
+        {
+          "feature": "fire_prev_30d",
+          "importance": 0.04385
+        },
+        {
+          "feature": "cos_doy",
+          "importance": 0.04079
+        },
+        {
+          "feature": "fire_self_3d",
+          "importance": 0.03656
+        },
+        {
+          "feature": "oni",
+          "importance": 0.03539
+        },
+        {
+          "feature": "sin_doy",
+          "importance": 0.03472
+        },
+        {
+          "feature": "neighbor_fire_3d",
+          "importance": 0.03147
+        },
+        {
+          "feature": "days_since_fire",
+          "importance": 0.02665
+        },
+        {
+          "feature": "ssrd_wm2",
+          "importance": 0.02325
+        },
+        {
+          "feature": "rh_min",
+          "importance": 0.02019
+        },
+        {
+          "feature": "grid_lat",
+          "importance": 0.02011
+        }
+      ]
+    },
+    "72h": {
+      "ensemble_weights": {
+        "lgbm": 0.3,
+        "xgb": 0.4,
+        "catboost": 0.3
+      },
+      "optimal_threshold": 0.27,
+      "val_calibrated": {
+        "threshold": 0.27,
+        "accuracy": 0.8319,
+        "balanced_accuracy": 0.76342,
+        "roc_auc": 0.8662,
+        "pr_auc": 0.6384,
+        "recall": 0.65643,
+        "precision": 0.52644,
+        "false_alert_share": 0.47356,
+        "specificity": 0.87041,
+        "fpr": 0.12959,
+        "f1": 0.58429,
+        "brier": 0.09884,
+        "ece": 0.0,
+        "confusion_matrix": {
+          "TP": 39724,
+          "FP": 35734,
+          "TN": 240011,
+          "FN": 20791
+        }
+      },
+      "test_calibrated": {
+        "threshold": 0.27,
+        "accuracy": 0.83498,
+        "balanced_accuracy": 0.74551,
+        "roc_auc": 0.8535,
+        "pr_auc": 0.54737,
+        "recall": 0.61843,
+        "precision": 0.45733,
+        "false_alert_share": 0.54267,
+        "specificity": 0.87258,
+        "fpr": 0.12742,
+        "f1": 0.52582,
+        "brier": 0.09245,
+        "ece": 0.01517,
+        "confusion_matrix": {
+          "TP": 28703,
+          "FP": 34059,
+          "TN": 233248,
+          "FN": 17710
+        }
+      },
+      "test_at_021": {
+        "threshold": 0.21,
+        "accuracy": 0.79386,
+        "balanced_accuracy": 0.76441,
+        "roc_auc": 0.8535,
+        "pr_auc": 0.54737,
+        "recall": 0.72258,
+        "precision": 0.39303,
+        "false_alert_share": 0.60697,
+        "specificity": 0.80624,
+        "fpr": 0.19376,
+        "f1": 0.50913,
+        "brier": 0.09245,
+        "ece": 0.01517,
+        "confusion_matrix": {
+          "TP": 33537,
+          "FP": 51793,
+          "TN": 215514,
+          "FN": 12876
+        }
+      },
+      "top_features": [
+        {
+          "feature": "seasonal_fire_climatology",
+          "importance": 0.21958
+        },
+        {
+          "feature": "fire_self_3d",
+          "importance": 0.06679
+        },
+        {
+          "feature": "neighbor_fire_1d",
+          "importance": 0.06123
+        },
+        {
+          "feature": "fire_prev_30d",
+          "importance": 0.05511
+        },
+        {
+          "feature": "neighbor_fire_3d",
+          "importance": 0.05241
+        },
+        {
+          "feature": "oni",
+          "importance": 0.0381
+        },
+        {
+          "feature": "cos_doy",
+          "importance": 0.03729
+        },
+        {
+          "feature": "sin_doy",
+          "importance": 0.03309
+        },
+        {
+          "feature": "days_since_fire",
+          "importance": 0.02189
+        },
+        {
+          "feature": "rh_min",
+          "importance": 0.01925
+        },
+        {
+          "feature": "vpd_max_kpa",
+          "importance": 0.01864
+        },
+        {
+          "feature": "grid_lat",
+          "importance": 0.01777
+        }
+      ]
+    }
+  },
+  "targets_met": {
+    "roc_auc_24h_ge_0_85": true,
+    "roc_auc_48h_ge_0_85": true,
+    "roc_auc_72h_ge_0_85": true,
+    "ece_24h_le_0_02": true,
+    "ece_48h_le_0_02": true,
+    "ece_72h_le_0_02": true
+  }
+}
