@@ -1,0 +1,21 @@
+{
+  "model": "Model 1 (U-Net ResNet34 Sentinel-2 Forest Mask)",
+  "arch_name": "smp_unet_resnet34",
+  "device": "cuda",
+  "n_train_patches": 65,
+  "n_val_patches": 15,
+  "n_test_patches": 10,
+  "val_metrics": {
+    "iou": 0.7851249935693214,
+    "dice": 0.8796302739557523,
+    "pixel_acc": 0.8145519442335745,
+    "valid_pixels": 923423
+  },
+  "test_metrics": {
+    "iou": 0.8074804891390812,
+    "dice": 0.8934873643075298,
+    "pixel_acc": 0.8202921724553919,
+    "valid_pixels": 491559
+  },
+  "checkpoint_path": "models/forest_seg/forest_unet_resnet34.pt"
+}

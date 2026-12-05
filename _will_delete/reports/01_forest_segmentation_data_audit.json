@@ -1,0 +1,262 @@
+{
+  "raw": {
+    "deepglobe_landcover": {
+      "exists": true,
+      "path": "D:\\Project\\ngochung04\\PBL6-Wildfire_Forecasting\\data\\01_forest_segmentation\\raw\\deepglobe_landcover",
+      "splits": {
+        "train": {
+          "total": 1606,
+          "sat_images": 803,
+          "mask_images": 803
+        },
+        "valid": {
+          "total": 171,
+          "sat_images": 171,
+          "mask_images": 0
+        },
+        "test": {
+          "total": 172,
+          "sat_images": 172,
+          "mask_images": 0
+        }
+      },
+      "num_classes": 7,
+      "classes": [
+        {
+          "name": "urban_land",
+          "r": 0,
+          "g": 255,
+          "b": 255
+        },
+        {
+          "name": "agriculture_land",
+          "r": 255,
+          "g": 255,
+          "b": 0
+        },
+        {
+          "name": "rangeland",
+          "r": 255,
+          "g": 0,
+          "b": 255
+        },
+        {
+          "name": "forest_land",
+          "r": 0,
+          "g": 255,
+          "b": 0
+        },
+        {
+          "name": "water",
+          "r": 0,
+          "g": 0,
+          "b": 255
+        },
+        {
+          "name": "barren_land",
+          "r": 255,
+          "g": 255,
+          "b": 255
+        },
+        {
+          "name": "unknown",
+          "r": 0,
+          "g": 0,
+          "b": 0
+        }
+      ],
+      "metadata_rows": 1146
+    },
+    "EuroSAT_RGB": {
+      "exists": true,
+      "path": "D:\\Project\\ngochung04\\PBL6-Wildfire_Forecasting\\data\\01_forest_segmentation\\raw\\EuroSAT_RGB",
+      "num_classes": 10,
+      "total_images": 27000,
+      "class_counts": {
+        "AnnualCrop": 3000,
+        "Forest": 3000,
+        "HerbaceousVegetation": 3000,
+        "Highway": 2500,
+        "Industrial": 2500,
+        "Pasture": 2000,
+        "PermanentCrop": 2500,
+        "Residential": 3000,
+        "River": 2500,
+        "SeaLake": 3000
+      }
+    },
+    "hansen_gfc_2000_2025": {
+      "exists": true,
+      "path": "D:\\Project\\ngochung04\\PBL6-Wildfire_Forecasting\\data\\01_forest_segmentation\\raw\\hansen_gfc_2000_2025",
+      "num_files": 9,
+      "total_size_mb": 1840.39,
+      "files": [
+        "Hansen_GFC-2024-v1.12_gain_10N_100E.tif",
+        "Hansen_GFC-2024-v1.12_gain_20N_100E.tif",
+        "Hansen_GFC-2024-v1.12_gain_30N_100E.tif",
+        "Hansen_GFC-2024-v1.12_lossyear_10N_100E.tif",
+        "Hansen_GFC-2024-v1.12_lossyear_20N_100E.tif",
+        "Hansen_GFC-2024-v1.12_lossyear_30N_100E.tif",
+        "Hansen_GFC-2024-v1.12_treecover2000_10N_100E.tif",
+        "Hansen_GFC-2024-v1.12_treecover2000_20N_100E.tif",
+        "Hansen_GFC-2024-v1.12_treecover2000_30N_100E.tif"
+      ],
+      "sample_metadata": {
+        "sample_file": "Hansen_GFC-2024-v1.12_gain_10N_100E.tif",
+        "crs": "EPSG:4326",
+        "shape": [
+          40000,
+          40000
+        ],
+        "dtype": "uint8",
+        "bounds": [
+          100.0,
+          0.0,
+          110.0,
+          10.0
+        ]
+      }
+    },
+    "worldcover_10m": {
+      "exists": true,
+      "path": "D:\\Project\\ngochung04\\PBL6-Wildfire_Forecasting\\data\\01_forest_segmentation\\raw\\worldcover_10m",
+      "num_files": 17,
+      "total_size_mb": 1026.56,
+      "files": [
+        "ESA_WorldCover_10m_2021_v200_N06E102_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N06E105_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N09E102_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N09E105_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N09E108_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N12E102_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N12E105_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N12E108_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N15E102_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N15E105_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N15E108_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N18E102_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N18E105_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N18E108_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N21E102_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N21E105_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N21E108_Map.tif"
+      ],
+      "sample_metadata": {
+        "sample_file": "ESA_WorldCover_10m_2021_v200_N06E102_Map.tif",
+        "crs": "EPSG:4326",
+        "shape": [
+          36000,
+          36000
+        ],
+        "dtype": "uint8",
+        "bounds": [
+          102.0,
+          6.0,
+          105.0,
+          9.0
+        ]
+      }
+    }
+  },
+  "processed": {
+    "forest_mask_grid": {
+      "exists": true,
+      "rows": 460,
+      "columns": [
+        "grid_id",
+        "ecoregion",
+        "forest_mask_ratio",
+        "tree_cover_10_ratio",
+        "shrub_20_ratio",
+        "grass_30_ratio",
+        "mangrove_95_ratio",
+        "hansen_loss_post2021_ratio",
+        "is_forest_eligible",
+        "pixel_count",
+        "model_version",
+        "updated_at_utc"
+      ],
+      "dtypes": {
+        "grid_id": "object",
+        "ecoregion": "object",
+        "forest_mask_ratio": "float32",
+        "tree_cover_10_ratio": "float32",
+        "shrub_20_ratio": "float32",
+        "grass_30_ratio": "float32",
+        "mangrove_95_ratio": "float32",
+        "hansen_loss_post2021_ratio": "float32",
+        "is_forest_eligible": "bool",
+        "pixel_count": "int64",
+        "model_version": "object",
+        "updated_at_utc": "datetime64[ms, UTC]"
+      },
+      "ecoregion_counts": {
+        "tay_nguyen": 114,
+        "tay_bac": 87,
+        "bac_trung_bo": 86,
+        "dong_bac": 74,
+        "other": 60,
+        "dong_nam_bo": 39
+      },
+      "eligible_true": 445,
+      "missing_shrub_grass": false
+    },
+    "sentinel2_worldcover_manifest": {
+      "exists": true,
+      "rows": 90,
+      "columns": [
+        "ecoregion",
+        "ecoregion_name",
+        "sample_id",
+        "lat",
+        "lon",
+        "grid_id",
+        "worldcover_tile",
+        "worldcover_url",
+        "provider",
+        "scene_id",
+        "datetime_utc",
+        "cloud_cover_pct",
+        "assets_available",
+        "patch_path",
+        "valid_pixels",
+        "tree_cover_ratio",
+        "cloud_ratio",
+        "utm_crs",
+        "status",
+        "patch_source"
+      ],
+      "ecoregion_counts": {
+        "tay_bac": 18,
+        "dong_bac": 18,
+        "bac_trung_bo": 18,
+        "tay_nguyen": 18,
+        "dong_nam_bo": 18
+      },
+      "local_patches_found": 90,
+      "missing_local_patches": 0,
+      "sample_patch_path": "data/01_forest_segmentation/processed/patches/tay_bac/tay_bac_00_S2B_48QUJ_20250328_0_L2A.npz"
+    }
+  },
+  "configs": {
+    "regions_vn_ecoregions": [
+      "tay_bac",
+      "dong_bac",
+      "bac_trung_bo",
+      "tay_nguyen",
+      "dong_nam_bo"
+    ],
+    "total_forest_cells_cfg": 460,
+    "geojson_features": 460,
+    "forest_veto_threshold": 0.2,
+    "forest_seg_registry": {
+      "enabled": true,
+      "dir": "models/forest_seg",
+      "artifacts": {
+        "checkpoint": "forest_unet_resnet34.pt",
+        "precomputed_grid_mask": "data/01_forest_segmentation/processed/forest_mask_grid.parquet",
+        "metrics": "metrics.json"
+      }
+    }
+  }
+}

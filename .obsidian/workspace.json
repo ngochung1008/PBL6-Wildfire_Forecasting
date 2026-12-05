@@ -1,0 +1,236 @@
+{
+  "main": {
+    "id": "87eabd0ac0d5ae11",
+    "type": "split",
+    "children": [
+      {
+        "id": "b5385ac1d7b80213",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "fa4cc1d988e941f9",
+            "type": "leaf",
+            "state": {
+              "type": "graph",
+              "state": {},
+              "icon": "lucide-git-fork",
+              "title": "Graph view"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "1fc656a3c1be0ec1",
+    "type": "split",
+    "children": [
+      {
+        "id": "f74212c132079900",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "247e7b56778252c8",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "4dde57f5c9592eb8",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "e8dee61426ffb856",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "543f5c1164a4b18a",
+    "type": "split",
+    "children": [
+      {
+        "id": "9bcd7c47fdc3b7a2",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c1cf1406b59062ad",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "ml_pipeline/01_forest_segmentation/03_train_forest_segmentation.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "21bde02511d58131",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "ml_pipeline/01_forest_segmentation/03_train_forest_segmentation.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "21ab7302ab0d57bf",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "a4225fc32ab4668a",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "bb302fcbfd9764a1",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "ml_pipeline/01_forest_segmentation/03_train_forest_segmentation.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "fa4cc1d988e941f9",
+  "lastOpenFiles": [
+    "data/01_forest_segmentation/README.md",
+    "file:C:/Users/pc/Downloads/CLASS_PERFORMANCE_REPORT.md",
+    "file:D:/vscode/tools/reel_extractor/output/2026-11-26_10K views · 143 reactions Tải một bức ảnh TCP, TLS và IP phố/10K views · 143 reactions Tải một bức ảnh TCP, TLS và IP phố.md",
+    "ml_pipeline/02_smoke_detection/__pycache__/03_train_smoke_detector.cpython-311.pyc",
+    "models/smoke_det/metrics_smoke_prod.json",
+    "models/smoke_det/smoke_convnext_prod.pt",
+    "models/smoke_det/smoke_yolo_prod.pt",
+    "models/smoke_det/_yolo_runs/smoke_yolo_local/results.csv",
+    "models/smoke_det/_yolo_runs/smoke_yolo_local/weights/best.pt",
+    "models/smoke_det/_yolo_runs/smoke_yolo_local/weights/last.pt",
+    "models/smoke_det/_yolo_runs/smoke_yolo_local/weights",
+    "models/smoke_det/_yolo_runs/smoke_yolo_local/args.yaml",
+    "models/smoke_det/_yolo_runs/smoke_yolo_local",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/hardneg_train_002_sunset_glare.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/hardneg_train_001_mountain_fog.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/hardneg_train_000_thick_cloud.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/test/syn_test_009_fire.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/syn_train_005_fire.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/syn_train_004_smoke.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/syn_train_003_fire.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/syn_train_002_smoke.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/syn_train_001_fire.jpg",
+    "data/02_smoke_detection/processed/fasdd_unified/images/train/syn_train_028_smoke.jpg",
+    "ml_pipeline/02_smoke_detection/03_train_smoke_detector.md",
+    "ml_pipeline/02_smoke_detection/02_prepare_smoke_dataset.md",
+    "ml_pipeline/02_smoke_detection/01_explore_and_validate_smoke_data.md",
+    "data/02_smoke_detection/04_processed_and_roadmap.md",
+    "data/02_smoke_detection/03_himawari_rgb.md",
+    "data/02_smoke_detection/02_figlib_sequences.md",
+    "data/02_smoke_detection/01_fasdd_dataset.md",
+    "ml_pipeline/01_forest_segmentation/03_train_forest_segmentation.md",
+    "ml_pipeline/01_forest_segmentation/02_build_forest_mask_and_dataset.md",
+    "ml_pipeline/01_forest_segmentation/01_explore_and_validate_data.md",
+    "data/01_forest_segmentation/05_processed_datasets.md",
+    "ml_pipeline/README_PIPELINE_MAP.md",
+    "ml_pipeline/_archive_later_stages/03_models/04_weather_risk_prediction/train_weather_risk.md",
+    "ml_pipeline/_archive_later_stages/03_models/03_fire_thermal_recognition/train_thermal_anom.md",
+    "ml_pipeline/_archive_later_stages/03_models/02_smoke_recognition/train_smoke_det.md",
+    "ml_pipeline/_archive_later_stages/03_models/01_forest_recognition/train_forest_seg.md",
+    "ml_pipeline/_archive_later_stages/04_fusion/train_meta_fusion.md",
+    "ml_pipeline/_archive_later_stages/02_features/05_spatial_context_features.md",
+    "ml_pipeline/_archive_later_stages/02_features/04_vegetation_topography_features.md",
+    "ml_pipeline/_archive_later_stages/02_features/03_fwi_physics_features.md",
+    "ml_pipeline/_archive_later_stages/02_features/02_thermal_weather_features.md",
+    "ml_pipeline/_archive_later_stages/02_features/01_temporal_cyclical_features.md",
+    "data/01_forest_segmentation/04_worldcover_10m.md"
+  ]
+}

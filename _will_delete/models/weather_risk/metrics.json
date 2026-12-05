@@ -1,0 +1,58 @@
+{
+  "model": "Model 4 (LightGBM + CatBoost + Platt Calibration)",
+  "features": [
+    "rh_min",
+    "ffmc",
+    "days_since_fire",
+    "fire_prev_30d",
+    "vpd_mean",
+    "gfa_climatology",
+    "tcdc_mean",
+    "dswrf",
+    "rain_3d",
+    "forest_loss_ratio_2001_2020",
+    "sin_doy",
+    "cos_doy",
+    "tree_cover_mean",
+    "t2m_max_7d",
+    "slope_mean",
+    "vietnam_fraction",
+    "lon_center",
+    "lat_center",
+    "crop_ratio",
+    "urban_ratio",
+    "shrub_ratio",
+    "grass_ratio",
+    "elevation_mean"
+  ],
+  "blend_weights": [
+    0.5,
+    0.5
+  ],
+  "has_catboost": true,
+  "platt_intercept": -0.737,
+  "platt_coef": 1.3628,
+  "val_optimal_threshold": 0.21,
+  "splits": {
+    "train_rows": 466900,
+    "val_rows": 165600,
+    "test_rows": 101660
+  },
+  "val_2024_metrics": {
+    "pr_auc": 0.287,
+    "roc_auc": 0.9212,
+    "brier_score": 0.02425,
+    "precision": 0.2932,
+    "recall": 0.3837,
+    "f1": 0.3324
+  },
+  "test_2025_metrics": {
+    "pr_auc": 0.2969,
+    "roc_auc": 0.907,
+    "brier_score": 0.02884,
+    "precision": 0.3232,
+    "recall": 0.3446,
+    "f1": 0.3336
+  },
+  "test_2025_uncalibrated_brier": 0.034
+}

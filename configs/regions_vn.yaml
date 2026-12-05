@@ -1,0 +1,83 @@
+vietnam_bbox:
+  min_lon: 102.0
+  min_lat: 8.0
+  max_lon: 110.0
+  max_lat: 23.6
+
+grid:
+  cell_size_deg: 0.25
+  total_forest_cells: 460
+
+ecoregions:
+  tay_bac:
+    name: "Tây Bắc"
+    bbox: [102.1, 20.6, 105.0, 22.8]
+    sample_points: [[21.33, 103.91], [22.39, 103.47], [21.65, 104.25]]
+  dong_bac:
+    name: "Đông Bắc"
+    bbox: [104.8, 20.8, 108.1, 23.4]
+    sample_points: [[22.15, 105.83], [21.85, 106.76], [22.83, 104.98]]
+  bac_trung_bo:
+    name: "Bắc Trung Bộ"
+    bbox: [103.8, 16.0, 107.6, 20.7]
+    sample_points: [[19.35, 104.85], [17.55, 106.25], [16.45, 107.30]]
+  tay_nguyen:
+    name: "Tây Nguyên"
+    bbox: [107.2, 11.4, 109.1, 15.5]
+    sample_points: [[14.35, 107.98], [12.67, 108.05], [11.94, 108.44]]
+  dong_nam_bo:
+    name: "Đông Nam Bộ"
+    bbox: [105.8, 10.3, 107.6, 12.3]
+    sample_points: [[11.45, 107.35], [11.75, 106.90], [11.37, 106.10]]
+
+confirmed_negative_sources:
+  - id: NEG_01_OFFSHORE_VUNG_TAU
+    category: offshore_gas_flare
+    lat: 9.850
+    lon: 107.980
+    radius_km: 35.0
+  - id: NEG_02_BIM_SON_CEMENT
+    category: industrial_cement
+    lat: 20.082
+    lon: 105.865
+    radius_km: 6.0
+  - id: NEG_03_KIEN_LUONG_CEMENT
+    category: industrial_cement
+    lat: 10.252
+    lon: 104.582
+    radius_km: 8.0
+  - id: NEG_04_KINH_MON_STEEL
+    category: industrial_steel
+    lat: 21.002
+    lon: 106.552
+    radius_km: 6.0
+  - id: NEG_05_AN_GIANG_STUBBLE
+    category: agricultural_stubble
+    lat: 10.550
+    lon: 105.250
+    radius_km: 15.0
+  - id: NEG_06_DONG_THAP_STUBBLE
+    category: agricultural_stubble
+    lat: 10.605
+    lon: 105.652
+    radius_km: 15.0
+  - id: NEG_07_THAI_BINH_STUBBLE
+    category: agricultural_stubble
+    lat: 20.352
+    lon: 106.350
+    radius_km: 12.0
+  - id: NEG_08_DUNG_QUAT_REFINERY
+    category: industrial_refinery
+    lat: 15.242
+    lon: 108.802
+    radius_km: 6.0
+  - id: NEG_09_FORMOSA_VUNG_ANG
+    category: industrial_steel
+    lat: 18.025
+    lon: 106.452
+    radius_km: 8.0
+  - id: NEG_10_PHA_LAI_THERMAL
+    category: industrial_power
+    lat: 21.122
+    lon: 106.312
+    radius_km: 5.0

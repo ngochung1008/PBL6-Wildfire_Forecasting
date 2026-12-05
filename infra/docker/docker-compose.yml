@@ -1,0 +1,100 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: wildfire_postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-wildfire_saas}
+      POSTGRES_USER: ${POSTGRES_USER:-wildfire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-wildfire_secret}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgis_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-wildfire} -d ${POSTGRES_DB:-wildfire_saas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: wildfire_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.api
+    container_name: wildfire_api
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-wildfire}:${POSTGRES_PASSWORD:-wildfire_secret}@postgis:5432/${POSTGRES_DB:-wildfire_saas}
+      REDIS_URL: redis://redis:6379/0
+      ENABLE_SMOKE_MODEL: ${ENABLE_SMOKE_MODEL:-false}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-32bytes-min}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      FIRMS_MAP_KEY: ${FIRMS_MAP_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../../models:/app/models:ro
+      - ../../data:/app/data:ro
+      - ../../reports:/app/reports:ro
+      - ../../storage:/app/storage
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.worker
+    container_name: wildfire_worker
+    restart: unless-stopped
+    depends_on:
+      postgis:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-wildfire}:${POSTGRES_PASSWORD:-wildfire_secret}@postgis:5432/${POSTGRES_DB:-wildfire_saas}
+      REDIS_URL: redis://redis:6379/0
+      ENABLE_SMOKE_MODEL: ${ENABLE_SMOKE_MODEL:-false}
+      FIRMS_MAP_KEY: ${FIRMS_MAP_KEY:-}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    volumes:
+      - ../../models:/app/models:ro
+      - ../../data:/app/data:ro
+      - ../../reports:/app/reports:ro
+      - ../../storage:/app/storage
+
+  web:
+    image: nginx:1.27-alpine
+    container_name: wildfire_web
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+    volumes:
+      - ../../apps/web:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+volumes:
+  postgis_data:
+  redis_data:

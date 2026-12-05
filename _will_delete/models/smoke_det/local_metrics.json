@@ -1,0 +1,45 @@
+{
+  "model": "Stage02 Two-Stage Smoke & Fire System (yolov8n.pt + convnext_tiny)",
+  "mode": "local-test",
+  "classes": {
+    "0": "smoke",
+    "1": "fire"
+  },
+  "data_provenance": {
+    "synthetic_local_smoke_test": 74
+  },
+  "dataset_summary": "local_synthetic_test",
+  "yolo_arch": "yolov8n.pt",
+  "yolo_ckpt": "models/smoke_det/local_yolo_smoke.pt",
+  "yolo_metrics": {
+    "precision": 0.012737679841521613,
+    "recall_all": 0.4,
+    "smoke_recall": 0.0,
+    "smoke_ap50": 0.0,
+    "map50": 0.11804229934924078,
+    "map50_95": 0.02460515184381779,
+    "conf_threshold": 0.15
+  },
+  "convnext_arch": "convnext_tiny",
+  "convnext_ckpt": "models/smoke_det/local_convnext_smoke.pt",
+  "calibration": {
+    "temperature": 4.7201924324035645,
+    "smoke_threshold": 0.25,
+    "ece_before": 0.24642728911529477,
+    "ece_after": 0.16873689618262322
+  },
+  "convnext_test_metrics": {
+    "accuracy": 0.6666666666666666,
+    "smoke_recall": 1.0,
+    "smoke_precision": 0.625,
+    "f1": 0.7692307692307693,
+    "hard_negative_false_alarm_rate": 0.75
+  },
+  "targets": {
+    "smoke_recall": 0.9,
+    "map50": 0.85,
+    "ece_max": 0.02
+  },
+  "targets_met": false,
+  "commercial_valid": false
+}

@@ -1,0 +1,108 @@
+{
+  "raw": {
+    "fasdd": {
+      "exists": true,
+      "path": "D:\\Project\\ngochung04\\PBL6-Wildfire_Forecasting\\data\\02_smoke_detection\\raw\\fasdd",
+      "yaml_path_field": "D:/Project/ngochung04/PBL6-Wildfire_Forecasting/data/multimodal/smoke_det/fasdd",
+      "yaml_names": {
+        "0": "fire",
+        "1": "smoke"
+      },
+      "splits": {
+        "train": {
+          "images": 0,
+          "labels": 0,
+          "matched_pairs": 0,
+          "images_without_label": 0,
+          "labels_without_image": 0
+        },
+        "val": {
+          "images": 0,
+          "labels": 0,
+          "matched_pairs": 0,
+          "images_without_label": 0,
+          "labels_without_image": 0
+        },
+        "test": {
+          "images": 0,
+          "labels": 0,
+          "matched_pairs": 0,
+          "images_without_label": 0,
+          "labels_without_image": 0
+        }
+      },
+      "corrupt_images_checked": 0,
+      "class_counts": {},
+      "bbox_size_distribution": {
+        "small": 0,
+        "medium": 0,
+        "large": 0
+      }
+    },
+    "figlib": {
+      "exists": true,
+      "rows": 12,
+      "columns": [
+        "sequence_id",
+        "frame_name",
+        "frame_url",
+        "offset_sec",
+        "has_smoke",
+        "split",
+        "local_path",
+        "status"
+      ],
+      "num_sequences": 3,
+      "has_smoke_counts": {
+        "0": 6,
+        "1": 6
+      },
+      "split_counts": {
+        "train": 12
+      },
+      "status_counts": {
+        "metadata_ready": 12
+      },
+      "local_files_found": 0
+    },
+    "himawari_rgb": {
+      "exists": true,
+      "npz_count": 1,
+      "png_count": 1,
+      "samples": [
+        {
+          "file": "H09_VN_RGB_20261114_0300.npz",
+          "keys": [
+            "rgb",
+            "grid_lats",
+            "grid_lons"
+          ],
+          "rgb_shape": [
+            781,
+            401,
+            3
+          ],
+          "rgb_nan": 138120,
+          "lat_range": [
+            8.000000000000334,
+            23.6
+          ],
+          "lon_range": [
+            102.0,
+            109.99999999999841
+          ]
+        }
+      ]
+    }
+  },
+  "processed_files": [],
+  "model_registry_smoke_det": {
+    "enabled_default": false,
+    "dir": "models/smoke_det",
+    "artifacts": {
+      "yolo": "yolo_smoke_best.pt",
+      "convnext": "figlib_convnext.pt",
+      "metrics": "metrics.json"
+    }
+  }
+}

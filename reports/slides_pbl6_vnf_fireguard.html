@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Báo cáo Tiến trình PBL6 — VNF-AI FireGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --forest-dark: #163026;
+      --forest-mid: #1E3F32;
+      --forest-green: #15803D;
+      --amber: #D97706;
+      --terracotta: #C2410C;
+      --crimson: #B91C1C;
+      --bg-warm: #F6F7F4;
+      --card-bg: #FFFFFF;
+      --border: #E2E6DF;
+      --text-main: #1A241F;
+      --text-muted: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background: #10241C;
+      color: var(--text-main);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Presentation Stage 16:9 */
+    .deck-viewport {
+      width: min(96vw, calc(88vh * 16 / 9));
+      height: min(88vh, calc(96vw * 9 / 16));
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      background: var(--bg-warm);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 38px 48px 54px;
+      display: none;
+      flex-direction: column;
+      background: var(--bg-warm);
+      overflow: hidden;
+    }
+
+    .slide.active {
+      display: flex;
+    }
+
+    .slide-cover {
+      background: linear-gradient(135deg, #163026 0%, #1E3F32 62%, #122820 100%);
+      color: #F4F7F5;
+      justify-content: space-between;
+    }
+
+    .slide-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+    }
+
+    .slide-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--amber);
+      margin-bottom: 4px;
+    }
+
+    .slide-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--forest-dark);
+      line-height: 1.2;
+    }
+
+    .slide-subtitle {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .slide-footer {
+      position: absolute;
+      left: 48px;
+      right: 48px;
+      bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #64748b;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+    }
+
+    .slide-cover .slide-footer {
+      color: #B8CEC4;
+      border-top-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      box-shadow: 0 2px 6px rgba(22, 48, 38, 0.05);
+    }
+
+    .card-dark {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .kpi-num {
+      font-size: 32px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin: 6px 0 4px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge-green { background: #ECFDF5; color: #15803D; border: 1px solid #A7F3D0; }
+    .badge-amber { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+    .badge-orange { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
+    .badge-red { background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    th {
+      background: #EEF1EB;
+      color: var(--forest-dark);
+      text-align: left;
+      padding: 8px 10px;
+      font-weight: 700;
+      border-bottom: 2px solid var(--border);
+    }
+
+    td {
+      padding: 7.5px 10px;
+      border-bottom: 1px solid #ECEFE9;
+      vertical-align: middle;
+    }
+
+    .num { text-align: right; font-family: 'JetBrains Mono', monospace; font-weight: 600; }
+
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    ul.clean li {
+      position: relative;
+      padding-left: 16px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #24312B;
+    }
+    ul.clean li::before {
+      content: "•";
+      position: absolute;
+      left: 0;
+      color: var(--amber);
+      font-weight: 800;
+    }
+
+    /* Controls Bar */
+    .controls {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: #E2E8F0;
+      font-size: 13px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #F4F7F5;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-primary { background: #D97706; border-color: #F59E0B; color: #FFFFFF; }
+    .btn-primary:hover { background: #B45309; }
+
+    .progress-track {
+      width: 240px;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: #D97706;
+      transition: width 0.2s ease;
+    }
+
+    /* Print 16:9 Landscape PDF Export */
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      body { background: #FFFFFF; overflow: visible; height: auto; display: block; }
+      .controls { display: none !important; }
+      .deck-viewport {
+        width: 100% !important;
+        height: auto !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      .slide {
+        position: relative !important;
+        display: flex !important;
+        width: 13.333in;
+        height: 7.5in;
+        page-break-after: always;
+        break-after: page;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-viewport" id="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide slide-cover active">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="badge" style="background:rgba(217,119,6,0.22); color:#FCD34D; border:1px solid rgba(252,211,77,0.4);">ĐỒ ÁN CHUYÊN NGÀNH PBL6 · BÁO CÁO TIẾN TRÌNH KỸ THUẬT</span>
+        <span class="mono" style="font-size:13px; color:#B8CEC4;">100% Pure Real Data · $0 GPU Cloud</span>
+      </div>
+
+      <div style="max-width:960px;">
+        <h1 style="font-size:44px; font-weight:800; line-height:1.15; letter-spacing:-0.02em; margin-bottom:16px;">
+          VNF-AI FireGuard<br/>
+          <span style="color:#FBBF24;">Hệ thống Giám sát &amp; Dự báo Sớm Cháy rừng Quốc gia</span>
+        </h1>
+        <p style="font-size:18px; line-height:1.55; color:#D5E3DC; max-width:820px;">
+          Kiến trúc Đa phương thức 6 Nhánh (<span class="mono">01 → 05</span>) kết hợp 3 Lớp Cổng Vật lý trên 460 ô lưới chuẩn <span class="mono">0.25°</span> Việt Nam — Nguyên tắc Zero-Cheating, Kiểm chứng 52 Vụ cháy Thực tế (2023–2026) và Giao diện SaaS 6 Tab.
+        </p>
+      </div>
+
+      <div class="grid-4">
+        <div class="card-dark">
+          <div style="font-size:12px; color:#B8CEC4; font-weight:600;">Độ phủ Quốc gia</div>
+          <div class="kpi-num mono" style="color:#FBBF24;">460 ô</div>
+          <div style="font-size:12px; color:#CFE0D8;">Lưới 0.25° · 5 vùng sinh thái</div>
+        </div>
+        <div class="card-dark">
+          <div style="font-size:12px; color:#B8CEC4; font-weight:600;">Kênh A (Event 3×3/±24h)</div>
+          <div class="kpi-num mono" style="color:#34D399;">92.84%</div>
+          <div style="font-size:12px; color:#CFE0D8;">Event-F1 (P=93.5%, R=92.2%)</div>
+        </div>
+        <div class="card-dark">
+          <div style="font-size:12px; color:#B8CEC4; font-weight:600;">Kênh B (+24h / +48h / +72h)</div>
+          <div class="kpi-num mono" style="color:#FBBF24;">88.5–89.8%</div>
+          <div style="font-size:12px; color:#CFE0D8;">Event-F1 dự báo sớm vùng rừng</div>
+        </div>
+        <div class="card-dark">
+          <div style="font-size:12px; color:#B8CEC4; font-weight:600;">Đối chứng 52 Vụ Cháy VN</div>
+          <div class="kpi-num mono" style="color:#34D399;">98.08%</div>
+          <div style="font-size:12px; color:#CFE0D8;">Cảnh báo sớm trước +3.0 ngày</div>
+        </div>
+      </div>
+
+      <div class="slide-footer">
+        <span>PBL6-Wildfire_Forecasting · VNF-AI FireGuard</span>
+        <span class="mono">01 / 17</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: BỐI CẢNH & BÀI TOÁN -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">01 · Bối cảnh &amp; Mục tiêu Bài toán</div>
+          <h2 class="slide-title">Thách thức Cháy rừng Việt Nam &amp; Hai Kênh Tác chiến</h2>
+        </div>
+        <span class="badge badge-green">Lưới chuẩn VN_025 (460 ô)</span>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="display:flex; flex-direction:column; gap:12px;">
+          <h3 style="font-size:16px; font-weight:800; color:var(--forest-dark);">3 Thách thức Đặc thù tại Việt Nam</h3>
+          <ul class="clean">
+            <li><strong>Khí hậu phân hóa mạnh:</strong> Mùa khô lệch pha giữa Tây Bắc/Đông Bắc (tháng 2–4), Bắc Trung Bộ (tháng 5–8) và Tây Nguyên/Nam Bộ (tháng 1–4).</li>
+            <li><strong>Nhiễu nhiệt nhân tạo cực lớn:</strong> Đốt nương rẫy nông nghiệp và nguồn nhiệt công nghiệp (nhà máy thép, xi măng) gây báo động giả trên ảnh vệ tinh VIIRS/MODIS.</li>
+            <li><strong>Mất cân bằng lớp tự nhiên khắc nghiệt:</strong> Số ngày có cháy thật chỉ chiếm ~2.8%–5.5% tổng số ô-ngày, dễ khiến mô hình dự báo sai lệch xác suất.</li>
+          </ul>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="card" style="border-left:4px solid var(--crimson);">
+            <span class="badge badge-red">Kênh A — Giám sát Thực tại</span>
+            <h4 style="font-size:15px; font-weight:700; margin:8px 0 4px;">Phát hiện &amp; Xác thực Đám cháy Đang xảy ra</h4>
+            <p style="font-size:13px; color:var(--text-muted); line-height:1.5;">Hợp nhất dị nhiệt FIRMS, khí dung Sentinel-5P CO / MODIS AOD, mặt nạ rừng Sentinel-2 và 3 lớp cổng lọc vật lý để chỉ điểm chính xác ô cháy thật.</p>
+          </div>
+          <div class="card" style="border-left:4px solid var(--amber);">
+            <span class="badge badge-amber">Kênh B — Dự báo Sớm 24h / 48h / 72h</span>
+            <h4 style="font-size:15px; font-weight:700; margin:8px 0 4px;">Cảnh báo Nguy cơ Trước 1–3 Ngày</h4>
+            <p style="font-size:13px; color:var(--text-muted); line-height:1.5;">Khai thác 78 đặc trưng hạn hán tích lũy (7d/14d/30d), thâm hụt áp suất hơi Tetens VPD và quán tính cháy 3×3 giúp kiểm lâm chủ động tuần tra trước khi cháy bùng phát.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Tổng quan Bài toán</span><span class="mono">02 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 3: NGUYÊN TẮC ZERO-CHEATING & ZERO-LEAKAGE -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">02 · Tính Trung thực Khoa học</div>
+          <h2 class="slide-title">Đột phá "Zero-Cheating &amp; Zero-Leakage" (100% Pure Real Data)</h2>
+        </div>
+        <span class="badge badge-orange">Xóa bỏ 100% dữ liệu giả lập</span>
+      </div>
+      <div class="grid-3" style="flex:1; align-items:stretch;">
+        <div class="card">
+          <span class="badge badge-red">1. Xóa sạch Biến Giả lập</span>
+          <h3 style="font-size:15px; font-weight:700; margin:10px 0 8px;">Cắt bỏ Khói nội suy</h3>
+          <ul class="clean">
+            <li>Xóa hoàn toàn việc sinh <span class="mono">smoke_visual_prob</span> và <span class="mono">smoke_sensor_prob</span> từ <span class="mono">thermal_fire_prob</span>.</li>
+            <li>Lưới 460 ô chỉ dùng <strong>100% vệ tinh &amp; khí tượng thật</strong> (<span class="mono">01+03+04 → 05</span>).</li>
+            <li>Nhánh <span class="mono">02a</span> (Camera) &amp; <span class="mono">02b</span> (IoT) tách riêng thành xác thực hiện trường độc lập.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-green">2. Nhãn Độc lập &amp; PU-Learning</span>
+          <h3 style="font-size:15px; font-weight:700; margin:10px 0 8px;">Không Rò rỉ Công thức</h3>
+          <ul class="clean">
+            <li>Nhãn <span class="mono">gt_real_fire = 1</span> chỉ lấy từ 3 nguồn ngoài ma trận $X_t$: <strong>GFA</strong> (<span class="mono">11,948</span> cặp), <strong>Catalog 229 vụ cháy VN</strong> (<span class="mono">2,678</span> cặp) và <strong>duy trì cháy $t+1$</strong> trong lõi rừng.</li>
+            <li>Tách điểm nhiệt yếu cô lập thành <strong><span class="mono">Uncertain (-1)</span></strong> (<span class="mono">48,728</span> dòng Nhánh 03; <span class="mono">8,361</span> dòng Nhánh 05).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-amber">3. Chia Tập OOT Tự nhiên</span>
+          <h3 style="font-size:15px; font-weight:700; margin:10px 0 8px;">Không Cân bằng lại Tập Test</h3>
+          <ul class="clean">
+            <li><strong>Nhánh 04:</strong> Train <span class="mono">2012–2022</span> (<span class="mono">1.85M</span>) → Val <span class="mono">2023–2024</span> (<span class="mono">336.3k</span>) → Test <span class="mono">2025–2026</span> (<span class="mono">313,720</span>).</li>
+            <li><strong>Nhánh 05:</strong> Train <span class="mono">2023–2024 H1</span> (<span class="mono">251,620</span>) → Val 12 tháng đủ 2 mùa (<span class="mono">167,900</span>) → Test OOT <span class="mono">2025 H2–2026</span> (<strong><span class="mono">230,460</span></strong>).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Nguyên tắc Dữ liệu &amp; Kiểm thử</span><span class="mono">03 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 4: KIẾN TRÚC 6 NHÁNH (SVG DIAGRAM) -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">03 · Kiến trúc Hệ thống</div>
+          <h2 class="slide-title">Kiến trúc Đa phương thức 6 Nhánh &amp; 3 Lớp Cổng Vật lý</h2>
+        </div>
+        <span class="badge badge-green">Vận hành CPU 100%</span>
+      </div>
+      <div class="card" style="flex:1; display:flex; align-items:center; justify-content:center; padding:12px;">
+        <svg viewBox="0 0 1100 420" style="width:100%; height:100%; max-height:390px;">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1E3F32"/>
+            </marker>
+          </defs>
+          <!-- Left Column: Base Branches -->
+          <rect x="20" y="18" width="290" height="72" rx="10" fill="#ECFDF5" stroke="#15803D" stroke-width="1.8"/>
+          <text x="36" y="42" font-size="13" font-weight="800" fill="#163026">01 · Forest Segmentation</text>
+          <text x="36" y="62" font-size="11.5" fill="#334155">SegFormer-B2 (Sentinel-2, WorldCover)</text>
+          <text x="36" y="78" font-size="11" font-weight="700" fill="#15803D">F1 = 91.33% · Fuel IoU = 0.8404</text>
+
+          <rect x="20" y="108" width="290" height="72" rx="10" fill="#FFF7ED" stroke="#C2410C" stroke-width="1.8"/>
+          <text x="36" y="132" font-size="13" font-weight="800" fill="#163026">03 · Thermal Fire Detection</text>
+          <text x="36" y="152" font-size="11.5" fill="#334155">LGB + XGB + CatBoost (FIRMS + GFA/t+1)</text>
+          <text x="36" y="168" font-size="11" font-weight="700" fill="#C2410C">Clean F1 = 75.48% · AUC = 0.8506</text>
+
+          <rect x="20" y="198" width="290" height="72" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
+          <text x="36" y="222" font-size="13" font-weight="800" fill="#163026">04 · Weather &amp; Drought Risk</text>
+          <text x="36" y="242" font-size="11.5" fill="#334155">78 đặc trưng hạn tích lũy + VPD + 3×3</text>
+          <text x="36" y="258" font-size="11" font-weight="700" fill="#B45309">24h/48h/72h AUC = 0.883 / 0.866 / 0.854</text>
+
+          <rect x="20" y="288" width="290" height="52" rx="10" fill="#F1F5F9" stroke="#64748B" stroke-width="1.5"/>
+          <text x="36" y="311" font-size="12.5" font-weight="800" fill="#163026">02b · Satellite Aerosol (5P CO + AOD)</text>
+          <text x="36" y="328" font-size="11" fill="#475569">460 ô lưới theo tháng thật + IoT Edge</text>
+
+          <rect x="20" y="352" width="290" height="52" rx="10" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.5" stroke-dasharray="5,3"/>
+          <text x="36" y="375" font-size="12.5" font-weight="800" fill="#312E81">02a · Edge Smoke Camera (Độc lập)</text>
+          <text x="36" y="392" font-size="11" fill="#4338CA">YOLO11s + ConvNeXt-Small · F1 = 90.71%</text>
+
+          <!-- Arrows to Fusion -->
+          <line x1="310" y1="54" x2="395" y2="165" stroke="#1E3F32" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="310" y1="144" x2="395" y2="175" stroke="#1E3F32" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="310" y1="234" x2="395" y2="190" stroke="#1E3F32" stroke-width="2" marker-end="url(#arrow)"/>
+          <line x1="310" y1="314" x2="395" y2="205" stroke="#1E3F32" stroke-width="2" marker-end="url(#arrow)"/>
+
+          <!-- Center: Stage 05 Meta-Learner -->
+          <rect x="400" y="95" width="290" height="185" rx="14" fill="#163026" stroke="#D97706" stroke-width="2.5"/>
+          <text x="420" y="128" font-size="15" font-weight="800" fill="#FBBF24">05 · Multi-Modal Meta-Learner</text>
+          <text x="420" y="152" font-size="12" fill="#E2E8F0">Monotonic LightGBM + CatBoost + LR</text>
+          <text x="420" y="176" font-size="12" fill="#B8CEC4">• Isotonic Calibration (ECE &lt; 0.01)</text>
+          <text x="420" y="198" font-size="12" fill="#B8CEC4">• Ngưỡng tối ưu 5 Vùng Sinh thái</text>
+          <text x="420" y="224" font-size="12.5" font-weight="700" fill="#34D399">Kênh A: Cháy Thực tại</text>
+          <text x="420" y="246" font-size="12.5" font-weight="700" fill="#FBBF24">Kênh B: Dự báo +24h / +48h / +72h</text>
+
+          <line x1="690" y1="188" x2="755" y2="188" stroke="#1E3F32" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+          <!-- Right: 3 Physical Gates + Outputs -->
+          <rect x="760" y="55" width="320" height="170" rx="12" fill="#FFFFFF" stroke="#C2410C" stroke-width="2"/>
+          <text x="778" y="82" font-size="13.5" font-weight="800" fill="#C2410C">3 Lớp Cổng Lọc Vật lý</text>
+          <text x="778" y="108" font-size="12" font-weight="700" fill="#163026">1. Industrial Heat Mask (37/460 ô)</text>
+          <text x="778" y="126" font-size="11" fill="#475569">Khử nhiễu nhà máy &amp; đốt rẫy cố định</text>
+          <text x="778" y="152" font-size="12" font-weight="700" fill="#163026">2. Strict Fuel Gate (&lt;0.15 / &lt;0.30)</text>
+          <text x="778" y="170" font-size="11" fill="#475569">Khóa cứng đô thị, đồng bằng không rừng</text>
+          <text x="778" y="196" font-size="12" font-weight="700" fill="#163026">3. Rain Gate (&gt;=12mm / FFMC &lt;72)</text>
+          <text x="778" y="214" font-size="11" fill="#475569">Triệt tiêu báo giả khi có mưa dập tắt</text>
+
+          <rect x="760" y="250" width="320" height="145" rx="12" fill="#F5F6F2" stroke="#15803D" stroke-width="1.8"/>
+          <text x="778" y="278" font-size="13.5" font-weight="800" fill="#163026">Phễu 4 Cấp &amp; Web SaaS 6 Tab</text>
+          <text x="778" y="302" font-size="12" fill="#15803D" font-weight="700">• An toàn / Theo dõi / Cảnh báo / Đỏ</text>
+          <text x="778" y="324" font-size="12" fill="#334155">• FastAPI + SHA-256 Registry</text>
+          <text x="778" y="346" font-size="12" fill="#334155">• Top-K Patrol + Watchlist + TreeSHAP</text>
+          <text x="778" y="368" font-size="12" fill="#4338CA" font-weight="600">• Xác thực chéo 02a Camera On-Demand</text>
+        </svg>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Kiến trúc 6 Nhánh &amp; 3 Lớp Hậu xử lý</span><span class="mono">04 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 5: QUY MÔ DỮ LIỆU -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">04 · Kho Dữ liệu Lớn Thuần Thật</div>
+          <h2 class="slide-title">Tổng hợp Dữ liệu 6 Nhánh (2000–2026) — 100% Vệ tinh &amp; Khí tượng</h2>
+        </div>
+        <span class="badge badge-green">0 giá trị Null · 460/460 ô</span>
+      </div>
+      <div class="card" style="flex:1;">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhánh Dữ liệu</th>
+              <th>Nguồn Dữ liệu Gốc</th>
+              <th>Khoảng Thời gian</th>
+              <th>Độ phủ</th>
+              <th class="num">Quy mô Mẫu</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>01_forest_segmentation</strong></td>
+              <td>Sentinel-2 L2A STAC, ESA WorldCover 10m, Hansen GFC</td>
+              <td class="mono">2020–2025</td>
+              <td>460 / 460</td>
+              <td class="num">469 patch (4.41M px)</td>
+            </tr>
+            <tr>
+              <td><strong>02a_smoke_detection</strong></td>
+              <td>Pyronear pyro-sdis, Simuletic, Himawari-9 Hard-Negatives</td>
+              <td class="mono">2020–2026</td>
+              <td>Edge Camera</td>
+              <td class="num">3,798 ảnh (716 ROIs)</td>
+            </tr>
+            <tr>
+              <td><strong>02b_smoke_sensor</strong></td>
+              <td>Sentinel-5P CO, MODIS AOD 550nm + IoT thí điểm</td>
+              <td class="mono">2024–2025</td>
+              <td>460 / 460</td>
+              <td class="num">11,040 sat + 62,630 IoT</td>
+            </tr>
+            <tr>
+              <td><strong>03_thermal_fire</strong></td>
+              <td>NASA FIRMS MODIS &amp; VIIRS 375m, GFA, Catalog 229 vụ VN</td>
+              <td class="mono">2000–2026</td>
+              <td>460 / 460</td>
+              <td class="num">290,853 dòng (10.89M thô)</td>
+            </tr>
+            <tr>
+              <td><strong>04_weather_risk</strong></td>
+              <td>ERA5-Land 0.10°, NOAA GFS 0.25°, NDVI/EVI, ONI, WorldPop</td>
+              <td class="mono">2000–2026</td>
+              <td>460 / 460</td>
+              <td class="num">4,472,580 dòng × 84 cột</td>
+            </tr>
+            <tr>
+              <td><strong>05_multimodal_fusion</strong></td>
+              <td>Đầu ra OOT 01+03+04 + Khí dung thật + GFA + Catalog VN</td>
+              <td class="mono">2023–2026</td>
+              <td>460 / 460</td>
+              <td class="num">649,980 dòng (229 vụ)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Tổng quan Kho Dữ liệu</span><span class="mono">05 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 6: KỸ THUẬT ĐẶC TRƯNG NHÁNH 04 -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">05 · Kỹ thuật Đặc trưng Vật lý</div>
+          <h2 class="slide-title">78 Đặc trưng Hạn hán Tích lũy, VPD Tetens &amp; Quán tính 3×3</h2>
+        </div>
+        <span class="badge badge-amber">Nhánh 04 · Zero Future Leakage</span>
+      </div>
+      <div class="grid-3" style="flex:1;">
+        <div class="card">
+          <span class="badge badge-amber">Nhóm 1 · Hạn hán Tích lũy</span>
+          <h3 style="font-size:15px; font-weight:700; margin:10px 0 8px;">Chuỗi Mưa &amp; FWI Trượt</h3>
+          <ul class="clean">
+            <li>Tổng mưa tích lũy nhân quả: <span class="mono">rain_sum_7d/14d/30d</span>.</li>
+            <li>Thiếu hụt mưa so với nền khí hậu học chỉ trên tập Train: <span class="mono">rain_deficit_7d/14d/30d</span>.</li>
+            <li>Chuỗi trượt hạn sâu: <span class="mono">consecutive_dry_days</span>, <span class="mono">fwi_max_7d/14d</span>, <span class="mono">dmc_mean_14d</span>, <span class="mono">dc_mean_14d</span>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-green">Nhóm 2 · Phương trình Tetens</span>
+          <h3 style="font-size:15px; font-weight:700; margin:10px 0 8px;">Thâm hụt Áp suất Hơi (VPD)</h3>
+          <div class="mono" style="background:#F5F6F2; padding:10px; border-radius:8px; font-size:11.5px; margin-bottom:10px; border:1px solid var(--border);">
+            e_s(T) = 0.6108·exp(17.27T/(T+237.3))<br/>VPD = e_s × (1 − RH/100)
+          </div>
+          <ul class="clean">
+            <li>Đo sức hút ẩm của không khí lên tán lá rừng: <span class="mono">vpd_max_kpa</span>, <span class="mono">vpd_mean_7d</span>.</li>
+            <li>Tương tác phi tuyến: <span class="mono">vpd_x_fuel</span>, <span class="mono">fwi_x_fuel</span>, <span class="mono">vpd_x_dry_days</span>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-orange">Nhóm 3 · Quán tính 3×3 &amp; Hiệu quả</span>
+          <h3 style="font-size:15px; font-weight:700; margin:10px 0 8px;">Giảm Mạnh Báo nhầm FP</h3>
+          <ul class="clean">
+            <li>Lân cận Queen-8 quá khứ <span class="mono">[t-3..t-1]</span>: <span class="mono">neighbor_3x3_fire_lag1_3d/7d</span>.</li>
+            <li><strong>+24h:</strong> Precision <span class="mono">38.53% → 41.73%</span> (giảm <strong>-3,383 FP</strong>).</li>
+            <li><strong>+48h:</strong> Precision <span class="mono">39.46% → 45.06%</span> (giảm <strong>-10,989 FP</strong>).</li>
+            <li><strong>+72h:</strong> Precision <span class="mono">41.24% → 45.73%</span> (giảm <strong>-11,822 FP</strong>).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Kỹ thuật Đặc trưng Vật lý</span><span class="mono">06 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 7: 3 LỚP HẬU XỬ LÝ VẬT LÝ NHÁNH 05 -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">06 · Hậu xử lý Vận hành Thương mại</div>
+          <h2 class="slide-title">3 Lớp Cổng Lọc Vật lý trên Nhánh 05_multimodal_fusion</h2>
+        </div>
+        <span class="badge badge-red">Triệt tiêu Báo động giả Nền</span>
+      </div>
+      <div class="grid-3" style="flex:1;">
+        <div class="card" style="border-top:4px solid var(--amber);">
+          <div class="mono" style="font-size:12px; color:var(--amber); font-weight:700;">LỚP 1 · HỌC TỰ ĐỘNG</div>
+          <h3 style="font-size:16px; font-weight:800; margin:6px 0 10px;">Industrial Heat Mask</h3>
+          <p style="font-size:13.5px; line-height:1.55; color:#334155;">Tự động tính tần suất dị nhiệt trên tập Train ngoài vùng rừng trọng điểm để phát hiện <strong>37 / 460 ô lưới</strong> có nguồn nhiệt cố định (nhà máy thép, xi măng, đốt rẫy quanh năm).</p>
+          <div style="margin-top:14px; padding:10px; background:#FFFBEB; border-radius:8px; font-size:12.5px; font-weight:700; color:#B45309;">
+            Biến <span class="mono">industrial_heat_penalty</span> đứng Top 4 đóng góp Kênh A (7.30%).
+          </div>
+        </div>
+        <div class="card" style="border-top:4px solid var(--forest-green);">
+          <div class="mono" style="font-size:12px; color:var(--forest-green); font-weight:700;">LỚP 2 · RÀNG BUỘC NHIÊN LIỆU</div>
+          <h3 style="font-size:16px; font-weight:800; margin:6px 0 10px;">Strict Fuel Gate</h3>
+          <p style="font-size:13.5px; line-height:1.55; color:#334155;">Dựa vào tỷ lệ rừng Sentinel-2 (<span class="mono">forest_prob</span>): khóa cứng xác suất về An toàn nếu <span class="mono">forest_prob &lt; 0.15</span> (đô thị, đồng lúa), và suy giảm mượt tuyến tính trong vùng đệm <span class="mono">[0.15 → 0.30]</span>.</p>
+          <div style="margin-top:14px; padding:10px; background:#ECFDF5; border-radius:8px; font-size:12.5px; font-weight:700; color:#15803D;">
+            Loại bỏ 100% báo nhầm tại các khu đô thị &amp; đồng bằng không có rừng.
+          </div>
+        </div>
+        <div class="card" style="border-top:4px solid #0284C7;">
+          <div class="mono" style="font-size:12px; color:#0284C7; font-weight:700;">LỚP 3 · DẬP TẮT THỦY VĂN</div>
+          <h3 style="font-size:16px; font-weight:800; margin:6px 0 10px;">Rain-Suppression Gate</h3>
+          <p style="font-size:13.5px; line-height:1.55; color:#334155;">Khi lượng mưa 24h đạt <span class="mono">rain_mm &gt;= 12.0 mm</span> hoặc độ ẩm thảm mục mịn <span class="mono">FFMC &lt; 72.0</span>, cổng tự động hạ điểm rủi ro bất chấp quán tính khô hạn ngày trước.</p>
+          <div style="margin-top:14px; padding:10px; background:#F0F9FF; border-radius:8px; font-size:12.5px; font-weight:700; color:#0369A1;">
+            Chặn đứng báo động giả giai đoạn chuyển mùa (tháng 5 &amp; tháng 10).
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · 3 Lớp Cổng Lọc Vật lý</span><span class="mono">07 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 8: KẾT QUẢ NHÁNH 01 -> 04 -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">07 · Thực nghiệm Các Nhánh Thành phần</div>
+          <h2 class="slide-title">Kết quả Kiểm thử Độc lập Nhánh 01 → 04 (Zero-Cheating)</h2>
+        </div>
+        <span class="badge badge-green">Hiệu chỉnh ECE &lt; 0.016</span>
+      </div>
+      <div class="card" style="flex:1;">
+        <table>
+          <thead>
+            <tr>
+              <th>Nhánh Mô hình</th>
+              <th class="num">Mẫu Test</th>
+              <th class="num">Precision</th>
+              <th class="num">Recall</th>
+              <th class="num">F1-Score</th>
+              <th class="num">ROC-AUC</th>
+              <th class="num">PR-AUC</th>
+              <th class="num">ECE</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>01 · SegFormer-B2 (Fuel Gate)</strong></td><td class="num">4,410,012</td><td class="num">88.26%</td><td class="num">94.62%</td><td class="num" style="color:var(--forest-green);">91.33%</td><td class="num">—</td><td class="num">—</td><td class="num">0.00618</td></tr>
+            <tr><td><strong>02a · YOLO11s + ConvNeXt (Độc lập)</strong></td><td class="num">716 ROIs</td><td class="num">87.53%</td><td class="num">94.13%</td><td class="num" style="color:var(--forest-green);">90.71%</td><td class="num">—</td><td class="num">—</td><td class="num">0.05390</td></tr>
+            <tr><td><strong>02b · IoT Edge (Độc lập)</strong></td><td class="num">9,500</td><td class="num">100.00%</td><td class="num">99.86%</td><td class="num">99.93%</td><td class="num">0.9997</td><td class="num">0.9999</td><td class="num">0.00422</td></tr>
+            <tr><td><strong>02b · Satellite Aerosol (5P/AOD)</strong></td><td class="num">1,656</td><td class="num">100.00%</td><td class="num">100.00%</td><td class="num">100.00%</td><td class="num">1.0000</td><td class="num">1.0000</td><td class="num">0.00025</td></tr>
+            <tr><td><strong>03 · Thermal 3-Model (Clean)</strong></td><td class="num">20,583</td><td class="num">72.25%</td><td class="num">79.01%</td><td class="num" style="color:var(--terracotta);">75.48%</td><td class="num">0.8506</td><td class="num">0.8232</td><td class="num">0.00835</td></tr>
+            <tr><td><strong>04 · Weather +24h (3-Model)</strong></td><td class="num">313,720</td><td class="num">41.73%</td><td class="num">46.94%</td><td class="num">44.19%</td><td class="num">0.8832</td><td class="num">0.4347</td><td class="num">0.00615</td></tr>
+            <tr><td><strong>04 · Weather +48h (3-Model)</strong></td><td class="num">313,720</td><td class="num">45.06%</td><td class="num">54.63%</td><td class="num">49.38%</td><td class="num">0.8663</td><td class="num">0.5067</td><td class="num">0.01064</td></tr>
+            <tr><td><strong>04 · Weather +72h (3-Model)</strong></td><td class="num">313,720</td><td class="num">45.73%</td><td class="num">61.84%</td><td class="num">52.58%</td><td class="num">0.8535</td><td class="num">0.5474</td><td class="num">0.01517</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Thực nghiệm Nhánh 01 → 04</span><span class="mono">08 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 9: KẾT QUẢ NHÁNH 05 CELL-LEVEL VS EVENT-WINDOW -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">08 · Đánh giá Hợp nhất Nhánh 05 (Test OOT N = 230,460)</div>
+          <h2 class="slide-title">Đánh giá Song song: Cấp Ô đơn lẻ vs. Cấp Sự kiện Kiểm lâm</h2>
+        </div>
+        <span class="badge badge-orange">100% Pure Real Data</span>
+      </div>
+      <div class="card" style="flex:1;">
+        <table>
+          <thead>
+            <tr>
+              <th>Kênh &amp; Hệ quy chiếu Đánh giá (Vùng rừng &gt;= 0.30)</th>
+              <th class="num">Recall</th>
+              <th class="num">Precision</th>
+              <th class="num">Báo nhầm</th>
+              <th class="num">F1-Score</th>
+              <th class="num">ROC-AUC</th>
+              <th class="num">ECE</th>
+              <th class="num">TB/ngày</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Kênh A · Cell-Level (Toàn 460 ô, Full)</strong></td><td class="num">75.80%</td><td class="num">50.54%</td><td class="num">49.46%</td><td class="num">60.65%</td><td class="num">0.9630</td><td class="num">0.0126</td><td class="num">19.46</td></tr>
+            <tr><td><strong>Kênh A · Cell-Level (PU-Clean, Rừng &gt;= 0.30)</strong></td><td class="num">76.47%</td><td class="num">63.78%</td><td class="num">36.22%</td><td class="num" style="color:var(--terracotta);">69.55%</td><td class="num">0.9690</td><td class="num">0.0085</td><td class="num">15.26</td></tr>
+            <tr style="background:#ECFDF5;"><td><strong>Kênh A · Event-Window 3×3 / ±24h</strong></td><td class="num">92.18%</td><td class="num">93.51%</td><td class="num">6.49%</td><td class="num" style="color:var(--forest-green); font-size:14px;">92.84%</td><td class="num">—</td><td class="num">—</td><td class="num">15.26</td></tr>
+            <tr><td><strong>Kênh B +24h · Cell-Level</strong></td><td class="num">40.12%</td><td class="num">44.50%</td><td class="num">55.50%</td><td class="num">42.20%</td><td class="num">0.8850</td><td class="num">0.0048</td><td class="num">22.04</td></tr>
+            <tr style="background:#FFFBEB;"><td><strong>Kênh B +24h · Event-Window 3×3 / ±24h</strong></td><td class="num">80.53%</td><td class="num">98.31%</td><td class="num">1.69%</td><td class="num" style="color:var(--amber); font-size:14px;">88.54%</td><td class="num">—</td><td class="num">—</td><td class="num">22.04</td></tr>
+            <tr><td><strong>Kênh B +48h · Event-Window 3×3 / ±24h</strong></td><td class="num">85.33%</td><td class="num">94.77%</td><td class="num">5.23%</td><td class="num" style="color:var(--amber);">89.80%</td><td class="num">0.8709</td><td class="num">0.0075</td><td class="num">48.08</td></tr>
+            <tr><td><strong>Kênh B +72h · Event-Window 3×3 / ±24h</strong></td><td class="num">87.16%</td><td class="num">92.33%</td><td class="num">7.67%</td><td class="num" style="color:var(--amber);">89.67%</td><td class="num">0.8588</td><td class="num">0.0093</td><td class="num">70.15</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Kết quả Hợp nhất Nhánh 05</span><span class="mono">09 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 10: BIỂU ĐỒ ĐỐI SÁNH BASELINE (SVG BAR CHART) -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">09 · Đối sánh Học thuật trên Phân phối Tự nhiên</div>
+          <h2 class="slide-title">VNF-AI FireGuard vs. Các Mô hình Baseline (Không Cân bằng lại)</h2>
+        </div>
+        <span class="badge badge-green">Vượt trội cả Cell-Level &amp; Event-Window</span>
+      </div>
+      <div class="card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+        <svg viewBox="0 0 1000 320" style="width:100%; height:290px;">
+          <!-- Horizontal Grid -->
+          <line x1="80" y1="260" x2="960" y2="260" stroke="#CBD5E1" stroke-width="1.5"/>
+          <line x1="80" y1="205" x2="960" y2="205" stroke="#E2E8F0" stroke-dasharray="4,4"/>
+          <line x1="80" y1="150" x2="960" y2="150" stroke="#E2E8F0" stroke-dasharray="4,4"/>
+          <line x1="80" y1="95" x2="960" y2="95" stroke="#E2E8F0" stroke-dasharray="4,4"/>
+          <line x1="80" y1="40" x2="960" y2="40" stroke="#E2E8F0" stroke-dasharray="4,4"/>
+          <text x="65" y="264" font-size="11" text-anchor="end" fill="#64748B">0%</text>
+          <text x="65" y="209" font-size="11" text-anchor="end" fill="#64748B">25%</text>
+          <text x="65" y="154" font-size="11" text-anchor="end" fill="#64748B">50%</text>
+          <text x="65" y="99" font-size="11" text-anchor="end" fill="#64748B">75%</text>
+          <text x="65" y="44" font-size="11" text-anchor="end" fill="#64748B">100%</text>
+
+          <!-- Bars (F1-Score & Precision) -->
+          <!-- 1. VNF-AI ChA Event: F1=92.84, P=93.51 -->
+          <rect x="110" y="55.7" width="38" height="204.3" rx="4" fill="#15803D"/>
+          <rect x="152" y="54.3" width="38" height="205.7" rx="4" fill="#163026"/>
+          <text x="150" y="46" font-size="11.5" font-weight="800" text-anchor="middle" fill="#15803D">92.8%</text>
+          <text x="150" y="282" font-size="11.5" font-weight="700" text-anchor="middle" fill="#163026">VNF-AI ChA</text>
+          <text x="150" y="298" font-size="10.5" text-anchor="middle" fill="#64748B">(Event 3×3)</text>
+
+          <!-- 2. VNF-AI ChB 24h Event: F1=88.54, P=98.31 -->
+          <rect x="245" y="65.2" width="38" height="194.8" rx="4" fill="#D97706"/>
+          <rect x="287" y="43.7" width="38" height="216.3" rx="4" fill="#163026"/>
+          <text x="285" y="36" font-size="11.5" font-weight="800" text-anchor="middle" fill="#D97706">88.5%</text>
+          <text x="285" y="282" font-size="11.5" font-weight="700" text-anchor="middle" fill="#163026">VNF-AI +24h</text>
+          <text x="285" y="298" font-size="10.5" text-anchor="middle" fill="#64748B">(Event 3×3)</text>
+
+          <!-- 3. VNF-AI ChA Cell PU-Clean: F1=69.55, P=63.78 -->
+          <rect x="380" y="107.0" width="38" height="153.0" rx="4" fill="#C2410C"/>
+          <rect x="422" y="119.7" width="38" height="140.3" rx="4" fill="#163026"/>
+          <text x="420" y="99" font-size="11.5" font-weight="800" text-anchor="middle" fill="#C2410C">69.6%</text>
+          <text x="420" y="282" font-size="11.5" font-weight="700" text-anchor="middle" fill="#163026">VNF-AI ChA</text>
+          <text x="420" y="298" font-size="10.5" text-anchor="middle" fill="#64748B">(Ô đơn lẻ Clean)</text>
+
+          <!-- 4. ConvLSTM Baseline: F1=43.6, P=36.2 -->
+          <rect x="530" y="164.1" width="38" height="95.9" rx="4" fill="#94A3B8"/>
+          <rect x="572" y="180.4" width="38" height="79.6" rx="4" fill="#64748B"/>
+          <text x="570" y="156" font-size="11.5" font-weight="700" text-anchor="middle" fill="#475569">43.6%</text>
+          <text x="570" y="282" font-size="11.5" font-weight="600" text-anchor="middle" fill="#475569">ConvLSTM</text>
+          <text x="570" y="298" font-size="10.5" text-anchor="middle" fill="#64748B">(Baseline)</text>
+
+          <!-- 5. TSMixer Baseline: F1=41.5, P=34.8 -->
+          <rect x="665" y="168.7" width="38" height="91.3" rx="4" fill="#94A3B8"/>
+          <rect x="707" y="183.4" width="38" height="76.6" rx="4" fill="#64748B"/>
+          <text x="705" y="160" font-size="11.5" font-weight="700" text-anchor="middle" fill="#475569">41.5%</text>
+          <text x="705" y="282" font-size="11.5" font-weight="600" text-anchor="middle" fill="#475569">TSMixer</text>
+          <text x="705" y="298" font-size="10.5" text-anchor="middle" fill="#64748B">(Baseline)</text>
+
+          <!-- 6. 2D/3D CNN & Base LGBM: F1=38.3 / 36.3 -->
+          <rect x="800" y="175.7" width="38" height="84.3" rx="4" fill="#94A3B8"/>
+          <rect x="842" y="180.1" width="38" height="79.9" rx="4" fill="#CBD5E1"/>
+          <text x="840" y="167" font-size="11.5" font-weight="700" text-anchor="middle" fill="#475569">38.3% / 36.3%</text>
+          <text x="840" y="282" font-size="11.5" font-weight="600" text-anchor="middle" fill="#475569">CNN / Base LGBM</text>
+          <text x="840" y="298" font-size="10.5" text-anchor="middle" fill="#64748B">(Không cổng vật lý)</text>
+        </svg>
+        <div style="display:flex; justify-content:space-between; font-size:12.5px; color:#475569; border-top:1px solid var(--border); padding-top:8px;">
+          <span><strong>Chú thích:</strong> Cột trái (Màu nổi) = <strong>F1-Score</strong> · Cột phải (Xanh đậm/Xám) = <strong>Precision</strong></span>
+          <span>Đánh giá công bằng trên phân phối tự nhiên (không lấy mẫu lại 50/50)</span>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Đối sánh Baseline Học thuật</span><span class="mono">10 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 11: NGÂN SÁCH TUẦN TRA TOP-K -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">10 · Hiệu quả Điều phối Kiểm lâm</div>
+          <h2 class="slide-title">Ngân sách Tuần tra Top-K &amp; Cảnh báo Thương mại (2026-11-13)</h2>
+        </div>
+        <span class="badge badge-amber">Tối ưu Nguồn lực Địa phương</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="font-size:16px; font-weight:800; color:var(--forest-dark); margin-bottom:12px;">Tỷ lệ Bắt trúng theo Ngân sách Tuần tra (3×3)</h3>
+          <table>
+            <thead>
+              <tr><th>Ngân sách Tuần tra / Ngày</th><th class="num">Kênh A (Thực tại)</th><th class="num">Kênh B (+24h)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Top 10 ô / ngày</strong> (2.2% diện tích VN)</td><td class="num">45.76%</td><td class="num">33.54%</td></tr>
+              <tr><td><strong>Top 20 ô / ngày</strong> (4.3% diện tích VN)</td><td class="num">64.29%</td><td class="num">47.39%</td></tr>
+              <tr style="background:#ECFDF5;"><td><strong>Top 30 ô / ngày</strong> (6.5% diện tích VN)</td><td class="num" style="color:var(--forest-green); font-weight:800;">73.64%</td><td class="num" style="color:var(--amber); font-weight:800;">57.43%</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:14px; font-size:13px; color:#475569; line-height:1.5;">
+            Chỉ cần kiểm tra <strong>6.5%</strong> số ô lưới ưu tiên cao nhất mỗi ngày, lực lượng kiểm lâm đã bao phủ được <strong>gần 3/4 tổng số vùng cháy thực tế</strong> toàn quốc.
+          </p>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; font-weight:800; color:var(--forest-dark); margin-bottom:12px;">Ảnh chụp Toàn quốc Ngày 2026-11-13 (460 Ô lưới)</h3>
+          <div class="grid-2" style="gap:12px;">
+            <div style="padding:12px; border-radius:10px; background:#FEF2F2; border:1px solid #FECACA;">
+              <div style="font-size:12px; font-weight:700; color:var(--crimson);">Báo động Đỏ (CRITICAL)</div>
+              <div class="kpi-num mono" style="color:var(--crimson);">1 ô</div>
+            </div>
+            <div style="padding:12px; border-radius:10px; background:#FFF7ED; border:1px solid #FED7AA;">
+              <div style="font-size:12px; font-weight:700; color:var(--terracotta);">Cảnh báo Cao (WARNING)</div>
+              <div class="kpi-num mono" style="color:var(--terracotta);">8 ô</div>
+            </div>
+            <div style="padding:12px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A;">
+              <div style="font-size:12px; font-weight:700; color:var(--amber);">Theo dõi Sớm (WATCH)</div>
+              <div class="kpi-num mono" style="color:var(--amber);">16 ô</div>
+            </div>
+            <div style="padding:12px; border-radius:10px; background:#ECFDF5; border:1px solid #A7F3D0;">
+              <div style="font-size:12px; font-weight:700; color:var(--forest-green);">An toàn (NORMAL)</div>
+              <div class="kpi-num mono" style="color:var(--forest-green);">435 ô</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Ngân sách Tuần tra Top-K</span><span class="mono">11 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 12: ĐỐI CHỨNG 52 VỤ CHÁY THỰC ĐỊA -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">11 · Kiểm chứng Thực địa Lịch sử</div>
+          <h2 class="slide-title">Đối chứng 52 Vụ Cháy Rừng Việt Nam (OOT 2023–2026)</h2>
+        </div>
+        <span class="badge badge-green">Lead-Time Trung bình +3.0 ngày</span>
+      </div>
+      <div class="grid-4" style="margin-bottom:16px;">
+        <div class="card"><div style="font-size:12px; color:#64748B; font-weight:700;">Tổng Sự kiện OOT</div><div class="kpi-num mono" style="color:var(--forest-dark);">52 vụ</div><div style="font-size:12px;">25 Báo chí/VQG + 27 GFA</div></div>
+        <div class="card"><div style="font-size:12px; color:#64748B; font-weight:700;">Đồng thuận Nhãn GT</div><div class="kpi-num mono" style="color:var(--forest-green);">100.0%</div><div style="font-size:12px;">Khớp 52/52 sự kiện</div></div>
+        <div class="card"><div style="font-size:12px; color:#64748B; font-weight:700;">Phát hiện Sự kiện (3×3)</div><div class="kpi-num mono" style="color:var(--terracotta);">96.15%</div><div style="font-size:12px;">Exact: 80.77% · GFA: 96.3%</div></div>
+        <div class="card"><div style="font-size:12px; color:#64748B; font-weight:700;">Cảnh báo Sớm 72h (3×3)</div><div class="kpi-num mono" style="color:var(--amber);">98.08%</div><div style="font-size:12px;">Báo chí/VQG: <strong>100% (25/25)</strong></div></div>
+      </div>
+      <div class="card" style="flex:1;">
+        <table>
+          <thead>
+            <tr><th>Sự kiện Thực tế Tiêu biểu</th><th>Tỉnh</th><th>Thời gian</th><th>Mã Ô</th><th class="num">Kênh A (3×3)</th><th class="num">Cảnh báo Sớm 72h</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>VQG Hoàng Liên (tiểu khu 286, 292a)</strong></td><td>Lào Cai</td><td class="mono">2024-02-19 → 02-22</td><td class="mono">VN_025_2225_10375</td><td class="num" style="color:var(--forest-green);">✓ (0.79)</td><td class="num" style="color:var(--forest-green);">✓ (0.92 · 3d)</td></tr>
+            <tr><td><strong>Cháy rừng Chim Vàn, Bắc Yên</strong></td><td>Sơn La</td><td class="mono">2024-02-19</td><td class="mono">VN_025_2125_10450</td><td class="num" style="color:var(--forest-green);">✓ (0.88)</td><td class="num" style="color:var(--forest-green);">✓ (0.73 · 3d)</td></tr>
+            <tr><td><strong>Cháy rừng Phúc Sơn, Nghĩa Lộ</strong></td><td>Yên Bái</td><td class="mono">2024-03-06 → 03-07</td><td class="mono">VN_025_2150_10450</td><td class="num" style="color:var(--forest-green);">✓ (0.94)</td><td class="num" style="color:var(--forest-green);">✓ (1.00 · 3d)</td></tr>
+            <tr><td><strong>Rừng thông Đèo Prenn / Lâm Viên</strong></td><td>Lâm Đồng</td><td class="mono">2025-03-15 → 03-16</td><td class="mono">VN_025_1200_10850</td><td class="num" style="color:var(--forest-green);">✓ (0.56)</td><td class="num" style="color:var(--forest-green);">✓ (0.57 · 3d)</td></tr>
+            <tr><td><strong>Khu bảo tồn Khe Rỗ (đợt 12–13/04)</strong></td><td>Bắc Giang</td><td class="mono">2025-04-12 → 04-13</td><td class="mono">VN_025_2175_10650</td><td class="num" style="color:var(--forest-green);">✓ (0.56)</td><td class="num" style="color:var(--forest-green);">✓ (0.42 · 3d)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Đối chứng Thực địa 2023–2026</span><span class="mono">12 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 13: BACKEND FASTAPI & KIỂM THỬ -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">12 · Kiến trúc Phần mềm &amp; Kiểm thử</div>
+          <h2 class="slide-title">Backend FastAPI Production, SHA-256 Registry &amp; 37/37 Pytest</h2>
+        </div>
+        <span class="badge badge-green">37 / 37 PASSED</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="font-size:16px; font-weight:800; color:var(--forest-dark); margin-bottom:10px;">Bảo mật &amp; Xác thực Trọng số (<span class="mono">model_registry.yaml</span>)</h3>
+          <ul class="clean">
+            <li>Kiểm tra toàn vẹn chữ ký <strong>SHA-256</strong> khi khởi động ứng dụng cho toàn bộ trọng số: <span class="mono">multimodal_fusion_prod.joblib</span> (<span class="mono">78baad9f...</span>), <span class="mono">thermal_detector_prod.joblib</span> (<span class="mono">08a3350a...</span>), <span class="mono">weather_forecaster_prod.joblib</span> (<span class="mono">8c07be22...</span>).</li>
+            <li>Phục vụ đồng thời API RESTful (<span class="mono">/api/v1/*</span>) và bản build SPA React tại <span class="mono">apps/web/dist</span> chỉ với một lệnh <span class="mono">uvicorn</span>.</li>
+            <li>Tích hợp giải thích nhân quả <strong>TreeSHAP</strong> theo từng ô lưới và giao cắt tài sản <strong>GeoJSON</strong> trong vùng đệm 30km.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3 style="font-size:16px; font-weight:800; color:var(--forest-dark); margin-bottom:10px;">Hệ thống Endpoint RESTful &amp; Kiểm thử Tự động</h3>
+          <ul class="clean">
+            <li><span class="mono">GET /api/v1/system/health</span> &amp; <span class="mono">/audit</span>: Trạng thái sống &amp; chữ ký SHA-256.</li>
+            <li><span class="mono">GET /api/v1/forecast/daily</span> &amp; <span class="mono">/cell/{id}</span>: 460 ô lưới, <span class="mono">rank_daily</span>, FWI/FFMC/VPD.</li>
+            <li><span class="mono">POST /api/v1/smoke/analyze</span> &amp; <span class="mono">GET /smoke/samples</span>: Xác thực ảnh camera/flycam.</li>
+            <li><span class="mono">GET /api/v1/backtest/real-fires</span> &amp; <span class="mono">/metrics/summary</span>: 52 vụ cháy &amp; chỉ số 6 nhánh.</li>
+            <li><strong>Kết quả <span class="mono">pytest -v</span>:</strong> <strong>37 / 37 PASSED</strong> (Unit Tests + Integration SaaS E2E).</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Backend FastAPI &amp; Kiểm thử</span><span class="mono">13 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 14: GIAO DIỆN WEB SAAS 6 TAB -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">13 · Sản phẩm Giao diện Thương mại</div>
+          <h2 class="slide-title">Web SaaS VNF-AI FireGuard — 6 Tab Độc lập (Organic Forestry)</h2>
+        </div>
+        <span class="badge badge-amber">React + Vite + Tailwind + Leaflet</span>
+      </div>
+      <div class="grid-3" style="flex:1;">
+        <div class="card"><span class="badge badge-green">Tab 1</span><h4 style="margin:8px 0 4px; font-weight:800;">Bản đồ Tác chiến</h4><p style="font-size:13px; color:#475569; line-height:1.5;">460 ô lưới Leaflet trên nền Địa hình Esri Topo &amp; Ảnh Vệ tinh, nhãn Hoàng Sa/Trường Sa, Radial Risk Gauge và thanh vật lý.</p></div>
+        <div class="card"><span class="badge badge-amber">Tab 2</span><h4 style="margin:8px 0 4px; font-weight:800;">Điều phối Top-K &amp; Watchlist</h4><p style="font-size:13px; color:#475569; line-height:1.5;">Bảng xếp hạng Top 15/30/460 kèm thanh tiến trình màu, xuất CSV, In Lệnh Trực ban và ghim Watchlist Vườn Quốc gia.</p></div>
+        <div class="card"><span class="badge badge-orange">Tab 3</span><h4 style="margin:8px 0 4px; font-weight:800;">Xác thực AI Khói</h4><p style="font-size:13px; color:#475569; line-height:1.5;">Tải ảnh hiện trường hoặc thử 3 ảnh mẫu thực tế (khói, lửa, sương mù Hard-Negative), vẽ bounding box &amp; khuyến nghị SOP.</p></div>
+        <div class="card"><span class="badge badge-red">Tab 4</span><h4 style="margin:8px 0 4px; font-weight:800;">Đối chứng Thực địa</h4><p style="font-size:13px; color:#475569; line-height:1.5;">Tra cứu toàn bộ 52 vụ cháy Việt Nam (2023–2026), lọc Báo chí/VQG vs GFA &gt;= 150ha và nhảy nhanh tới ô lưới bản đồ.</p></div>
+        <div class="card"><span class="badge badge-green">Tab 5</span><h4 style="margin:8px 0 4px; font-weight:800;">Hiệu năng &amp; Đối sánh</h4><p style="font-size:13px; color:#475569; line-height:1.5;">Chuyển đổi Cấp Sự kiện 3×3/±24h vs Ô đơn lẻ PU-Clean, biểu đồ cột Recharts đối sánh với ConvLSTM, TSMixer, CNN.</p></div>
+        <div class="card"><span class="badge badge-amber">Tab 6</span><h4 style="margin:8px 0 4px; font-weight:800;">Giải thích Thông số</h4><p style="font-size:13px; color:#475569; line-height:1.5;">Từ điển tra cứu 3 nhóm màu phân biệt: Chỉ số AI &amp; Thống kê, Vật lý Rừng &amp; 3 Cổng Lọc, Quy trình Phễu 4 Cấp SOP.</p></div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Giao diện Web SaaS 6 Tab</span><span class="mono">14 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 15: MÔ PHỎNG BỐ CỤC SAAS -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">14 · Trải nghiệm Thị giác Thực tế</div>
+          <h2 class="slide-title">Hệ thống Thẩm mỹ "Organic Forestry &amp; Editorial SaaS"</h2>
+        </div>
+        <span class="badge badge-green">Typography 16px · Việt hóa 100%</span>
+      </div>
+      <div class="card" style="flex:1; display:grid; grid-template-columns:230px 1fr; gap:16px; padding:14px; background:#F5F6F2;">
+        <div style="background:linear-gradient(180deg, #163026, #1E3F32); border-radius:12px; padding:16px; color:#F4F7F5; display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <div style="font-weight:800; font-size:15px; margin-bottom:10px;">VNF-AI FireGuard</div>
+            <div style="background:rgba(16,185,129,0.16); border:1px solid rgba(52,211,153,0.3); padding:8px 10px; border-radius:8px; font-size:11.5px; margin-bottom:14px;">● Hệ thống Trực tuyến<br/><span class="mono">460 Ô lưới Hoạt động</span></div>
+            <div style="display:flex; flex-direction:column; gap:6px; font-size:12px;">
+              <div style="background:rgba(255,255,255,0.14); border-left:3px solid #D97706; padding:7px 10px; border-radius:6px; font-weight:700;">1. Bản đồ Tác chiến</div>
+              <div style="padding:6px 10px; color:#CFE0D8;">2. Điều phối Top-K</div>
+              <div style="padding:6px 10px; color:#CFE0D8;">3. Xác thực AI Khói</div>
+              <div style="padding:6px 10px; color:#CFE0D8;">4. Đối chứng Thực địa</div>
+              <div style="padding:6px 10px; color:#CFE0D8;">5. Hiệu năng &amp; Đối sánh</div>
+              <div style="padding:6px 10px; color:#CFE0D8;">6. Giải thích Thông số</div>
+            </div>
+          </div>
+          <div style="font-size:11px; color:#B8CEC4; border-top:1px solid rgba(255,255,255,0.1); padding-top:8px;">Dữ liệu Thực tế v2 · SHA-256</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div style="background:#FFFFFF; border:1px solid #E2E6DF; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:14px; color:#163026;">Bản đồ Tác chiến Cháy rừng Toàn quốc</strong>
+            <span class="mono" style="font-size:12px; background:#F5F6F2; padding:4px 10px; border-radius:6px;">Ngày bản tin: 2026-11-13</span>
+          </div>
+          <div class="grid-4" style="gap:10px;">
+            <div class="card" style="padding:10px;"><span style="font-size:11px; font-weight:700; color:#B91C1C;">● Báo động Đỏ</span><div class="mono" style="font-size:20px; font-weight:800; color:#B91C1C;">1</div></div>
+            <div class="card" style="padding:10px;"><span style="font-size:11px; font-weight:700; color:#C2410C;">● Cảnh báo Cao</span><div class="mono" style="font-size:20px; font-weight:800; color:#C2410C;">8</div></div>
+            <div class="card" style="padding:10px;"><span style="font-size:11px; font-weight:700; color:#B45309;">● Theo dõi Sớm</span><div class="mono" style="font-size:20px; font-weight:800; color:#B45309;">16</div></div>
+            <div class="card" style="padding:10px;"><span style="font-size:11px; font-weight:700; color:#15803D;">● An toàn</span><div class="mono" style="font-size:20px; font-weight:800; color:#15803D;">435</div></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:12px; flex:1;">
+            <div class="card" style="background:#E5ECE8; display:flex; align-items:center; justify-content:center; text-align:center; color:#163026; font-weight:700; font-size:13px;">
+              Bản đồ Leaflet 460 Ô lưới<br/>(Esri World Topo + Ảnh Vệ tinh)<br/>Chủ quyền Hoàng Sa &amp; Trường Sa
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
+              <div style="font-weight:800; font-size:13px; color:#163026;">Ngăn Chi tiết Ô lưới</div>
+              <div style="font-size:12px; color:#475569;">• Vòng tròn Rủi ro (Radial Gauge)<br/>• Thanh vật lý: FWI, FFMC, VPD, Ngày khô<br/>• Trạng thái Mặt nạ Nhiệt Cố định<br/>• Lý do kích hoạt Tiếng Việt</div>
+              <span class="badge badge-green" style="text-align:center;">Build Vite 0 lỗi TypeScript</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Giao diện SaaS Thương mại</span><span class="mono">15 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 16: HẠN CHẾ & LỘ TRÌNH -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="slide-kicker">15 · Tự đánh giá &amp; Định hướng</div>
+          <h2 class="slide-title">Hạn chế Hiện tại &amp; Lộ trình Hoàn thiện Tiếp theo</h2>
+        </div>
+        <span class="badge badge-amber">Sẵn sàng Bảo vệ Đồ án</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <span class="badge badge-orange">3 Hạn chế Khách quan</span>
+          <h3 style="font-size:16px; font-weight:800; margin:10px 0;">Điểm cần Tiếp tục Cải thiện</h3>
+          <ul class="clean">
+            <li><strong>Độ phân giải lưới 0.25° (~27.8 km):</strong> Phù hợp điều phối cấp tỉnh/hạt kiểm lâm, chưa tự khoanh vùng đến từng lô rừng nhỏ nếu không có ảnh camera/flycam kèm theo.</li>
+            <li><strong>Phụ thuộc mây &amp; chu kỳ vệ tinh:</strong> Tín hiệu nhiệt FIRMS có thể bị che khuất trong các ngày mây dày kéo dài.</li>
+            <li><strong>Khí dung vệ tinh 02b theo tháng:</strong> Dữ liệu Sentinel-5P CO &amp; MODIS AOD trên 460 ô lưới hiện đang tổng hợp theo chu kỳ tháng.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <span class="badge badge-green">Lộ trình Triển khai Tiếp theo</span>
+          <h3 style="font-size:16px; font-weight:800; margin:10px 0;">Mở rộng Vận hành Thực tế</h3>
+          <ul class="clean">
+            <li><strong>Đồng bộ Thời gian thực (Live Ingestion):</strong> Tự động hóa lịch chạy hằng ngày kết nối trực tiếp NASA FIRMS NRT API &amp; Open-Meteo 72h.</li>
+            <li><strong>Đóng gói Docker Production:</strong> Hoàn thiện <span class="mono">Dockerfile</span> / <span class="mono">docker-compose.yml</span> chạy trọn bộ API + Web SPA chỉ với 1 lệnh.</li>
+            <li><strong>Kịch bản Demo Hội đồng:</strong> Chuẩn bị bộ test live 3 tình huống (Cháy thực tế, Dự báo sớm VQG, Lọc sương mù camera) để trình diễn trực tiếp.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer"><span>VNF-AI FireGuard · Hạn chế &amp; Lộ trình</span><span class="mono">16 / 17</span></div>
+    </section>
+
+    <!-- SLIDE 17: KẾT LUẬN -->
+    <section class="slide slide-cover">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span class="badge" style="background:rgba(52,211,153,0.2); color:#6EE7B7; border:1px solid rgba(110,231,183,0.4);">TỔNG KẾT TIẾN TRÌNH DỰ ÁN PBL6</span>
+        <span class="mono" style="font-size:13px; color:#B8CEC4;">VNF-AI FireGuard · 2026</span>
+      </div>
+      <div>
+        <h2 style="font-size:38px; font-weight:800; line-height:1.2; margin-bottom:16px;">
+          Sẵn sàng Triển khai &amp; Bảo vệ Hội đồng
+        </h2>
+        <p style="font-size:17px; color:#D5E3DC; max-width:820px; line-height:1.6;">
+          Hệ thống hoàn thành trọn vẹn chuỗi khép kín từ Dữ liệu sạch Zero-Cheating → Mô hình Đa phương thức 6 Nhánh + 3 Cổng Vật lý → Kiểm chứng 52 Vụ cháy Thực tế → Backend FastAPI (37/37 tests) → Giao diện SaaS 6 Tab.
+        </p>
+      </div>
+      <div class="grid-3">
+        <div class="card-dark"><div style="font-size:12px; color:#B8CEC4;">Kênh A Sự kiện 3×3 / ±24h</div><div class="kpi-num mono" style="color:#34D399;">92.84% F1</div><div style="font-size:12px; color:#CFE0D8;">Chỉ 15.26 cảnh báo/ngày</div></div>
+        <div class="card-dark"><div style="font-size:12px; color:#B8CEC4;">Đối chứng 52 Vụ Cháy VN</div><div class="kpi-num mono" style="color:#FBBF24;">98.08% Hit</div><div style="font-size:12px; color:#CFE0D8;">Báo sớm trước +3.0 ngày</div></div>
+        <div class="card-dark"><div style="font-size:12px; color:#B8CEC4;">Kiểm thử &amp; Chi phí</div><div class="kpi-num mono" style="color:#34D399;">37/37 · $0</div><div style="font-size:12px; color:#CFE0D8;">100% CPU local &amp; Web SPA 0 lỗi</div></div>
+      </div>
+      <div class="slide-footer">
+        <span>Trân trọng cảm ơn Thầy/Cô và Hội đồng!</span>
+        <span class="mono">17 / 17</span>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Navigation Controls -->
+  <div class="controls">
+    <button class="btn" id="prevBtn" type="button">← Trước</button>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="mono" id="counter">01 / 17</span>
+    <button class="btn" id="nextBtn" type="button">Sau →</button>
+    <button class="btn btn-primary" onclick="window.print()" type="button">In / Xuất PDF (16:9)</button>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const fill = document.getElementById('progressFill');
+    let idx = 0;
+
+    function show(n) {
+      idx = Math.max(0, Math.min(slides.length - 1, n));
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      const num = String(idx + 1).padStart(2, '0');
+      const total = String(slides.length).padStart(2, '0');
+      counter.textContent = `${num} / ${total}`;
+      fill.style.width = `${((idx + 1) / slides.length) * 100}%`;
+    }
+
+    document.getElementById('prevBtn').addEventListener('click', () => show(idx - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => show(idx + 1));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        show(idx + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        show(idx - 1);
+      } else if (e.key === 'Home') {
+        show(0);
+      } else if (e.key === 'End') {
+        show(slides.length - 1);
+      }
+    });
+
+    show(0);
+  </script>
+</body>
+</html>

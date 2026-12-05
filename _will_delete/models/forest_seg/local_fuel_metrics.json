@@ -1,0 +1,321 @@
+{
+  "model": "Stage01 fuel segmentation (torchvision_unet_resnet34, 9ch, 3 classes)",
+  "mode": "local-test",
+  "device": "cpu",
+  "n_patches": {
+    "train": 48,
+    "test": 16,
+    "val": 16
+  },
+  "data_provenance": {
+    "synthetic_offline": 80
+  },
+  "synthetic_patches_in_use": 80,
+  "pretrain_rgb": {
+    "samples": 26,
+    "loss": 0.6780591011047363
+  },
+  "calibration": {
+    "temperature": 0.29147666692733765,
+    "ece_before": 0.21328297939021468,
+    "ece_after": 0.16694935726089
+  },
+  "test_argmax": {
+    "per_class": {
+      "non_burnable": {
+        "iou": 0.0009718270348254719,
+        "precision": 0.9765100671140939,
+        "recall": 0.0009718497540318407,
+        "support_px": 299429
+      },
+      "dense_forest": {
+        "iou": 0.5957679205631325,
+        "precision": 0.5957684888932134,
+        "recall": 0.9999983988010223,
+        "support_px": 624532
+      },
+      "surface_fuel": {
+        "iou": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "support_px": 124615
+      }
+    },
+    "miou": 0.19891324919931933,
+    "fuel_argmax": {
+      "iou": 0.7146339020399987,
+      "precision": 0.7146386740921779,
+      "recall": 0.9999906560394689
+    },
+    "pixel_acc": 0.5958766937255859
+  },
+  "test_gated": {
+    "per_class": {
+      "non_burnable": {
+        "iou": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "support_px": 299429
+      },
+      "dense_forest": {
+        "iou": 0.5956001281738281,
+        "precision": 0.5956001281738281,
+        "recall": 1.0,
+        "support_px": 624532
+      },
+      "surface_fuel": {
+        "iou": 0.0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "support_px": 124615
+      }
+    },
+    "miou": 0.19853337605794272,
+    "fuel_argmax": {
+      "iou": 0.714442253112793,
+      "precision": 0.714442253112793,
+      "recall": 1.0
+    },
+    "pixel_acc": 0.5956001281738281
+  },
+  "test_fuel_gate": {
+    "iou": 0.714442253112793,
+    "precision": 0.714442253112793,
+    "recall": 1.0,
+    "threshold": 0.5
+  },
+  "test_by_ecoregion": {
+    "bac_trung_bo": {
+      "n_patches": 3,
+      "per_class": {
+        "non_burnable": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 32912
+        },
+        "dense_forest": {
+          "iou": 0.7904307047526041,
+          "precision": 0.7904307047526041,
+          "recall": 1.0,
+          "support_px": 155405
+        },
+        "surface_fuel": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 8291
+        }
+      },
+      "miou": 0.2634769015842014,
+      "fuel_argmax": {
+        "iou": 0.8326009114583334,
+        "precision": 0.8326009114583334,
+        "recall": 1.0
+      },
+      "pixel_acc": 0.7904307047526041,
+      "fuel_gate": {
+        "iou": 0.8326009114583334,
+        "precision": 0.8326009114583334,
+        "recall": 1.0,
+        "threshold": 0.5
+      }
+    },
+    "dong_bac": {
+      "n_patches": 1,
+      "per_class": {
+        "non_burnable": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 2959
+        },
+        "dense_forest": {
+          "iou": 0.8632659912109375,
+          "precision": 0.8632659912109375,
+          "recall": 1.0,
+          "support_px": 56575
+        },
+        "surface_fuel": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 6002
+        }
+      },
+      "miou": 0.2877553304036458,
+      "fuel_argmax": {
+        "iou": 0.9548492431640625,
+        "precision": 0.9548492431640625,
+        "recall": 1.0
+      },
+      "pixel_acc": 0.8632659912109375,
+      "fuel_gate": {
+        "iou": 0.9548492431640625,
+        "precision": 0.9548492431640625,
+        "recall": 1.0,
+        "threshold": 0.5
+      }
+    },
+    "dong_nam_bo": {
+      "n_patches": 3,
+      "per_class": {
+        "non_burnable": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 96389
+        },
+        "dense_forest": {
+          "iou": 0.421173095703125,
+          "precision": 0.421173095703125,
+          "recall": 1.0,
+          "support_px": 82806
+        },
+        "surface_fuel": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 17413
+        }
+      },
+      "miou": 0.14039103190104166,
+      "fuel_argmax": {
+        "iou": 0.5097401936848959,
+        "precision": 0.5097401936848959,
+        "recall": 1.0
+      },
+      "pixel_acc": 0.421173095703125,
+      "fuel_gate": {
+        "iou": 0.5097401936848959,
+        "precision": 0.5097401936848959,
+        "recall": 1.0,
+        "threshold": 0.5
+      }
+    },
+    "other": {
+      "n_patches": 2,
+      "per_class": {
+        "non_burnable": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 96789
+        },
+        "dense_forest": {
+          "iou": 0.24739837646484375,
+          "precision": 0.24739837646484375,
+          "recall": 1.0,
+          "support_px": 32427
+        },
+        "surface_fuel": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 1856
+        }
+      },
+      "miou": 0.08246612548828125,
+      "fuel_argmax": {
+        "iou": 0.26155853271484375,
+        "precision": 0.26155853271484375,
+        "recall": 1.0
+      },
+      "pixel_acc": 0.24739837646484375,
+      "fuel_gate": {
+        "iou": 0.26155853271484375,
+        "precision": 0.26155853271484375,
+        "recall": 1.0,
+        "threshold": 0.5
+      }
+    },
+    "tay_bac": {
+      "n_patches": 3,
+      "per_class": {
+        "non_burnable": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 11470
+        },
+        "dense_forest": {
+          "iou": 0.6343485514322916,
+          "precision": 0.6343485514322916,
+          "recall": 1.0,
+          "support_px": 124718
+        },
+        "surface_fuel": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 60420
+        }
+      },
+      "miou": 0.2114495171440972,
+      "fuel_argmax": {
+        "iou": 0.9416605631510416,
+        "precision": 0.9416605631510416,
+        "recall": 1.0
+      },
+      "pixel_acc": 0.6343485514322916,
+      "fuel_gate": {
+        "iou": 0.9416605631510416,
+        "precision": 0.9416605631510416,
+        "recall": 1.0,
+        "threshold": 0.5
+      }
+    },
+    "tay_nguyen": {
+      "n_patches": 4,
+      "per_class": {
+        "non_burnable": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 58910
+        },
+        "dense_forest": {
+          "iou": 0.6584205627441406,
+          "precision": 0.6584205627441406,
+          "recall": 1.0,
+          "support_px": 172601
+        },
+        "surface_fuel": {
+          "iou": 0.0,
+          "precision": 0.0,
+          "recall": 0.0,
+          "support_px": 30633
+        }
+      },
+      "miou": 0.21947352091471353,
+      "fuel_argmax": {
+        "iou": 0.7752761840820312,
+        "precision": 0.7752761840820312,
+        "recall": 1.0
+      },
+      "pixel_acc": 0.6584205627441406,
+      "fuel_gate": {
+        "iou": 0.7752761840820312,
+        "precision": 0.7752761840820312,
+        "recall": 1.0,
+        "threshold": 0.5
+      }
+    }
+  },
+  "targets": {
+    "miou": 0.85,
+    "fuel_recall": 0.92
+  },
+  "targets_met": false,
+  "commercial_valid": false,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.5364658311009407,
+      "val_miou": 0.25292100414010904,
+      "val_fuel_recall": 1.0
+    }
+  ],
+  "checkpoint_path": "models/forest_seg/local_fuel_ckpt.pt",
+  "preview_plot": "reports/01_forest_seg_local-test_preview.png"
+}

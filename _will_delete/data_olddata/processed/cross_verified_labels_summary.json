@@ -1,0 +1,30 @@
+{
+  "total_rows": 825240,
+  "observed_rows": 734160,
+  "unobserved_nan_rows": 91080,
+  "raw_positive_count": 21665,
+  "clean_positive_count": 19461,
+  "removed_positive_count": 2204,
+  "retention_rate_pct": 89.83,
+  "tier_counts": {
+    "negative_clean": 712495,
+    "unobserved_nan": 91080,
+    "tier2_cross_verified_ffmc_and_forest": 19461,
+    "rejected_wet_fuel_no_smoke": 2111,
+    "rejected_low_forest_mask": 84,
+    "rejected_negative_source": 9
+  },
+  "ecoregion_clean_positives": {
+    "bac_trung_bo": 3515,
+    "dong_bac": 3344,
+    "dong_nam_bo": 900,
+    "other": 972,
+    "tay_bac": 4412,
+    "tay_nguyen": 6318
+  },
+  "thresholds": {
+    "min_forest_mask_ratio": 0.2,
+    "ffmc_threshold": 78.0,
+    "smoke_prob_threshold": 0.5
+  }
+}

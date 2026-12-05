@@ -1,0 +1,128 @@
+/* apps/web/assets/css/app.css (v2.0)
+ * Tinh chỉnh giao diện SaaS VNF-AI FireGuard chuẩn tiếng Việt, sắc nét trên mọi màn hình 1280px–1920px.
+ */
+
+html, body {
+  font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.font-mono {
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidebar Nav Buttons */
+.nav-btn {
+  color: #475569;
+  background: transparent;
+}
+.dark .nav-btn {
+  color: #94a3b8;
+}
+.nav-btn:hover {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+.dark .nav-btn:hover {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+.nav-btn.active {
+  background-color: #0284c7;
+  color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.28);
+}
+
+/* Top Header Channel & Horizon Pills */
+.mode-pill {
+  color: #475569;
+  background: transparent;
+}
+.dark .mode-pill {
+  color: #94a3b8;
+}
+.mode-pill.active {
+  background-color: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+}
+.dark .mode-pill.active {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.hz-btn {
+  color: #64748b;
+}
+.dark .hz-btn {
+  color: #94a3b8;
+}
+.hz-btn.active {
+  background-color: #0284c7;
+  color: #ffffff;
+}
+
+/* Map Alert Filter Pills */
+.alert-filter-pill {
+  background-color: #ffffff;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+.dark .alert-filter-pill {
+  background-color: #1e293b;
+  color: #cbd5e1;
+  border-color: #334155;
+}
+.alert-filter-pill.active {
+  background-color: #0f172a;
+  color: #ffffff;
+  border-color: #0f172a;
+}
+.dark .alert-filter-pill.active {
+  background-color: #38bdf8;
+  color: #0f172a;
+  border-color: #38bdf8;
+}
+
+/* Smoke Preset Buttons */
+.smoke-sample-btn {
+  background-color: #f8fafc;
+}
+.dark .smoke-sample-btn {
+  background-color: #1e293b;
+}
+.smoke-sample-btn.active {
+  border-color: #0284c7 !important;
+  background-color: #f0f9ff;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.18);
+}
+.dark .smoke-sample-btn.active {
+  background-color: rgba(2, 132, 199, 0.18);
+}
+
+/* Pulse Animation for CRITICAL Grid Cells on Map */
+@keyframes pulseCriticalCell {
+  0% { stroke-width: 2px; stroke-opacity: 1; }
+  50% { stroke-width: 3.5px; stroke-opacity: 0.65; }
+  100% { stroke-width: 2px; stroke-opacity: 1; }
+}
+
+.leaflet-critical-pulse {
+  animation: pulseCriticalCell 1.8s infinite ease-in-out;
+}
+
+/* Custom Clean Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}

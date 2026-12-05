@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VNF-AI Command Center — Hệ thống Giám sát & Cảnh báo Sớm Cháy rừng Quốc gia</title>
+
+  <!-- Fonts: Be Vietnam Pro & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js 4.4.3 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="assets/css/theme.css" />
+  <link rel="stylesheet" href="assets/css/layout.css" />
+  <link rel="stylesheet" href="assets/css/panels.css" />
+</head>
+<body>
+  <!-- 1. TOP COMMAND BAR (Compact 1-Row National Command Header) -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-logo" title="Hệ thống Giám sát & Cảnh báo Sớm Cháy rừng Quốc gia">🔥</div>
+      <div>
+        <div class="brand-title-row">
+          <h1 class="brand-title">VNF-AI Wildfire Command Center</h1>
+          <span class="tag-b2b">6-MODEL PROD</span>
+        </div>
+        <div class="brand-sub">Giám sát Cháy rừng Đa phương thức & Dự báo Sớm 24h–72h (460 Ô lưới 0.25°)</div>
+      </div>
+      <div id="healthBadge" class="health-pill" title="Trạng thái xác thực 6 nhánh mô hình Production">
+        <span class="dot"></span>
+        <span id="healthText">Đang kết nối 6 mô hình...</span>
+      </div>
+    </div>
+
+    <!-- CENTER: 2-CHANNEL VIEW MODE SWITCHER (Channel A Active Fire vs Channel B Future Risk 24h/48h/72h) -->
+    <div class="channel-switcher" id="channelSwitcher" role="tablist" aria-label="Chế độ hiển thị bản đồ">
+      <button type="button" class="channel-btn" data-channel="active" id="btnChannelActive" title="Kênh A: Phát hiện & Xác thực cháy đang diễn ra (Nhiệt FIRMS + Khói 02a/02b + Cổng Rừng 01)">
+        <span class="ch-icon">🔥</span>
+        <span class="ch-text">
+          <strong>Kênh A: Cháy Thực tại</strong>
+          <small>Active Fire Fusion</small>
+        </span>
+      </button>
+      <div class="channel-forecast-group active" id="channelForecastGroup">
+        <button type="button" class="channel-btn active" data-channel="forecast" id="btnChannelForecast" title="Kênh B: Dự báo nguy cơ bùng phát cháy 24h, 48h, 72h tới">
+          <span class="ch-icon">⚡</span>
+          <span class="ch-text">
+            <strong>Kênh B: Dự báo Nguy cơ</strong>
+            <small>Early Warning</small>
+          </span>
+        </button>
+        <div class="horizon-pills" id="horizonSwitcher">
+          <button type="button" class="hz-pill active" data-horizon="24h">+24h</button>
+          <button type="button" class="hz-pill" data-horizon="48h">+48h</button>
+          <button type="button" class="hz-pill" data-horizon="72h">+72h</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: QUICK FILTERS, DATE, EXPORT, SMOKE AI DEMO & THEME TOGGLE -->
+    <div class="topbar-controls">
+      <div class="control-item" title="Chọn ngày phát bản tin">
+        <label for="issueDateSelect">Ngày</label>
+        <input type="date" id="issueDateSelect" />
+      </div>
+
+      <div class="control-item" title="Lọc nhanh theo cấp độ cảnh báo thương mại">
+        <label for="alertLevelFilter">Mức báo động</label>
+        <select id="alertLevelFilter">
+          <option value="ALL">Tất cả (460 ô)</option>
+          <option value="CRITICAL">🔴 CRITICAL (Khẩn cấp)</option>
+          <option value="WARNING">🟠 WARNING (Cảnh báo)</option>
+          <option value="WATCH">🟡 WATCH (Theo dõi)</option>
+          <option value="NORMAL">🟢 NORMAL (An toàn)</option>
+        </select>
+      </div>
+
+      <div class="control-item" title="Lọc theo vùng sinh thái hoặc tỉnh thành">
+        <label for="regionFilter">Khu vực</label>
+        <select id="regionFilter">
+          <option value="ALL">Toàn quốc (63 tỉnh)</option>
+        </select>
+      </div>
+
+      <div class="control-item live-toggle-wrap" title="Dự báo thời gian thực qua Open-Meteo NWP">
+        <label class="live-switch">
+          <input type="checkbox" id="liveMeteoToggle" />
+          <span class="live-slider"></span>
+          <span class="live-label">NWP Live</span>
+        </label>
+      </div>
+
+      <div class="export-group" title="Xuất dữ liệu cảnh báo 460 ô lưới">
+        <button type="button" id="btnExportCsv" class="btn-outline btn-sm">⬇ CSV</button>
+        <button type="button" id="btnExportJson" class="btn-outline btn-sm">⬇ JSON</button>
+      </div>
+
+      <button type="button" id="btnOpenSmokeModal" class="btn-accent btn-sm" title="Demo nhận diện khói & lửa từ ảnh bằng AI (Nhánh 02a)">
+        📷 AI Khói
+      </button>
+
+      <button type="button" id="btnOpenAuditModal" class="btn-outline btn-sm" title="Báo cáo Kiểm toán 6 Mô hình & Đối chứng Thực địa">
+        🛡️ Kiểm toán
+      </button>
+
+      <button type="button" id="btnThemeToggle" class="btn-icon" title="Chuyển đổi giao diện Sáng / Tối">
+        🌙
+      </button>
+    </div>
+  </header>
+
+  <!-- 2. DATA QUALITY / FILTER STATUS BANNER (Hidden unless active) -->
+  <div id="dataQualityBanner" class="dq-banner hidden" role="status">
+    <div class="dq-icon">⚠️</div>
+    <div class="dq-content">
+      <div class="dq-title" id="dqBannerTitle">Cảnh báo</div>
+      <div class="dq-desc" id="dqBannerDesc"></div>
+    </div>
+  </div>
+
+  <!-- 3. MAIN 3-COLUMN COMMAND CENTER WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT DRAWER: NATIONAL KPIs + TOP 10 HOTSPOTS + COLLAPSIBLE B2B TOOLS -->
+    <aside class="panel panel-left">
+      <!-- 4 Clean Commercial Alert KPIs -->
+      <section class="kpi-grid">
+        <div class="kpi-card kpi-crit" data-filter-click="CRITICAL" title="Nhấp để lọc các ô CRITICAL">
+          <div class="kpi-lbl">🔴 CRITICAL (Khẩn cấp)</div>
+          <div class="kpi-val mono" id="kpiCriticalCount">0</div>
+          <div class="kpi-sub">Xác thực cháy / Rủi ro tột đỉnh</div>
+        </div>
+        <div class="kpi-card kpi-warn" data-filter-click="WARNING" title="Nhấp để lọc các ô WARNING">
+          <div class="kpi-lbl">🟠 WARNING (Cảnh báo)</div>
+          <div class="kpi-val mono" id="kpiWarningCount">0</div>
+          <div class="kpi-sub">Cảnh báo sớm 24h–72h cao</div>
+        </div>
+        <div class="kpi-card kpi-watch" data-filter-click="WATCH" title="Nhấp để lọc các ô WATCH">
+          <div class="kpi-lbl">🟡 WATCH (Theo dõi)</div>
+          <div class="kpi-val mono" id="kpiWatchCount">0</div>
+          <div class="kpi-sub">Thời tiết khô / Nhiên liệu khô</div>
+        </div>
+        <div class="kpi-card kpi-topcell" id="kpiTopCellCard" title="Nhấp để phóng tới ô nguy cơ cao nhất">
+          <div class="kpi-lbl">🎯 Ô Nguy cơ Cao nhất</div>
+          <div class="kpi-val mono" id="kpiTopCellProb">--%</div>
+          <div class="kpi-sub" id="kpiTopCellId">Đang tải...</div>
+        </div>
+      </section>
+
+      <!-- Active View Summary Strip -->
+      <div class="view-status-strip">
+        <span id="activeChannelLabel">Kênh B: Dự báo +24h</span>
+        <span class="mono" id="filteredCellCountLabel">460 / 460 ô</span>
+      </div>
+
+      <!-- TOP 10 HOTSPOTS RANKING TABLE -->
+      <section class="card-section flex-grow-section">
+        <div class="section-head">
+          <h2>Top 10 Ô lưới Nguy cơ Cao nhất</h2>
+          <span class="badge-subtle" id="targetDateBadge">24h–72h</span>
+        </div>
+        <div class="hotspot-table-wrap">
+          <table class="hotspot-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tỉnh / Mã ô</th>
+                <th>Mức</th>
+                <th id="thScoreCol">Dự báo</th>
+                <th>Rừng</th>
+              </tr>
+            </thead>
+            <tbody id="topHotspotsBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- COLLAPSIBLE ADVANCED B2B TOOLS (Asset GeoJSON & NRT 10m Hotspots) -->
+      <details class="card-section collapsible-card">
+        <summary class="collapsible-summary">
+          <span>🌲 Giám sát Tài sản Doanh nghiệp (GeoJSON) & Vệ tinh NRT</span>
+          <span class="chev">▾</span>
+        </summary>
+        <div class="collapsible-body">
+          <div class="asset-controls">
+            <input type="text" id="assetNameInput" placeholder="Tên lô rừng / tuyến điện..." value="Khu bảo tồn & Hành lang lưới điện 500kV" />
+            <div class="btn-row">
+              <button type="button" id="btnSampleForrest" class="btn-secondary btn-xs">Mẫu Lô rừng</button>
+              <button type="button" id="btnSampleGridLine" class="btn-secondary btn-xs">Mẫu Tuyến điện</button>
+              <label for="geojsonFileInput" class="btn-secondary btn-xs file-lbl">Tải GeoJSON</label>
+              <input type="file" id="geojsonFileInput" accept=".geojson,.json" class="hidden" />
+            </div>
+            <textarea id="geojsonTextarea" rows="2" class="mono" placeholder='{"type": "Polygon", "coordinates": [...]}'></textarea>
+            <div class="btn-row">
+              <button type="button" id="btnRunIntersect" class="btn-primary btn-xs">Phân tích Vùng đệm 30km</button>
+              <button type="button" id="btnClearAsset" class="btn-secondary btn-xs">Xóa vùng</button>
+            </div>
+          </div>
+          <div id="assetIntersectResult" class="asset-result hidden"></div>
+
+          <hr class="divider-line" />
+          <div class="section-head" style="margin-top:6px;">
+            <h2>Vệ tinh Nhiệt NRT (FIRMS/Himawari)</h2>
+            <div style="display:flex; gap:4px;">
+              <button type="button" id="btnSimulateFire" class="btn-secondary btn-xs">Mô phỏng</button>
+              <button type="button" id="btnRefreshNrt" class="btn-secondary btn-xs">Quét</button>
+            </div>
+          </div>
+          <div id="nrtStatusBanner" class="nrt-status-bar">Đang khởi tạo luồng vệ tinh NRT...</div>
+          <div id="nrtEventsList" class="nrt-events-list"></div>
+          <div id="saasConfigContainer" class="hidden"></div>
+        </div>
+      </details>
+    </aside>
+
+    <!-- CENTER: INTERACTIVE GEOSPATIAL MAP (460 VN_025 CELLS + SOVEREIGN ISLANDS + LAYER TOGGLES) -->
+    <section class="map-stage">
+      <!-- Floating Top Map Toolbar -->
+      <div class="map-toolbar">
+        <div class="map-layer-toggles">
+          <label class="layer-chip" title="Hiển thị tỷ lệ độ phủ rừng chuẩn hóa từ Nhánh 01 (SegFormer/U-Net)">
+            <input type="checkbox" id="toggleForestLayer" />
+            <span>🌲 Lớp Nhiên liệu Rừng (01)</span>
+          </label>
+          <label class="layer-chip active-chip" title="Hiển thị 52 vụ cháy rừng thực tế tại Việt Nam (2023–2026) để kiểm chứng trực quan">
+            <input type="checkbox" id="toggleBacktestLayer" checked />
+            <span>🔥 52 Vụ cháy Thực địa (2023–2026)</span>
+          </label>
+        </div>
+
+        <div class="map-quick-jumps">
+          <button type="button" class="jump-chip" id="btnJumpVietnam" title="Phóng toàn cảnh Việt Nam">🇻🇳 Toàn quốc</button>
+          <button type="button" class="jump-chip" id="btnJumpHoangSa" title="Quần đảo Hoàng Sa (Đà Nẵng, Việt Nam)">⚓ Hoàng Sa</button>
+          <button type="button" class="jump-chip" id="btnJumpTruongSa" title="Quần đảo Trường Sa (Khánh Hòa, Việt Nam)">⚓ Trường Sa</button>
+          <select id="basemapSelect" class="basemap-select" title="Chọn lớp bản đồ nền">
+            <option value="carto_light">🗺️ Nền Sáng (Carto)</option>
+            <option value="carto_dark">🌑 Nền Tối (Dark Command)</option>
+            <option value="esri_sat">🛰️ Vệ tinh (Esri World)</option>
+            <option value="osm">🧭 Địa hình (OpenStreetMap)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="map" class="map-canvas"></div>
+
+      <!-- Map Overlay Legend -->
+      <div class="map-legend">
+        <div class="legend-title" id="legendTitle">Cấp độ Cảnh báo Cháy rừng (VN_025)</div>
+        <div class="legend-items">
+          <span class="leg-item"><i class="swatch sw-crit"></i> <b>CRITICAL</b> (Khẩn cấp)</span>
+          <span class="leg-item"><i class="swatch sw-high"></i> <b>WARNING</b> (Cảnh báo cao)</span>
+          <span class="leg-item"><i class="swatch sw-watch"></i> <b>WATCH</b> (Theo dõi)</span>
+          <span class="leg-item"><i class="swatch sw-low"></i> <b>NORMAL</b> (An toàn)</span>
+          <span class="leg-item"><i class="swatch sw-fire-ev"></i> <b>Vụ cháy Thực địa</b> (98.1% Hit)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT INSPECTOR PANEL: MULTIMODAL CELL ANALYTICS & 5-SENSOR BREAKDOWN -->
+    <aside class="panel panel-right">
+      <div id="cellEmptyState" class="empty-state">
+        <div class="empty-icon">🛰️</div>
+        <h3>Chọn một Ô lưới 0.25° trên Bản đồ</h3>
+        <p>Nhấp vào bất kỳ ô lưới nào trong <b>460 ô chuẩn VN_025</b> (hoặc chọn từ bảng Top 10 bên trái) để xem phân tích hợp nhất 5 nhánh cảm biến, xu hướng dự báo <b>24h → 48h → 72h</b>, lý do kích hoạt tiếng Việt và giải thích nhân quả TreeSHAP.</p>
+      </div>
+
+      <div id="cellDetailContainer" class="cell-detail hidden">
+        <!-- Cell Header -->
+        <section class="card-section cell-header-card">
+          <div class="cell-header-top">
+            <div>
+              <div class="cell-id-badge mono" id="detailGridId">VN_025_0000_0000</div>
+              <h2 id="detailProvince">Tỉnh / Thành phố</h2>
+              <div class="cell-coords mono" id="detailCoords">Lat --, Lon -- • Vùng --</div>
+            </div>
+            <div class="cell-tier-box">
+              <span id="detailRiskBadge" class="tier-badge">NORMAL</span>
+              <span class="fuel-pill mono" id="detailFuelBadge" title="Tỷ lệ diện tích có rừng (Nhánh 01)">🌲 Rừng: --%</span>
+            </div>
+          </div>
+
+          <!-- Vietnamese Human-Readable Trigger Reasons -->
+          <div class="trigger-reasons-wrap">
+            <div class="trigger-lbl">Lý do Kích hoạt Phễu 3 Tầng (Stage 05 Fusion):</div>
+            <div id="detailTriggerBadges" class="trigger-badges-row"></div>
+          </div>
+
+          <!-- 4 Horizon / Channel Score Metrics -->
+          <div class="cell-metrics-row cell-metrics-4">
+            <div class="mini-metric metric-ch-a">
+              <span>Kênh A (Thực tại)</span>
+              <strong class="mono" id="detailActiveFireProb">--%</strong>
+            </div>
+            <div class="mini-metric metric-hz-24">
+              <span>Dự báo +24h</span>
+              <strong class="mono" id="detailProb24h">--%</strong>
+            </div>
+            <div class="mini-metric metric-hz-48">
+              <span>Dự báo +48h</span>
+              <strong class="mono" id="detailProb48h">--%</strong>
+            </div>
+            <div class="mini-metric metric-hz-72">
+              <span>Dự báo +72h</span>
+              <strong class="mono" id="detailProb72h">--%</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3-Horizon Trend Chart (24h -> 48h -> 72h) -->
+        <section class="card-section">
+          <div class="section-head">
+            <h2>Xu hướng Nguy cơ Đa chân trời (Hiện tại → +72h)</h2>
+            <span class="badge-subtle">Nhánh 04 & 05</span>
+          </div>
+          <div class="chart-box-sm">
+            <canvas id="horizonTrendChart"></canvas>
+          </div>
+        </section>
+
+        <!-- 5-Sensor Modality Contribution Bars (01, 02a, 02b, 03, 04) -->
+        <section class="card-section">
+          <div class="section-head">
+            <h2>Đóng góp 5 Nhánh Cảm biến Đa phương thức</h2>
+            <span class="badge-subtle" id="detailVetoBadge">Cổng Rừng: Đạt</span>
+          </div>
+          <div id="modality5BarsContainer" class="modality-bars-list"></div>
+        </section>
+
+        <!-- TreeSHAP Top 4 Causal Drivers -->
+        <section class="card-section">
+          <div class="section-head">
+            <h2>Giải thích Nhân quả AI (Top 4 TreeSHAP)</h2>
+            <span class="badge-subtle">Log-odds Impact</span>
+          </div>
+          <div id="shapDriversContainer" class="shap-list"></div>
+        </section>
+
+        <!-- 14-Day Weather History Chart -->
+        <section class="card-section">
+          <div class="section-head">
+            <h2>Diễn biến Khí tượng Cháy rừng 14 Ngày (FFMC, RH, Mưa)</h2>
+          </div>
+          <div class="chart-box">
+            <canvas id="weatherHistoryChart"></canvas>
+          </div>
+        </section>
+
+        <!-- Queen-8 Neighbors (~30km) -->
+        <section class="card-section">
+          <div class="section-head">
+            <h2>Ô Lưới Tiếp giáp Bán kính ~30km (Queen-8)</h2>
+          </div>
+          <div id="neighborCellsContainer" class="neighbor-chips"></div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 4. MODAL DEMO NHẬN DIỆN KHÓI & LỬA BẰNG AI (STAGE 02a LIVE SMOKE INFERENCE) -->
+  <div id="smokeDemoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card modal-smoke">
+      <div class="modal-head">
+        <div>
+          <h2>📷 Kiểm tra Nhận diện Khói & Đám cháy Rừng bằng AI (Nhánh 02a)</h2>
+          <p class="modal-sub">Mô hình <b>ConvNeXt-Tiny + YOLOv8s Smoke Ensemble</b> • Phân biệt cột khói cháy rừng thật với sương mù/mây thấp</p>
+        </div>
+        <button type="button" id="btnCloseSmokeModal" class="btn-close">&times;</button>
+      </div>
+      <div class="modal-body smoke-modal-grid">
+        <!-- Left column: upload or pick scenario -->
+        <div class="smoke-controls-col">
+          <div class="smoke-section-title">1. Chọn Kịch bản Thực tế Mẫu (1-Click Test)</div>
+          <div class="smoke-preset-grid">
+            <button type="button" class="smoke-preset-btn active" data-sample="forest_smoke_plume">
+              <strong>🌲💨 Cột khói Rừng thông</strong>
+              <span>Khói xám-trắng bốc cao trên tán rừng</span>
+            </button>
+            <button type="button" class="smoke-preset-btn" data-sample="intense_crown_fire">
+              <strong>🔥 Đám cháy Tán rừng & Lửa</strong>
+              <span>Khói dày đặc kèm lõi lửa nhiệt</span>
+            </button>
+            <button type="button" class="smoke-preset-btn" data-sample="morning_fog_false_alarm">
+              <strong>🌫️ Sương mù Sườn núi (Báo giả)</strong>
+              <span>Kiểm tra bộ lọc chống báo động giả</span>
+            </button>
+            <button type="button" class="smoke-preset-btn" data-sample="healthy_green_forest">
+              <strong>🌿 Rừng tự nhiên Xanh tốt</strong>
+              <span>Đối chứng vùng rừng an toàn</span>
+            </button>
+          </div>
+
+          <div class="smoke-section-title" style="margin-top:14px;">2. Hoặc Tải Ảnh Thực tế từ Máy tính (.JPG, .PNG, .WEBP)</div>
+          <label for="smokeImageInput" class="smoke-dropzone" id="smokeDropzone">
+            <div class="drop-icon">📤</div>
+            <div class="drop-title">Nhấp để chọn ảnh hoặc kéo thả ảnh vào đây</div>
+            <div class="drop-sub">Chạy trực tiếp qua API <code>POST /api/v1/smoke/detect</code> trên CPU</div>
+            <input type="file" id="smokeImageInput" accept="image/*" class="hidden" />
+          </label>
+
+          <div class="smoke-result-box" id="smokeResultSummary">
+            <div class="smoke-status-row">
+              <span>Kết luận AI:</span>
+              <span id="smokeAlertBadge" class="tier-badge tier-CRITICAL">CRITICAL</span>
+            </div>
+            <div class="smoke-meters">
+              <div class="smoke-meter-row">
+                <div class="sm-head"><span>Xác suất Cột khói (ConvNeXt-Tiny)</span><strong class="mono" id="smokeProbVal">92.4%</strong></div>
+                <div class="sm-track"><div class="sm-fill sm-fill-smoke" id="smokeProbBar" style="width:92.4%"></div></div>
+              </div>
+              <div class="smoke-meter-row">
+                <div class="sm-head"><span>Tín hiệu Lõi lửa nhiệt (Flame ROI)</span><strong class="mono" id="flameProbVal">18.5%</strong></div>
+                <div class="sm-track"><div class="sm-fill sm-fill-flame" id="flameProbBar" style="width:18.5%"></div></div>
+              </div>
+              <div class="smoke-meter-row">
+                <div class="sm-head"><span>Độ phủ Nền tán rừng (Canopy Ratio)</span><strong class="mono" id="forestBgVal">61.2%</strong></div>
+                <div class="sm-track"><div class="sm-fill sm-fill-forest" id="forestBgBar" style="width:61.2%"></div></div>
+              </div>
+            </div>
+            <p class="smoke-expl" id="smokeExplanationText"></p>
+            <div class="smoke-meta mono" id="smokeMetaInfo">Model: ConvNeXt-Tiny + YOLOv8s • Latency: 12.4 ms</div>
+          </div>
+        </div>
+
+        <!-- Right column: visual canvas with ROI bounding boxes -->
+        <div class="smoke-preview-col">
+          <div class="smoke-section-title">Khung Quan sát Thị giác Máy tính & Khoanh vùng ROI (YOLOv8s)</div>
+          <div class="smoke-canvas-wrap">
+            <canvas id="smokePreviewCanvas" width="640" height="400"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. MODAL BÁO CÁO KIỂM TOÁN 6 MÔ HÌNH PRODUCTION & BACKTEST THỰC ĐỊA -->
+  <div id="auditModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2>🛡️ Báo cáo Kiểm toán 6 Mô hình Production & Đối chứng Thực địa (2000–2026)</h2>
+          <p class="modal-sub">Xác thực SHA-256 Artifacts, Hiệu năng Out-of-Time Test và Kiểm chứng 52 Vụ cháy Thực tế tại Việt Nam</p>
+        </div>
+        <button type="button" id="btnCloseAuditModal" class="btn-close">&times;</button>
+      </div>
+      <div id="auditModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Bootstrap Application ES6 Module -->
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>

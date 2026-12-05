@@ -1,0 +1,151 @@
+schema_version: 5
+model_version: multimodal-fusion-v2-pure-real
+
+models:
+  weather_risk:
+    enabled: true
+    dir: models/weather_risk
+    artifacts:
+      lgbm: lgbm_model.pkl
+      catboost: catboost_model.cbm
+      platt: platt_calibrator.pkl
+      metrics: metrics.json
+    production:  # Nhánh 04 (Khí tượng & Hạn hán tích lũy): Multi-Horizon LightGBM + XGBoost + CatBoost (24h, 48h, 72h)
+      pipeline_dir: ml_pipeline/04_weather_risk_forecasting
+      data_dir: data/04_weather_risk_forecasting
+      checkpoint: weather_forecaster_prod.joblib
+      checkpoint_sha256: "8c07be222e6965a81e340cd6bf265506774c81adc72efbb7c4e3c5cee3a41077"
+      metrics: metrics_weather_prod.json
+      grid_predictions: data/04_weather_risk_forecasting/processed/weather_risk_grid_predictions.parquet
+      horizons: [24h, 48h, 72h]
+      targets:
+        roc_auc_min: 0.85
+        ece_max: 0.02
+      status: ready
+
+  thermal_anom:
+    enabled: true
+    dir: models/thermal_anom
+    artifacts:
+      autoencoder: autoencoder.pt
+      scaler_isoforest: scaler_isoforest.pkl
+      metrics: metrics.json
+
+  thermal_fire:
+    enabled: true
+    dir: models/thermal_fire
+    production:  # Nhánh 03 (Dị thường Nhiệt - Nhãn độc lập GFA/Catalog/t+1): LightGBM + XGBoost + CatBoost + Isotonic
+      pipeline_dir: ml_pipeline/03_thermal_fire_detection
+      data_dir: data/03_thermal_fire_detection
+      checkpoint: thermal_detector_prod.joblib
+      checkpoint_sha256: "08a3350a66490c059a26a076dd6545e56a0948a78402518a5174a0a82df20aff"
+      metrics: metrics_thermal_prod.json
+      grid_predictions: data/03_thermal_fire_detection/processed/thermal_grid_predictions.parquet
+      targets:
+        roc_auc_clean: 0.85
+        recall: 0.78
+        ece_max: 0.02
+      status: ready
+
+  forest_seg:
+    enabled: true
+    dir: models/forest_seg
+    artifacts:
+      checkpoint: forest_unet_resnet34.pt
+      precomputed_grid_mask: data/01_forest_segmentation/processed/forest_mask_grid.parquet
+      metrics: metrics.json
+    production:  # v2: 9 kênh, 4 lớp nhiên liệu, đã hiệu chỉnh nhiệt độ (chưa tương thích inference nhị phân cũ)
+      checkpoint: forest_segformer_prod.pt
+      metrics: metrics_prod.json
+      in_channels: 9
+      classes: [non_burnable, dense_forest, surface_fuel]
+      status: pending_modal_train
+
+  smoke_det:
+    enabled_default: false  # Disabled by default via ENABLE_SMOKE_MODEL=false
+    dir: models/smoke_det
+    artifacts:
+      yolo: yolo_smoke_best.pt
+      convnext: figlib_convnext.pt
+      metrics: metrics.json
+    production:  # Nhánh 02a (Thị giác): YOLO11s/m + ConvNeXt-Small (Cascade Calibration)
+      pipeline_dir: ml_pipeline/02a_smoke_detection
+      data_dir: data/02a_smoke_detection
+      yolo: smoke_yolo_prod.pt
+      convnext: smoke_convnext_prod.pt
+      metrics: metrics_smoke_prod.json
+      classes: [smoke, fire]
+      targets:
+        smoke_recall: 0.90
+        map50: 0.85
+        ece_max: 0.02
+      status: ready
+
+  smoke_sensor:
+    enabled: true
+    dir: models/smoke_sensor
+    production:  # Nhánh 02b (Cảm biến số liệu): Dual-Branch LightGBM + CatBoost/XGBoost (Satellite Aerosol + IoT)
+      pipeline_dir: ml_pipeline/02b_smoke_sensor_aerosol
+      data_dir: data/02b_smoke_sensor_aerosol
+      checkpoint: smoke_sensor_prod.joblib
+      metrics: metrics_smoke_sensor_prod.json
+      grid_predictions: data/02b_smoke_sensor_aerosol/processed/smoke_sensor_grid_predictions.parquet
+      targets:
+        iot_roc_auc: 0.98
+        iot_recall: 0.95
+        sat_roc_auc: 0.88
+        sat_recall: 0.90
+        ece_max: 0.02
+      status: ready
+
+  fusion:
+    enabled: true
+    dir: models/fusion
+    artifacts:
+      meta_learner: meta_fusion.pkl
+      evaluation_report: reports/multimodal_evaluation_report.json
+    production:  # Nhánh 05 (Hợp nhất Thuần Dữ liệu Thật + 3 Lớp Hậu xử lý Vật lý HeatMask/StrictFuel/RainGate)
+      pipeline_dir: ml_pipeline/05_multimodal_fusion
+      data_dir: data/05_multimodal_fusion
+      checkpoint: multimodal_fusion_prod.joblib
+      checkpoint_sha256: "78baad9f82c9edbde68b0cc1d800db0fd91088fd7d1ff2ba12934e678cb569de"
+      metrics: metrics_fusion_prod.json
+      commercial_alerts_parquet: data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.parquet
+      commercial_alerts_sha256: "ee4d0b2eaf1b9f85301fdca5203ba174a51dcd1c1521e90866b43f368d406578"
+      commercial_alerts_json: data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.json
+      status: ready
+
+  multimodal_fusion:
+    enabled: true
+    dir: models/fusion
+    production:  # Alias chuẩn cho Nhánh 05_multimodal_fusion (Pure Real Data + Physical Suppression Gates)
+      pipeline_dir: ml_pipeline/05_multimodal_fusion
+      data_dir: data/05_multimodal_fusion
+      checkpoint: multimodal_fusion_prod.joblib
+      checkpoint_sha256: "78baad9f82c9edbde68b0cc1d800db0fd91088fd7d1ff2ba12934e678cb569de"
+      metrics: metrics_fusion_prod.json
+      commercial_alerts_parquet: data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.parquet
+      commercial_alerts_sha256: "ee4d0b2eaf1b9f85301fdca5203ba174a51dcd1c1521e90866b43f368d406578"
+      commercial_alerts_json: data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.json
+      targets:
+        active_fire_roc_auc: 0.95
+        forecast_roc_auc_min: 0.86
+        ece_max: 0.02
+      status: ready
+
+thresholds:
+  watch: 0.08
+  high: 0.21
+  critical: 0.45
+  forest_veto: 0.20
+
+operational_modes:
+  safety_high_recall:
+    label: "Quét sớm Recall cao"
+    threshold: 0.08
+  max_f1:
+    label: "Cân bằng Max F1"
+    threshold: 0.21
+  high_specificity:
+    label: "Xác minh nghiêm ngặt"
+    threshold: 0.45

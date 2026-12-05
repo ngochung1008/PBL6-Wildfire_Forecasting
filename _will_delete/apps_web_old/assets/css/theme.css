@@ -1,0 +1,103 @@
+/* apps/web/assets/css/theme.css
+ * Hệ màu thiết kế Command Center (Light & Dark Mode), rõ ràng, tương phản cao.
+ */
+:root {
+  --bg-app: #f1f5f9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f8fafc;
+  --bg-elevated: #ffffff;
+  --border-color: #e2e8f0;
+  --border-strong: #cbd5e1;
+
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+
+  /* 4 Cấp độ Cảnh báo Thương mại */
+  --risk-low: #059669;
+  --risk-low-bg: #ecfdf5;
+  --risk-watch: #d97706;
+  --risk-watch-bg: #fffbeb;
+  --risk-high: #ea580c;
+  --risk-high-bg: #fff7ed;
+  --risk-crit: #dc2626;
+  --risk-crit-bg: #fef2f2;
+
+  --accent-primary: #0284c7;
+  --accent-primary-hover: #0369a1;
+  --accent-forest: #15803d;
+  --accent-amber: #b45309;
+
+  --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 4px 14px rgba(15, 23, 42, 0.1);
+}
+
+/* Chế độ Dark Command Center */
+html[data-theme="dark"] {
+  --bg-app: #0b1120;
+  --bg-surface: #111827;
+  --bg-subtle: #1e293b;
+  --bg-elevated: #1f2937;
+  --border-color: #1f2937;
+  --border-strong: #334155;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+
+  --risk-low: #10b981;
+  --risk-low-bg: rgba(16, 185, 129, 0.16);
+  --risk-watch: #f59e0b;
+  --risk-watch-bg: rgba(245, 158, 11, 0.18);
+  --risk-high: #f97316;
+  --risk-high-bg: rgba(249, 115, 22, 0.18);
+  --risk-crit: #ef4444;
+  --risk-crit-bg: rgba(239, 68, 68, 0.22);
+
+  --accent-primary: #38bdf8;
+  --accent-primary-hover: #0284c7;
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-sans);
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@keyframes pulseCritical {
+  0% { stroke-width: 2px; stroke-opacity: 1; }
+  50% { stroke-width: 4px; stroke-opacity: 0.65; }
+  100% { stroke-width: 2px; stroke-opacity: 1; }
+}
+
+.leaflet-critical-pulse {
+  animation: pulseCritical 1.8s infinite ease-in-out;
+}

@@ -1,0 +1,41 @@
+{
+  "iot_smoke_sensor": {
+    "path": "data/02b_smoke_sensor_aerosol/raw/iot_smoke_sensor/smoke_detection_iot.csv",
+    "rows": 62630,
+    "columns": [
+      "index",
+      "UTC",
+      "Temperature[C]",
+      "Humidity[%]",
+      "TVOC[ppb]",
+      "eCO2[ppm]",
+      "Raw H2",
+      "Raw Ethanol",
+      "Pressure[hPa]",
+      "PM1.0",
+      "PM2.5",
+      "NC0.5",
+      "NC1.0",
+      "NC2.5",
+      "CNT",
+      "Fire Alarm"
+    ],
+    "null_count": 0,
+    "fire_alarm_counts": {
+      "1": 44757,
+      "0": 17873
+    }
+  },
+  "satellite_aerosol": {
+    "path": "data/02b_smoke_sensor_aerosol/raw/satellite_aerosol/vietnam_satellite_aerosol_grid.parquet",
+    "rows": 11040,
+    "unique_grids": 460,
+    "smoke_label_counts": {
+      "0": 6219,
+      "1": 4821
+    },
+    "mean_co": 0.04456193372607231,
+    "mean_aod": 0.5091990232467651,
+    "mean_uvai": 0.9677302837371826
+  }
+}

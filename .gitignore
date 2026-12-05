@@ -112,6 +112,7 @@ desktop.ini
 *.pt
 *.pth
 *.pkl
+*.cbm
 *.bin
 *.onnx
 *.tflite
@@ -124,5 +125,14 @@ desktop.ini
 scratch/
 /reports/*.log
 /reports/*.tmp
-storage/
-storage/
+/storage/
+!storage/**/.gitkeep
+
+data/
+*.npz
+ml_pipeline.zip
+hh/
+data/
+*.npz
+ml_pipeline.zip
+hh/

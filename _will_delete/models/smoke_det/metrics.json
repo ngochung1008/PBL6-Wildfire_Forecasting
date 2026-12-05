@@ -1,0 +1,19 @@
+{
+  "model": "Model 2 (YOLOv8n FASDD + ConvNeXt FIgLib)",
+  "detector_arch": "yolov8n.pt",
+  "test_mAP50": 0.7137,
+  "test_mAP50_95": 0.4436,
+  "test_precision": 0.7663,
+  "test_recall": 0.6236,
+  "test_f1": 0.6876,
+  "yolo_weights": "models/smoke_det/yolo_smoke_best.pt",
+  "classifier_arch": "timm_convnext_tiny",
+  "n_sequences": 24,
+  "n_test_frames": 12,
+  "figlib_pr_auc": 0.5022,
+  "figlib_precision": 0.5,
+  "figlib_recall": 1.0,
+  "figlib_f1": 0.6667,
+  "convnext_weights": "models/smoke_det/figlib_convnext.pt",
+  "himawari_slots_scored": 6
+}

@@ -1,0 +1,25 @@
+{
+  "model": "Model 3 (Isolation Forest + Deep Autoencoder)",
+  "train_normal_rows": 455924,
+  "val_2024_nextday_metrics": {
+    "pr_auc": 0.1563,
+    "roc_auc": 0.8245,
+    "precision": 0.1268,
+    "recall": 0.5151,
+    "f1": 0.2036
+  },
+  "test_2025_active_thermal_detection": {
+    "pr_auc": 0.7734,
+    "roc_auc": 0.99,
+    "precision": 0.446,
+    "recall": 1.0,
+    "f1": 0.6169
+  },
+  "test_2025_nextday_causal_signal": {
+    "pr_auc": 0.1452,
+    "roc_auc": 0.7922,
+    "precision": 0.1283,
+    "recall": 0.4587,
+    "f1": 0.2005
+  }
+}

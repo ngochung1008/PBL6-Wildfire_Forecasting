@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="vi" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>VNF-AI FireGuard — Hệ thống Giám sát & Cảnh báo Sớm Cháy rừng Quốc gia</title>
+
+  <!-- Google Fonts: Be Vietnam Pro (Chuẩn tiếng Việt) & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', "-apple-system", "BlinkMacSystemFont", "Segoe UI", "Roboto", "sans-serif"],
+            mono: ['"JetBrains Mono"', "Consolas", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet 1.9.4 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js 4.4.3 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Custom SaaS Stylesheet (Anti-cache v=2.0) -->
+  <link rel="stylesheet" href="/assets/css/app.css?v=2.0" />
+</head>
+<body class="h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased selection:bg-sky-500 selection:text-white overflow-hidden">
+  <div class="flex h-screen w-screen overflow-hidden">
+
+    <!-- =====================================================================
+         1. LEFT SIDEBAR NAVIGATION (Fixed 230px, Modern SaaS Command Nav)
+         ===================================================================== -->
+    <aside class="w-[230px] shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between z-20 select-none">
+      <!-- Top Brand & System Status -->
+      <div>
+        <div class="h-[60px] px-4 flex items-center gap-3 border-b border-slate-200 dark:border-slate-800">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-red-600 to-orange-500 flex items-center justify-center text-white text-lg font-extrabold shadow-sm shadow-red-500/30 shrink-0">
+            🔥
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-[15px] tracking-tight text-slate-900 dark:text-white truncate">VNF-AI FireGuard</span>
+            </div>
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Early Warning SaaS v2.0</p>
+          </div>
+        </div>
+
+        <!-- Live Health Status Card -->
+        <div class="p-3">
+          <div class="rounded-xl bg-emerald-50/90 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/60 p-2.5">
+            <div class="flex items-center gap-2">
+              <span class="relative flex h-2.5 w-2.5 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" id="sidebarHealthDot"></span>
+              </span>
+              <span class="text-xs font-bold text-emerald-800 dark:text-emerald-300 truncate" id="sidebarHealthTitle">Online • 460 Ô VN_025</span>
+            </div>
+            <p class="mt-1 text-[11px] text-emerald-700/90 dark:text-emerald-400/90 font-mono truncate" id="sidebarHealthSub">6 Models Production OK</p>
+          </div>
+        </div>
+
+        <!-- Navigation Menu (4 Core SaaS Views) -->
+        <div class="px-3 py-1">
+          <p class="px-2.5 mb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Không gian làm việc</p>
+          <nav class="space-y-1" id="sidebarNav">
+            <button type="button" data-view="dashboard" class="nav-btn active w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all">
+              <span class="text-base">🗺️</span>
+              <span>Bản đồ & Giám sát</span>
+            </button>
+            <button type="button" data-view="table" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all">
+              <span class="flex items-center gap-2.5">
+                <span class="text-base">📋</span>
+                <span>Bảng Cảnh báo</span>
+              </span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">460</span>
+            </button>
+            <button type="button" data-view="smoke" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all">
+              <span class="text-base">📷</span>
+              <span>Kiểm tra Ảnh Khói AI</span>
+            </button>
+            <button type="button" data-view="backtest" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all">
+              <span class="flex items-center gap-2.5">
+                <span class="text-base">🛡️</span>
+                <span>Đối chứng Thực địa</span>
+              </span>
+              <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300">52</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Export & Architecture Info -->
+      <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="btnSidebarExportCsv" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1 transition">
+            <span>⬇</span><span>CSV</span>
+          </button>
+          <button type="button" id="btnSidebarExportJson" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1 transition">
+            <span>⬇</span><span>JSON</span>
+          </button>
+        </div>
+        <div class="text-[10.5px] text-slate-400 dark:text-slate-500 leading-tight px-1">
+          Lưới chuẩn Quốc gia <span class="font-mono font-semibold text-slate-600 dark:text-slate-400">0.25° × 0.25°</span><br />
+          Phễu 3 Tầng Đa phương thức (01→05)
+        </div>
+      </div>
+    </aside>
+
+    <!-- =====================================================================
+         2. RIGHT CONTENT COLUMN (Top Header 60px + Scrollable Main Workspace)
+         ===================================================================== -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+      <!-- TOP HEADER (Height 60px, Clean & Spacious, Never Overlaps) -->
+      <header class="h-[60px] shrink-0 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-6 flex items-center justify-between gap-4 z-10">
+        <!-- Left: Active Page Title & Issue Date Badge -->
+        <div class="flex items-center gap-3 min-w-0">
+          <h1 class="text-base font-bold text-slate-900 dark:text-white truncate" id="pageHeaderTitle">
+            Bản đồ Giám sát & Dự báo Sớm Cháy rừng Quốc gia
+          </h1>
+          <span class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60 shrink-0" id="headerDateBadge">
+            📅 Bản tin: 2026-11-13
+          </span>
+        </div>
+
+        <!-- Right: Core Controls (Date Picker + 2-Channel Switcher + Theme Toggle) -->
+        <div class="flex items-center gap-3 shrink-0">
+          <!-- Date Picker -->
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800/90 px-2.5 py-1 rounded-xl border border-slate-200/80 dark:border-slate-700">
+            <label for="datePicker" class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Ngày:</label>
+            <input type="date" id="datePicker" value="2026-11-13" class="bg-transparent text-xs font-mono font-bold text-slate-800 dark:text-slate-100 focus:outline-none cursor-pointer" />
+            <button type="button" id="btnLatestDate" title="Về ngày mới nhất (2026-11-13)" class="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-300 shadow-sm hover:bg-sky-50 transition">
+              Mới nhất
+            </button>
+          </div>
+
+          <!-- 2-Channel Switcher (Channel A Active Fire vs Channel B Future Risk +24h/+48h/+72h) -->
+          <div class="flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl border border-slate-200/80 dark:border-slate-700 gap-1">
+            <button type="button" id="btnModeActive" class="mode-pill px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition">
+              <span>🔥</span>
+              <span>Kênh A: Cháy Thực tại</span>
+            </button>
+            <div class="h-4 w-[1px] bg-slate-300 dark:bg-slate-700 mx-0.5"></div>
+            <div class="flex items-center gap-1">
+              <button type="button" id="btnModeForecast" class="mode-pill active px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+                <span>⚡</span>
+                <span>Kênh B: Dự báo</span>
+              </button>
+              <div class="flex items-center gap-0.5 bg-white/70 dark:bg-slate-900/60 p-0.5 rounded-lg border border-slate-200/60 dark:border-slate-700/60" id="horizonGroup">
+                <button type="button" data-hz="24h" class="hz-btn active px-2 py-1 rounded-md text-[11px] font-mono font-bold transition">+24h</button>
+                <button type="button" data-hz="48h" class="hz-btn px-2 py-1 rounded-md text-[11px] font-mono font-bold transition">+48h</button>
+                <button type="button" data-hz="72h" class="hz-btn px-2 py-1 rounded-md text-[11px] font-mono font-bold transition">+72h</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Light/Dark Theme Toggle -->
+          <button type="button" id="btnThemeToggle" title="Chuyển đổi giao diện Sáng / Tối" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center text-base shadow-sm transition">
+            🌙
+          </button>
+        </div>
+      </header>
+
+      <!-- ===================================================================
+           3. MAIN WORKSPACE (Scrollable, Responsive 1280px–1920px)
+           =================================================================== -->
+      <main class="flex-1 overflow-y-auto p-5 space-y-5" id="mainScrollArea">
+
+        <!-- -----------------------------------------------------------------
+             VIEW 1: BẢN ĐỒ & GIÁM SÁT (DEFAULT ACTIVE VIEW)
+             ----------------------------------------------------------------- -->
+        <div id="view-dashboard" class="space-y-5">
+
+          <!-- ROW 1: 4 SPACIOUS COMMERCIAL KPI CARDS (Never truncates labels) -->
+          <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- KPI 1: CRITICAL -->
+            <div data-kpi-filter="CRITICAL" class="kpi-card-v2 cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-red-600 shadow-sm hover:shadow-md transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Khẩn cấp (CRITICAL)</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-red-100 dark:bg-red-950/80 text-red-700 dark:text-red-300">BÁO ĐỘNG ĐỎ</span>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-3xl font-extrabold font-mono text-red-600 dark:text-red-400" id="kpiCritCount">0</span>
+                <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400" id="kpiCritPct">0.0% lưới</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Xác thực cháy hoặc nguy cơ tột đỉnh</p>
+            </div>
+
+            <!-- KPI 2: WARNING -->
+            <div data-kpi-filter="WARNING" class="kpi-card-v2 cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-orange-500 shadow-sm hover:shadow-md transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Cảnh báo cao (WARNING)</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300">NGUY CƠ CAO</span>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-3xl font-extrabold font-mono text-orange-600 dark:text-orange-400" id="kpiWarnCount">0</span>
+                <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400" id="kpiWarnPct">0.0% lưới</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Cảnh báo thời tiết khô hạn 24h–72h</p>
+            </div>
+
+            <!-- KPI 3: WATCH -->
+            <div data-kpi-filter="WATCH" class="kpi-card-v2 cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-amber-500 shadow-sm hover:shadow-md transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Theo dõi sớm (WATCH)</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300">THEO DÕI</span>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-3xl font-extrabold font-mono text-amber-600 dark:text-amber-400" id="kpiWatchCount">0</span>
+                <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400" id="kpiWatchPct">0.0% lưới</span>
+              </div>
+              <p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">Nhiên liệu rừng khô & chỉ số FWI tăng</p>
+            </div>
+
+            <!-- KPI 4: TOP HOTSPOT RIGHT NOW -->
+            <div id="kpiTopHotspotCard" class="cursor-pointer bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-800 border-l-4 border-l-sky-500 shadow-sm hover:shadow-md transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Điểm nóng Cao nhất</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300" id="kpiTopCellBadge">TOP #1</span>
+              </div>
+              <div class="mt-2 flex items-baseline justify-between gap-2">
+                <span class="text-2xl font-extrabold text-slate-900 dark:text-white truncate" id="kpiTopProvince">Đang tải...</span>
+                <span class="text-2xl font-extrabold font-mono text-red-600 dark:text-red-400 shrink-0" id="kpiTopProb">--%</span>
+              </div>
+              <p class="mt-1.5 text-xs font-mono text-slate-500 dark:text-slate-400 truncate" id="kpiTopGridId">Nhấp để phóng tới ô lưới</p>
+            </div>
+          </section>
+
+          <!-- ROW 2: MAP (7 COLS) + DETAILED CELL INSPECTOR (5 COLS) -->
+          <section class="grid grid-cols-12 gap-5 items-start">
+
+            <!-- LEFT 7 COLUMNS: INTERACTIVE LEAFLET MAP + TOP HOTSPOTS STRIP -->
+            <div class="col-span-12 xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col">
+              <!-- Map Card Header & Layer Toggles (Outside map canvas so it NEVER covers map!) -->
+              <div class="p-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/60 dark:bg-slate-900/60">
+                <!-- Filter Pills by Alert Level -->
+                <div class="flex items-center flex-wrap gap-1" id="mapAlertFilterPills">
+                  <button type="button" data-alert="ALL" class="alert-filter-pill active px-2.5 py-1 rounded-lg text-xs font-bold transition">Tất cả (460)</button>
+                  <button type="button" data-alert="CRITICAL" class="alert-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">🔴 CRITICAL</button>
+                  <button type="button" data-alert="WARNING" class="alert-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">🟠 WARNING</button>
+                  <button type="button" data-alert="WATCH" class="alert-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">🟡 WATCH</button>
+                  <button type="button" data-alert="NORMAL" class="alert-filter-pill px-2.5 py-1 rounded-lg text-xs font-bold transition">🟢 NORMAL</button>
+                </div>
+
+                <!-- Map Layer Switches & Basemap -->
+                <div class="flex items-center flex-wrap gap-2">
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+                    <input type="checkbox" id="chkForestLayer" class="accent-emerald-600 rounded" />
+                    <span>🌲 Lớp Rừng (01)</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold cursor-pointer select-none">
+                    <input type="checkbox" id="chkBacktestLayer" checked class="accent-red-600 rounded" />
+                    <span>🔥 52 Vụ cháy Thực địa</span>
+                  </label>
+                  <select id="basemapSelector" class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none">
+                    <option value="carto_light">🗺️ Nền Sáng</option>
+                    <option value="carto_dark">🌑 Nền Tối</option>
+                    <option value="esri_sat">🛰️ Vệ tinh Esri</option>
+                    <option value="osm">🧭 Địa hình OSM</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Sub-bar: Quick Sovereign Jumps & Active Mode Info -->
+              <div class="px-4 py-2 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs bg-white dark:bg-slate-900">
+                <div class="flex items-center gap-2">
+                  <span class="font-bold text-sky-600 dark:text-sky-400" id="mapActiveModeLabel">⚡ Kênh B: Dự báo Nguy cơ +24h</span>
+                  <span class="text-slate-400">•</span>
+                  <span class="font-mono text-slate-600 dark:text-slate-400" id="mapVisibleCellsCount">Hiển thị 460/460 ô</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-jump="vietnam" class="jump-btn px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 text-[11px] font-semibold transition">🇻🇳 Toàn quốc</button>
+                  <button type="button" data-jump="hoang_sa" class="jump-btn px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 text-[11px] font-semibold transition">⚓ Hoàng Sa</button>
+                  <button type="button" data-jump="truong_sa" class="jump-btn px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-sky-50 dark:hover:bg-slate-700 text-[11px] font-semibold transition">⚓ Trường Sa</button>
+                </div>
+              </div>
+
+              <!-- Leaflet Map Canvas -->
+              <div class="relative w-full h-[520px] bg-slate-200 dark:bg-slate-800">
+                <div id="mapCanvas" class="w-full h-full z-0"></div>
+              </div>
+
+              <!-- Map Legend Footer -->
+              <div class="px-4 py-2.5 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div class="flex flex-wrap items-center gap-4">
+                  <span class="inline-flex items-center gap-1.5 font-semibold"><i class="w-3 h-3 rounded-sm bg-red-600 inline-block"></i> CRITICAL (Khẩn cấp)</span>
+                  <span class="inline-flex items-center gap-1.5 font-semibold"><i class="w-3 h-3 rounded-sm bg-orange-600 inline-block"></i> WARNING (Cảnh báo cao)</span>
+                  <span class="inline-flex items-center gap-1.5 font-semibold"><i class="w-3 h-3 rounded-sm bg-amber-500 inline-block"></i> WATCH (Theo dõi)</span>
+                  <span class="inline-flex items-center gap-1.5 font-semibold"><i class="w-3 h-3 rounded-sm bg-emerald-600 inline-block"></i> NORMAL (An toàn)</span>
+                  <span class="inline-flex items-center gap-1.5 font-semibold"><i class="w-3 h-3 rounded-full bg-red-600 ring-2 ring-yellow-300 inline-block"></i> Vụ cháy Thực địa (2023–2026)</span>
+                </div>
+              </div>
+
+              <!-- Quick Top 8 Hotspots Bar Below Map -->
+              <div class="p-3.5 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">🔥 Top 8 Ô Lưới Nguy Cơ Cao Nhất Trong Ngày (Nhấp để phân tích)</h3>
+                  <button type="button" id="btnJumpToFullTable" class="text-xs font-bold text-sky-600 dark:text-sky-400 hover:underline">Xem toàn bộ 460 ô →</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="quickTop8Grid"></div>
+              </div>
+            </div>
+
+            <!-- RIGHT 5 COLUMNS: DETAILED MULTIMODAL CELL INSPECTOR (Auto-selects Top Hotspot!) -->
+            <div class="col-span-12 xl:col-span-5 space-y-4">
+
+              <!-- Card 1: Selected Cell Header, Trigger Reasons & 4 Horizon Scores -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-2 py-0.5 rounded-md bg-sky-50 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 font-mono text-xs font-bold border border-sky-200/60 dark:border-sky-800" id="inspGridId">VN_025_----_-----</span>
+                      <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold" id="inspFuelBadge">🌲 Rừng: --%</span>
+                    </div>
+                    <h2 class="mt-1.5 text-lg font-extrabold text-slate-900 dark:text-white leading-snug" id="inspProvince">Đang nạp dữ liệu ô lưới...</h2>
+                    <p class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-0.5" id="inspCoords">Lat --°, Lon --° • Vùng --</p>
+                  </div>
+                  <span id="inspAlertBadge" class="px-3 py-1 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-amber-100 text-amber-800 shrink-0">WATCH</span>
+                </div>
+
+                <!-- Vietnamese Human-Readable Trigger Reasons -->
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                  <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1.5">
+                    Lý do Kích hoạt Phễu 3 Tầng (Stage 05 Multimodal Fusion):
+                  </div>
+                  <div id="inspTriggerReasons" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <!-- 4 Channel / Horizon Probability Cards -->
+                <div class="grid grid-cols-4 gap-2">
+                  <div class="p-2.5 rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200/70 dark:border-red-900/50 text-center">
+                    <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Kênh A (Thực tại)</div>
+                    <div class="mt-0.5 text-base font-extrabold font-mono text-red-600 dark:text-red-400" id="inspScoreActive">--%</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-900/50 text-center">
+                    <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Dự báo +24h</div>
+                    <div class="mt-0.5 text-base font-extrabold font-mono text-sky-600 dark:text-sky-400" id="inspScore24h">--%</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/50 text-center">
+                    <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Dự báo +48h</div>
+                    <div class="mt-0.5 text-base font-extrabold font-mono text-amber-600 dark:text-amber-400" id="inspScore48h">--%</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200/70 dark:border-orange-900/50 text-center">
+                    <div class="text-[11px] font-semibold text-slate-600 dark:text-slate-400">Dự báo +72h</div>
+                    <div class="mt-0.5 text-base font-extrabold font-mono text-orange-600 dark:text-orange-400" id="inspScore72h">--%</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Card 2: 3-Horizon Trend Chart (Thực tại -> +24h -> +48h -> +72h) -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-2">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">📈 Xu hướng Nguy cơ Đa chân trời (Hiện tại → +72h)</h3>
+                  <span class="text-[11px] font-mono text-slate-500">Nhánh 04 & 05</span>
+                </div>
+                <div class="h-[155px] w-full relative">
+                  <canvas id="chartHorizonTrend"></canvas>
+                </div>
+              </div>
+
+              <!-- Card 3: 5-Sensor Modality Contribution Bars (01, 02a, 02b, 03, 04) -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">🛰️ Đóng góp 5 Nhánh Cảm biến Đa phương thức</h3>
+                  <span class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400" id="inspGateStatus">✅ Cổng Rừng ≥15%</span>
+                </div>
+                <div id="inspModalityBars" class="space-y-2.5"></div>
+              </div>
+
+              <!-- Card 4: TreeSHAP Top 4 Drivers & 14-Day Weather History -->
+              <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">🧠 Giải thích Nhân quả AI (Top 4 TreeSHAP)</h3>
+                  <span class="text-[11px] font-mono text-slate-500">Khí tượng 14 Ngày</span>
+                </div>
+                <div id="inspShapList" class="space-y-2"></div>
+                <div class="pt-2 border-t border-slate-200 dark:border-slate-800">
+                  <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">Diễn biến Khí tượng 14 Ngày (FFMC, Độ ẩm RH_min, Mưa 3d)</div>
+                  <div class="h-[160px] w-full relative">
+                    <canvas id="chartWeather14d"></canvas>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </section>
+        </div>
+
+        <!-- -----------------------------------------------------------------
+             VIEW 2: BẢNG CẢNH BÁO TOÀN QUỐC (FULL 460 GRID CELLS TABLE)
+             ----------------------------------------------------------------- -->
+        <div id="view-table" class="hidden space-y-4">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900 dark:text-white">Bảng Cảnh báo Sớm Cháy rừng Toàn quốc (460 Ô lưới 0.25°)</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Nhấp vào bất kỳ dòng nào để chuyển sang Bản đồ và xem phân tích đa phương thức chi tiết của ô lưới đó.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="tableSearchInput" placeholder="🔍 Tìm tỉnh, vùng hoặc mã VN_025..." class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium w-60 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <select id="tableAlertFilter" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                  <option value="ALL">Tất cả mức báo động (460)</option>
+                  <option value="CRITICAL">🔴 CRITICAL (Khẩn cấp)</option>
+                  <option value="WARNING">🟠 WARNING (Cảnh báo cao)</option>
+                  <option value="WATCH">🟡 WATCH (Theo dõi)</option>
+                  <option value="NORMAL">🟢 NORMAL (An toàn)</option>
+                </select>
+                <select id="tableRegionFilter" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold">
+                  <option value="ALL">Tất cả vùng sinh thái</option>
+                </select>
+                <button type="button" id="btnTableExportCsv" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition">⬇ Xuất CSV</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-[650px] border border-slate-200 dark:border-slate-800 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 sticky top-0 z-10 font-bold uppercase text-[11px]">
+                  <tr>
+                    <th class="py-3 px-3">#</th>
+                    <th class="py-3 px-3">Mã Ô Lưới</th>
+                    <th class="py-3 px-3">Tỉnh / Thành phố</th>
+                    <th class="py-3 px-3">Vùng Sinh thái</th>
+                    <th class="py-3 px-3">Mức Báo động</th>
+                    <th class="py-3 px-3">Kênh A (Thực tại)</th>
+                    <th class="py-3 px-3">Dự báo +24h</th>
+                    <th class="py-3 px-3">Dự báo +48h</th>
+                    <th class="py-3 px-3">Dự báo +72h</th>
+                    <th class="py-3 px-3">% Rừng (01)</th>
+                    <th class="py-3 px-3">Lý do Kích hoạt (Tiếng Việt)</th>
+                  </tr>
+                </thead>
+                <tbody id="fullTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- -----------------------------------------------------------------
+             VIEW 3: KIỂM TRA ẢNH KHÓI AI (STAGE 02a LIVE SMOKE & FLAME DEMO)
+             ----------------------------------------------------------------- -->
+        <div id="view-smoke" class="hidden space-y-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900 dark:text-white">📷 Kiểm tra Nhận diện Khói & Đám cháy Rừng bằng AI (Nhánh 02a Production)</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Mô hình <b>ConvNeXt-Tiny + YOLOv8s Smoke Ensemble</b> (ROC-AUC = 99.64%, F1 = 96.79%) • Chống báo động giả do sương mù và mây thấp.</p>
+              </div>
+              <span class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                POST /api/v1/smoke/detect • CPU Ready
+              </span>
+            </div>
+
+            <div class="mt-5 grid grid-cols-12 gap-6 items-start">
+              <!-- Left 5 Cols: Preset Scenarios + File Dropzone + Gauges -->
+              <div class="col-span-12 lg:col-span-5 space-y-4">
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">1. Chọn Kịch bản Thực tế Mẫu (1-Click Test)</h3>
+                  <div class="grid grid-cols-2 gap-2.5" id="smokePresetButtons">
+                    <button type="button" data-sample="forest_smoke_plume" class="smoke-sample-btn active p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-left transition">
+                      <div class="font-bold text-xs text-slate-900 dark:text-white">🌲💨 Cột khói Rừng thông</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Khói trắng-xám bốc cao trên tán rừng</div>
+                    </button>
+                    <button type="button" data-sample="intense_crown_fire" class="smoke-sample-btn p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-left transition">
+                      <div class="font-bold text-xs text-slate-900 dark:text-white">🔥 Cháy Tán rừng & Lửa</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Khói dày đặc kèm lõi lửa nhiệt đỏ</div>
+                    </button>
+                    <button type="button" data-sample="morning_fog_false_alarm" class="smoke-sample-btn p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-left transition">
+                      <div class="font-bold text-xs text-slate-900 dark:text-white">🌫️ Sương mù Sườn núi</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Kiểm tra bộ lọc khóa báo động giả</div>
+                    </button>
+                    <button type="button" data-sample="healthy_green_forest" class="smoke-sample-btn p-3 rounded-xl border border-slate-200 dark:border-slate-700 text-left transition">
+                      <div class="font-bold text-xs text-slate-900 dark:text-white">🌿 Rừng Xanh An toàn</div>
+                      <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Đối chứng tán rừng tự nhiên quang mây</div>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">2. Hoặc Tải Ảnh Thực địa từ Máy tính (.JPG, .PNG, .WEBP)</h3>
+                  <label for="smokeUploadInput" class="flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-sky-500 rounded-2xl bg-slate-50 dark:bg-slate-800/50 cursor-pointer transition text-center">
+                    <span class="text-2xl">📤</span>
+                    <span class="text-xs font-bold text-slate-800 dark:text-slate-200 mt-1">Nhấp để chọn ảnh cháy rừng / cột khói từ máy tính</span>
+                    <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Phân tích phổ màu & biên khói trực tiếp qua Backend API</span>
+                    <input type="file" id="smokeUploadInput" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+
+                <!-- Smoke Inference Result Gauges -->
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Kết luận Mô hình Nhánh 02a:</span>
+                    <span id="smokeResBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-red-100 text-red-700">CRITICAL</span>
+                  </div>
+
+                  <div class="space-y-2.5">
+                    <div>
+                      <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>Xác suất Cột khói (ConvNeXt-Tiny)</span>
+                        <span class="font-mono font-bold text-red-600 dark:text-red-400" id="smokeResProb">92.4%</span>
+                      </div>
+                      <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div id="smokeResBar" class="h-full bg-red-600 rounded-full transition-all" style="width: 92.4%"></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>Tín hiệu Lõi lửa nhiệt (Active Flame)</span>
+                        <span class="font-mono font-bold text-orange-600 dark:text-orange-400" id="smokeResFlame">18.5%</span>
+                      </div>
+                      <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div id="smokeResFlameBar" class="h-full bg-orange-500 rounded-full transition-all" style="width: 18.5%"></div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div class="flex justify-between text-xs font-semibold mb-1">
+                        <span>Tỷ lệ Nền tán rừng (Forest Canopy)</span>
+                        <span class="font-mono font-bold text-emerald-600 dark:text-emerald-400" id="smokeResForest">61.2%</span>
+                      </div>
+                      <div class="h-2 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                        <div id="smokeResForestBar" class="h-full bg-emerald-600 rounded-full transition-all" style="width: 61.2%"></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p class="text-xs text-slate-700 dark:text-slate-200 leading-relaxed pt-1 border-t border-slate-200 dark:border-slate-700" id="smokeResExpl"></p>
+                  <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400" id="smokeResMeta"></div>
+                </div>
+              </div>
+
+              <!-- Right 7 Cols: Visual Canvas with Bounding Boxes -->
+              <div class="col-span-12 lg:col-span-7 space-y-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Khung Quan sát Thị giác Máy tính & Khoanh vùng ROI (YOLOv8s)</h3>
+                <div class="rounded-2xl overflow-hidden border border-slate-300 dark:border-slate-700 bg-slate-900 shadow-inner">
+                  <canvas id="smokeCanvas" width="720" height="440" class="w-full h-auto block"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- -----------------------------------------------------------------
+             VIEW 4: ĐỐI CHỨNG THỰC ĐỊA (52 REAL WILDFIRES & 6 MODELS AUDIT)
+             ----------------------------------------------------------------- -->
+        <div id="view-backtest" class="hidden space-y-5">
+          <!-- Backtest Top Summary KPIs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-bold text-slate-500">Tổng Sự kiện Cháy Lịch sử (2000–2026)</div>
+              <div class="mt-1 text-3xl font-extrabold font-mono text-slate-900 dark:text-white" id="btTotalCatalog">229</div>
+              <div class="mt-1 text-xs text-slate-500">52 vụ cháy lớn giai đoạn Out-of-Time 2023–2026</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-bold text-slate-500">Tỷ lệ Cảnh báo Sớm trước 72h (Kênh B)</div>
+              <div class="mt-1 text-3xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400" id="btEarlyHitPct">98.08%</div>
+              <div class="mt-1 text-xs text-slate-500">Báo trước thành công 51 / 52 vụ cháy thực địa</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-bold text-slate-500">Độ nhạy Phát hiện Cháy (Kênh A 3×3)</div>
+              <div class="mt-1 text-3xl font-extrabold font-mono text-sky-600 dark:text-sky-400" id="btDetectPct">96.15%</div>
+              <div class="mt-1 text-xs text-slate-500">100% vụ cháy báo chí chính thống khớp vùng rừng</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+              <div class="text-xs font-bold text-slate-500">Thời gian Báo trước Trung bình</div>
+              <div class="mt-1 text-3xl font-extrabold font-mono text-orange-600 dark:text-orange-400" id="btLeadDays">+3.0 ngày</div>
+              <div class="mt-1 text-xs text-slate-500">Đủ thời gian cho Kiểm lâm ứng trực trước khi cháy</div>
+            </div>
+          </div>
+
+          <!-- 6 Production Models Performance Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <h2 class="text-base font-extrabold text-slate-900 dark:text-white mb-3">🛡️ Bảng Kiểm toán Hiệu năng 6 Phân nhánh Mô hình Production</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold uppercase text-[11px]">
+                  <tr>
+                    <th class="py-2.5 px-3">Phân nhánh</th>
+                    <th class="py-2.5 px-3">Kiến trúc Mô hình Production</th>
+                    <th class="py-2.5 px-3">Vai trò trong Phễu 3 Tầng</th>
+                    <th class="py-2.5 px-3">Chỉ số Đánh giá Độc lập (Test)</th>
+                    <th class="py-2.5 px-3">Trạng thái</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold">01_forest_segmentation</td>
+                    <td class="py-2.5 px-3 font-semibold">SegFormer-B2 + Attention U-Net</td>
+                    <td class="py-2.5 px-3">Tầng 1: Cổng lọc Vật liệu cháy Rừng (≥15%)</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-sky-600">IoU = 80.52% • F1 = 89.21% • Acc = 93.74%</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">VERIFIED</span></td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold">02a_smoke_detection</td>
+                    <td class="py-2.5 px-3 font-semibold">ConvNeXt-Tiny + YOLOv8s</td>
+                    <td class="py-2.5 px-3">Tầng 2: Nhận diện cột khói & lọc sương mù</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-sky-600">ROC-AUC = 99.64% • PR-AUC = 99.66% • F1 = 96.79%</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">VERIFIED</span></td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold">02b_smoke_sensor_aerosol</td>
+                    <td class="py-2.5 px-3 font-semibold">XGBoost + TabNet (IoT & Vệ tinh)</td>
+                    <td class="py-2.5 px-3">Tầng 2: Dị thường Khí dung UVAI/CO/PM2.5</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-sky-600">IoT AUC = 100.0% • Sat AUC = 90.06%</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">VERIFIED</span></td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold">03_thermal_fire_detection</td>
+                    <td class="py-2.5 px-3 font-semibold">LightGBM + CatBoost + IForest</td>
+                    <td class="py-2.5 px-3">Tầng 2: Điểm nóng Bức xạ Nhiệt FIRMS</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-sky-600">ROC-AUC = 94.19% • PR-AUC = 85.49% • Brier = 0.0080</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">VERIFIED</span></td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold">04_weather_risk_forecasting</td>
+                    <td class="py-2.5 px-3 font-semibold">Multi-Horizon Ensemble (24h/48h/72h)</td>
+                    <td class="py-2.5 px-3">Tầng 3 Kênh B: Dự báo Sớm Khí tượng FWI</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-sky-600">24h AUC = 94.75% • 48h = 94.45% • 72h = 94.09%</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">VERIFIED</span></td>
+                  </tr>
+                  <tr>
+                    <td class="py-2.5 px-3 font-mono font-bold">05_multimodal_fusion</td>
+                    <td class="py-2.5 px-3 font-semibold">3-Tier Funnel Stacking Meta-Learner</td>
+                    <td class="py-2.5 px-3">Tầng 3: Hợp nhất Quyết định & Báo động</td>
+                    <td class="py-2.5 px-3 font-mono font-bold text-sky-600">ROC-AUC = 96.60% • PR-AUC = 86.26% • F1 = 80.17%</td>
+                    <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold text-[10px]">VERIFIED</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 52 Real Vietnam Wildfire Events Table -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900 dark:text-white">🔥 Danh sách 52 Vụ Cháy Rừng Thực địa tại Việt Nam (2023–2026)</h2>
+                <p class="text-xs text-slate-500">Nhấp vào nút <b>"Xem trên Bản đồ"</b> ở bất kỳ vụ cháy nào để chuyển bản đồ về đúng ngày và ô lưới xảy ra vụ cháy đó.</p>
+              </div>
+            </div>
+            <div class="overflow-x-auto max-h-[480px] border border-slate-200 dark:border-slate-800 rounded-xl">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 sticky top-0 font-bold uppercase text-[11px]">
+                  <tr>
+                    <th class="py-2.5 px-3">Sự kiện Cháy rừng Thực tế</th>
+                    <th class="py-2.5 px-3">Tỉnh / Khu vực</th>
+                    <th class="py-2.5 px-3">Mã Ô Lưới</th>
+                    <th class="py-2.5 px-3">Ngày Bắt đầu</th>
+                    <th class="py-2.5 px-3">Diện tích (ha)</th>
+                    <th class="py-2.5 px-3">Phát hiện Kênh A</th>
+                    <th class="py-2.5 px-3">Cảnh báo Sớm 72h</th>
+                    <th class="py-2.5 px-3">Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody id="backtestTableBody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Main Self-Contained Application Script (Anti-cache v=2.0) -->
+  <script type="module" src="/assets/js/app.js?v=2.0"></script>
+</body>
+</html>

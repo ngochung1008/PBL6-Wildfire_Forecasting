@@ -1,0 +1,41 @@
+{
+  "model": "Model 1 (U-Net ResNet34 Forest Segmentation)",
+  "mode": "local-test",
+  "arch_name": "torchvision_unet_resnet34",
+  "device": "cpu",
+  "n_train_patches": 65,
+  "n_val_patches": 15,
+  "n_test_patches": 10,
+  "val_metrics": {
+    "iou": 0.6937246391041019,
+    "dice": 0.819170511059045,
+    "precision": 0.9948742844173203,
+    "recall": 0.6962130125301488,
+    "pixel_acc": 0.7873921712239583,
+    "valid_pixels": 983040
+  },
+  "test_metrics": {
+    "iou": 0.7554142221582911,
+    "dice": 0.8606677701739311,
+    "precision": 0.9964437023443916,
+    "recall": 0.7574563744145651,
+    "pixel_acc": 0.8183837890625,
+    "valid_pixels": 655360
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.4176533992473896,
+      "val_iou": 0.22505595796364383,
+      "val_dice": 0.36742151491225655
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.3040000236951388,
+      "val_iou": 0.6937246391041019,
+      "val_dice": 0.819170511059045
+    }
+  ],
+  "checkpoint_path": "models/forest_seg/local_unet_resnet34.pt",
+  "preview_plot": "reports/01_forest_seg_local_preview.png"
+}

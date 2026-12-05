@@ -1,0 +1,198 @@
+{
+  "evaluation_split": "Test Out-of-Time 2025 (Causal <= 16:00 ICT)",
+  "standalone_models": {
+    "model1_forest_seg": {
+      "model": "Model 1 (U-Net ResNet34 Sentinel-2 Forest Mask)",
+      "arch_name": "smp_unet_resnet34",
+      "device": "cuda",
+      "n_train_patches": 65,
+      "n_val_patches": 15,
+      "n_test_patches": 10,
+      "val_metrics": {
+        "iou": 0.7851249935693214,
+        "dice": 0.8796302739557523,
+        "pixel_acc": 0.8145519442335745,
+        "valid_pixels": 923423
+      },
+      "test_metrics": {
+        "iou": 0.8074804891390812,
+        "dice": 0.8934873643075298,
+        "pixel_acc": 0.8202921724553919,
+        "valid_pixels": 491559
+      },
+      "checkpoint_path": "/tmp/out_model1/forest_unet_resnet34.pt"
+    },
+    "model2_smoke_det": {
+      "model": "Model 2 (YOLOv8n FASDD + ConvNeXt FIgLib)",
+      "detector_arch": "yolov8n.pt",
+      "test_mAP50": 0.7137,
+      "test_mAP50_95": 0.4436,
+      "test_precision": 0.7663,
+      "test_recall": 0.6236,
+      "test_f1": 0.6876,
+      "yolo_weights": "/tmp/out_model2/yolo_smoke_best.pt",
+      "classifier_arch": "timm_convnext_tiny",
+      "n_sequences": 24,
+      "n_test_frames": 12,
+      "figlib_pr_auc": 0.5022,
+      "figlib_precision": 0.5,
+      "figlib_recall": 1.0,
+      "figlib_f1": 0.6667,
+      "convnext_weights": "/tmp/out_model2/figlib_convnext.pt",
+      "himawari_slots_scored": 6
+    },
+    "model3_thermal_anom": {
+      "model": "Model 3 (Isolation Forest + Deep Autoencoder)",
+      "train_normal_rows": 455924,
+      "val_2024_nextday_metrics": {
+        "pr_auc": 0.1563,
+        "roc_auc": 0.8245,
+        "precision": 0.1268,
+        "recall": 0.5151,
+        "f1": 0.2036
+      },
+      "test_2025_active_thermal_detection": {
+        "pr_auc": 0.7734,
+        "roc_auc": 0.99,
+        "precision": 0.446,
+        "recall": 1.0,
+        "f1": 0.6169
+      },
+      "test_2025_nextday_causal_signal": {
+        "pr_auc": 0.1452,
+        "roc_auc": 0.7922,
+        "precision": 0.1283,
+        "recall": 0.4587,
+        "f1": 0.2005
+      }
+    },
+    "model4_weather_risk": {
+      "model": "Model 4 (LightGBM + CatBoost + Platt Calibration)",
+      "features": [
+        "rh_min",
+        "ffmc",
+        "days_since_fire",
+        "fire_prev_30d",
+        "vpd_mean",
+        "gfa_climatology",
+        "tcdc_mean",
+        "dswrf",
+        "rain_3d",
+        "forest_loss_ratio_2001_2020",
+        "sin_doy",
+        "cos_doy",
+        "tree_cover_mean",
+        "t2m_max_7d",
+        "slope_mean",
+        "vietnam_fraction",
+        "lon_center",
+        "lat_center",
+        "crop_ratio",
+        "urban_ratio",
+        "shrub_ratio",
+        "grass_ratio",
+        "elevation_mean"
+      ],
+      "blend_weights": [
+        0.5,
+        0.5
+      ],
+      "has_catboost": true,
+      "platt_intercept": -0.737,
+      "platt_coef": 1.3628,
+      "val_optimal_threshold": 0.21,
+      "splits": {
+        "train_rows": 466900,
+        "val_rows": 165600,
+        "test_rows": 101660
+      },
+      "val_2024_metrics": {
+        "pr_auc": 0.287,
+        "roc_auc": 0.9212,
+        "brier_score": 0.02425,
+        "precision": 0.2932,
+        "recall": 0.3837,
+        "f1": 0.3324
+      },
+      "test_2025_metrics": {
+        "pr_auc": 0.2969,
+        "roc_auc": 0.907,
+        "brier_score": 0.02884,
+        "precision": 0.3232,
+        "recall": 0.3446,
+        "f1": 0.3336
+      },
+      "test_2025_uncalibrated_brier": 0.034
+    }
+  },
+  "comparison_test_2025": {
+    "model4_only": {
+      "threshold": 0.21,
+      "n_samples": 101660,
+      "rigid": {
+        "pr_auc": 0.2969,
+        "roc_auc": 0.907,
+        "precision": 0.3232,
+        "recall": 0.3446,
+        "f1_score": 0.3336,
+        "tp": 1238,
+        "fp": 2592,
+        "fn": 2355,
+        "tn": 95475
+      },
+      "spatial_r1_30km": {
+        "pr_auc": 0.5077,
+        "roc_auc": 0.8502,
+        "precision": 0.682,
+        "recall": 0.5683,
+        "f1_score": 0.62,
+        "spatial_tp_alerts": 2612,
+        "spatial_fp": 1218,
+        "spatial_tp_events": 2042,
+        "spatial_fn": 1551
+      }
+    },
+    "multimodal_fusion": {
+      "threshold": 0.21,
+      "n_samples": 101660,
+      "rigid": {
+        "pr_auc": 0.2941,
+        "roc_auc": 0.8965,
+        "precision": 0.3357,
+        "recall": 0.3351,
+        "f1_score": 0.3354,
+        "tp": 1204,
+        "fp": 2383,
+        "fn": 2389,
+        "tn": 95684
+      },
+      "spatial_r1_30km": {
+        "pr_auc": 0.5015,
+        "roc_auc": 0.8386,
+        "precision": 0.6861,
+        "recall": 0.5522,
+        "f1_score": 0.6119,
+        "spatial_tp_alerts": 2461,
+        "spatial_fp": 1126,
+        "spatial_tp_events": 1984,
+        "spatial_fn": 1609
+      }
+    },
+    "false_positive_reduction": {
+      "rigid_fp_model4": 2592,
+      "rigid_fp_fusion": 2383,
+      "rigid_fp_reduction_pct": 8.06,
+      "spatial_fp_model4": 1218,
+      "spatial_fp_fusion": 1126,
+      "spatial_fp_reduction_pct": 7.55,
+      "spatial_veto_suppressed_rows": 2873,
+      "raw_non_forest_thermal_vetoed": 17
+    }
+  },
+  "mean_attribution_on_test_alerts": {
+    "attr_forest_mask": 0.0032,
+    "attr_smoke_det": 0.0,
+    "attr_thermal_anom": 0.1395,
+    "attr_weather_risk": 0.8573
+  }
+}
