@@ -28,11 +28,12 @@ from services.api.schemas.forecast import (
     AssetIntersectRequest,
     AssetIntersectResponse,
     CellDetailResponse,
+    CellSubgridResponse,
     DailyForecastResponse,
     DataQualitySchema,
 )
 from services.api.services.forecast.data_loader import DataQualityAudit
-from services.api.services.forecast.geo_utils import get_grid_spatial_index
+from services.api.services.forecast.geo_utils import get_grid_spatial_index, snap_lat_lon_to_grid_010
 from services.api.services.forecast.service import get_forecast_service
 
 router = APIRouter(prefix="/api/v1", tags=["Wildfire Forecast & Spatial Assets"])
@@ -49,7 +50,7 @@ def _to_quality_schema(audit: DataQualityAudit) -> DataQualitySchema:
 @router.get(
     "/forecast/daily",
     response_model=DailyForecastResponse,
-    summary="Dự báo nguy cơ cháy rừng toàn quốc (460 ô lưới 0.25°)",
+    summary="Dự báo nguy cơ cháy rừng toàn quốc (2.793 ô lưới chuẩn Quốc gia 0.10° ~ 11 km)",
 )
 def get_daily_forecast(
     date: Optional[str] = Query(
@@ -58,10 +59,10 @@ def get_daily_forecast(
     ),
     live: bool = Query(
         False,
-        description="Bật chế độ dự báo thời gian thực ngày mai qua Open-Meteo NWP.",
+        description="Bật chế độ Giám sát Thời gian thực (Open-Meteo + CAMS + FIRMS VIIRS NRT, TTL 30m).",
     ),
 ) -> DailyForecastResponse:
-    """Trả về xác suất cháy ngày mai cho 460 ô lưới, Top 15 điểm nóng và cờ chất lượng dữ liệu."""
+    """Trả về xác suất cháy cho 2.793 ô lưới 0.10°, Conformal Uncertainty, CAMS PM2.5/AOD & Top 15 điểm nóng."""
     service = get_forecast_service()
     try:
         scored = service.get_daily_forecast(requested_date=date, live=live)
@@ -72,11 +73,43 @@ def get_daily_forecast(
         issue_date=scored.issue_date,
         target_date=scored.target_date,
         model_version=scored.model_version,
+        resolution_deg=0.10,
+        is_live=scored.is_live,
+        last_updated_utc=scored.last_updated_utc,
+        cache_ttl_seconds=scored.cache_ttl_seconds,
         data_quality=_to_quality_schema(scored.data_quality),
         summary=scored.summary,
         top_hotspots=scored.top_hotspots,
         cells=scored.cells,
     )
+
+
+@router.get(
+    "/forecast/cell/{grid_id}/subgrid",
+    response_model=CellSubgridResponse,
+    summary="Soi chi tiết lưới con 0.025° (~2.7 km, 4×4 = 16 ô) theo lớp phủ rừng 10m & điểm nóng VIIRS 375m",
+)
+def get_cell_subgrid_detail(
+    grid_id: str,
+    date: Optional[str] = Query(
+        None,
+        description="Ngày phát bản tin (YYYY-MM-DD). Bỏ trống sẽ lấy ngày mới nhất.",
+    ),
+    live: bool = Query(
+        False,
+        description="Bật chế độ Giám sát Thời gian thực (Open-Meteo + CAMS + FIRMS VIIRS NRT).",
+    ),
+) -> CellSubgridResponse:
+    """Chia ô 0.10° đang chọn thành 16 ô con 0.025° (~2.7 km), phân bổ rủi ro theo rừng 10m & điểm nóng VIIRS 375m."""
+    service = get_forecast_service()
+    try:
+        subgrid = service.get_cell_subgrid(grid_id=grid_id, requested_date=date, live=live)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return CellSubgridResponse(**subgrid)
 
 
 @router.get(
@@ -169,25 +202,48 @@ def get_backtest_events() -> Dict[str, Any]:
 
     spatial_index = get_grid_spatial_index()
     by_id = {c.grid_id: c for c in spatial_index.cells}
+
+    bt010_map: Dict[str, Dict[str, Any]] = {}
+    bt010_path = PROJECT_ROOT / "reports" / "REAL_VN_FIRE_BACKTEST_010_2023_2026.json"
+    bt010_summary: Dict[str, Any] = {}
+    if bt010_path.is_file():
+        try:
+            bt010_raw = json.loads(bt010_path.read_text(encoding="utf-8"))
+            bt010_summary = {k: v for k, v in bt010_raw.items() if k != "events"}
+            for ev010 in bt010_raw.get("events", []):
+                bt010_map[str(ev010.get("event_id", ""))] = ev010
+        except Exception:
+            pass
+
+    def _nearest_grid_010(lat_v: float, lon_v: float) -> str:
+        cand = snap_lat_lon_to_grid_010(lat_v, lon_v)
+        if cand in by_id:
+            return cand
+        d2 = (spatial_index.lats - lat_v) ** 2 + (spatial_index.lons - lon_v) ** 2
+        return str(spatial_index.grid_ids[int(np.argmin(d2))])
+
     bt = raw.get("backtest_2023_2026", {})
     details: List[Dict[str, Any]] = bt.get("event_details", [])
     grid_seen_counts: Dict[str, int] = {}
     enriched_events: List[Dict[str, Any]] = []
 
     for ev in details:
-        gid = str(ev.get("grid_id", ""))
         eid = str(ev.get("event_id", ""))
-        cell_meta = by_id.get(gid)
         cat_item = catalog_coords.get(eid, {})
+        ev010 = bt010_map.get(eid, {})
 
-        base_lat = float(cat_item.get("lat") or (cell_meta.lat_center if cell_meta else 16.0))
-        base_lon = float(cat_item.get("lon") or (cell_meta.lon_center if cell_meta else 107.5))
+        base_lat = float(cat_item.get("lat") or ev.get("lat") or 16.0)
+        base_lon = float(cat_item.get("lon") or ev.get("lon") or 107.5)
+        gid_010 = str(ev010.get("grid_id_010") or "")
+        if gid_010 not in by_id:
+            gid_010 = _nearest_grid_010(base_lat, base_lon)
+        cell_meta = by_id.get(gid_010)
 
-        seen_idx = grid_seen_counts.get(gid, 0)
-        grid_seen_counts[gid] = seen_idx + 1
+        seen_idx = grid_seen_counts.get(gid_010, 0)
+        grid_seen_counts[gid_010] = seen_idx + 1
         if seen_idx > 0 and ("lat" not in cat_item or cat_item.get("lat") is None):
             angle = (seen_idx * 137.5) * (math.pi / 180.0)
-            radius = 0.028 * math.sqrt(seen_idx)
+            radius = 0.015 * math.sqrt(seen_idx)
             lat = round(base_lat + radius * math.cos(angle), 5)
             lon = round(base_lon + radius * math.sin(angle), 5)
         else:
@@ -201,16 +257,23 @@ def get_backtest_events() -> Dict[str, Any]:
         enriched_events.append(
             {
                 **ev,
+                "grid_id_legacy_025": str(ev.get("grid_id", "")),
+                "grid_id": gid_010,
+                "grid_id_010": gid_010,
                 "lat": lat,
                 "lon": lon,
                 "province_display": prov or (cell_meta.province if cell_meta else "Việt Nam"),
                 "region": cell_meta.region if cell_meta else "Việt Nam",
+                "chA_prob_010_3x3": ev010.get("chA_prob_3x3"),
+                "ew72_prob_010_3x3": ev010.get("ew72_prob_3x3"),
             }
         )
 
     return {
+        "resolution_deg": 0.10,
         "catalog_summary": raw.get("catalog_summary", {}),
         "overall_2023_2026": bt.get("overall_2023_2026", {}),
+        "grid010_backtest_summary": bt010_summary,
         "press_verified_events": bt.get("press_verified_events", {}),
         "gfa_major_events": bt.get("gfa_major_events", {}),
         "events": enriched_events,
@@ -823,66 +886,86 @@ def get_backtest_real_fires() -> Dict[str, Any]:
 
 @router.get(
     "/metrics/summary",
-    summary="Tổng hợp chỉ số khoa học 6 nhánh AI Production + đối sánh Baseline phân phối tự nhiên",
+    summary="Tổng hợp chỉ số khoa học Hệ thống Lưới 0.10° (Modal L4 GPU) + đối sánh Baseline tự nhiên",
 )
 def get_metrics_summary() -> Dict[str, Any]:
     summary_path = PROJECT_ROOT / "reports" / "all_models_evaluation_summary.json"
-    fusion_path = PROJECT_ROOT / "models" / "fusion" / "metrics_fusion_prod.json"
+    fusion_legacy_path = PROJECT_ROOT / "models" / "fusion" / "metrics_fusion_prod.json"
+    fusion_010_path = PROJECT_ROOT / "models" / "fusion" / "metrics_fusion_010_prod.json"
+    grid010_report_path = PROJECT_ROOT / "reports" / "05_grid010_full_training_report.json"
 
     all_models: Dict[str, Any] = {}
     if summary_path.is_file():
         all_models = json.loads(summary_path.read_text(encoding="utf-8"))
 
-    fusion: Dict[str, Any] = {}
-    if fusion_path.is_file():
-        fusion = json.loads(fusion_path.read_text(encoding="utf-8"))
+    fusion_legacy: Dict[str, Any] = {}
+    if fusion_legacy_path.is_file():
+        fusion_legacy = json.loads(fusion_legacy_path.read_text(encoding="utf-8"))
 
-    # Đối sánh trung thực trên phân phối tự nhiên không cân bằng (Natural Imbalanced Distribution)
-    ch_a_clean = fusion.get("channel_A_active_wildfire", {}).get("operational_event_window_forested_ge_030", {})
-    ch_a_cell = ch_a_clean.get("cell_level", {})
-    ch_a_event = ch_a_clean.get("event_window_3x3_pm24h", {})
-    ch_b24_clean = fusion.get("channel_B_forecast_risk", {}).get("24h", {}).get("operational_event_window_forested_ge_030", {})
-    ch_b24_cell = ch_b24_clean.get("cell_level", {})
-    ch_b24_event = ch_b24_clean.get("event_window_3x3_pm24h", {})
-    ch_b72_clean = fusion.get("channel_B_forecast_risk", {}).get("72h", {}).get("operational_event_window_forested_ge_030", {})
-    ch_b72_cell = ch_b72_clean.get("cell_level", {})
+    fusion_010: Dict[str, Any] = {}
+    if fusion_010_path.is_file():
+        fusion_010 = json.loads(fusion_010_path.read_text(encoding="utf-8"))
+
+    grid010_report: Dict[str, Any] = {}
+    if grid010_report_path.is_file():
+        grid010_report = json.loads(grid010_report_path.read_text(encoding="utf-8"))
+
+    ch_a_010 = fusion_010.get("channel_A_active_wildfire", {})
+    ch_a_010_ev = ch_a_010.get("test_metrics_event_window_3x3_forested", {})
+    ch_a_010_cell = ch_a_010.get("test_metrics_cell_pu_clean", {})
+    ch_b24_010 = fusion_010.get("channel_B_forecast_horizons", {}).get("24h", {})
+    ch_b24_010_ev = ch_b24_010.get("test_metrics_event_window_3x3_forested", {})
+    ch_b72_010 = fusion_010.get("channel_B_forecast_horizons", {}).get("72h", {})
+    ch_b72_010_ev = ch_b72_010.get("test_metrics_event_window_3x3_forested", {})
+
+    w04_24 = grid010_report.get("stage_04_weather", {}).get("horizons", {}).get("24h", {}).get("test_metrics_hybrid_dl_gbdt", {})
+    w04_dl24 = grid010_report.get("stage_04_weather", {}).get("dl_standalone", {}).get("24h", {}).get("test", {})
 
     baselines_comparison = [
         {
-            "model": "VNF-AI FireGuard (Kênh A — Event 3×3/±24h)",
-            "scope": "Cấp sự kiện kiểm lâm (Rừng >= 30%)",
-            "precision": round(float(ch_a_event.get("event_precision", 0.9351)) * 100, 2),
-            "recall": round(float(ch_a_event.get("event_recall", 0.9218)) * 100, 2),
-            "f1": round(float(ch_a_event.get("event_f1", 0.9284)) * 100, 2),
-            "roc_auc": round(float(ch_a_cell.get("roc_auc", 0.9690)) * 100, 2),
+            "model": "VNF-AI FireGuard 0.10° (Kênh A — Event 3×3/±24h, Modal L4)",
+            "scope": "Cấp sự kiện kiểm lâm 2.793 ô 0.10° (N_test = 1,40M)",
+            "precision": round(float(ch_a_010_ev.get("event_precision_3x3_24h", 0.9831)) * 100, 2),
+            "recall": round(float(ch_a_010_ev.get("event_recall_3x3_24h", 0.8745)) * 100, 2),
+            "f1": round(float(ch_a_010_ev.get("event_f1_3x3_24h", 0.9256)) * 100, 2),
+            "roc_auc": round(float(ch_a_010_cell.get("roc_auc", 0.9900)) * 100, 2),
             "highlight": True,
         },
         {
-            "model": "VNF-AI FireGuard (Kênh B +24h — Event 3×3/±24h)",
-            "scope": "Dự báo sớm cấp sự kiện (Rừng >= 30%)",
-            "precision": round(float(ch_b24_event.get("event_precision", 0.9832)) * 100, 2),
-            "recall": round(float(ch_b24_event.get("event_recall", 0.8053)) * 100, 2),
-            "f1": round(float(ch_b24_event.get("event_f1", 0.8854)) * 100, 2),
-            "roc_auc": round(float(ch_b24_cell.get("roc_auc", 0.8850)) * 100, 2),
+            "model": "VNF-AI FireGuard 0.10° (Kênh A — Ô đơn lẻ 11 km PU-Clean)",
+            "scope": "Ô đơn lẻ 0.10° phân phối tự nhiên (ECE = 0.0001)",
+            "precision": round(float(ch_a_010_cell.get("precision", 0.6966)) * 100, 2),
+            "recall": round(float(ch_a_010_cell.get("recall", 0.6330)) * 100, 2),
+            "f1": round(float(ch_a_010_cell.get("f1", 0.6633)) * 100, 2),
+            "roc_auc": round(float(ch_a_010_cell.get("roc_auc", 0.9900)) * 100, 2),
             "highlight": True,
         },
         {
-            "model": "VNF-AI FireGuard (Kênh A — Ô đơn lẻ PU-Clean)",
-            "scope": "Ô đơn lẻ 0.25° (Phân phối tự nhiên)",
-            "precision": round(float(ch_a_cell.get("precision", 0.6378)) * 100, 2),
-            "recall": round(float(ch_a_cell.get("recall", 0.7647)) * 100, 2),
-            "f1": round(float(ch_a_cell.get("f1", 0.6955)) * 100, 2),
-            "roc_auc": round(float(ch_a_cell.get("roc_auc", 0.9690)) * 100, 2),
+            "model": "VNF-AI FireGuard 0.10° (Kênh B +24h — Event 3×3/±24h)",
+            "scope": "Dự báo trước 24h cấp vùng kiểm lâm (Conformal Cov 92,4%)",
+            "precision": round(float(ch_b24_010_ev.get("event_precision_3x3_24h", 0.9160)) * 100, 2),
+            "recall": round(float(ch_b24_010_ev.get("event_recall_3x3_24h", 0.4917)) * 100, 2),
+            "f1": round(float(ch_b24_010_ev.get("event_f1_3x3_24h", 0.6399)) * 100, 2),
+            "roc_auc": round(float(w04_24.get("roc_auc", 0.9015)) * 100, 2),
             "highlight": True,
         },
         {
-            "model": "VNF-AI FireGuard (Kênh B +72h — Ô đơn lẻ)",
-            "scope": "Dự báo sớm 72h ô đơn lẻ (Phân phối tự nhiên)",
-            "precision": round(float(ch_b72_cell.get("precision", 0.4453)) * 100, 2),
-            "recall": round(float(ch_b72_cell.get("recall", 0.5840)) * 100, 2),
-            "f1": round(float(ch_b72_cell.get("f1", 0.5053)) * 100, 2),
-            "roc_auc": round(float(ch_b72_cell.get("roc_auc", 0.8588)) * 100, 2),
+            "model": "VNF-AI FireGuard 0.10° (Kênh B +72h — Event 3×3/±24h)",
+            "scope": "Dự báo sớm 72h Hybrid 1D-CNN+BiGRU + GBDT (Cov 91,8%)",
+            "precision": round(float(ch_b72_010_ev.get("event_precision_3x3_24h", 0.8351)) * 100, 2),
+            "recall": round(float(ch_b72_010_ev.get("event_recall_3x3_24h", 0.6152)) * 100, 2),
+            "f1": round(float(ch_b72_010_ev.get("event_f1_3x3_24h", 0.7085)) * 100, 2),
+            "roc_auc": round(float(grid010_report.get("stage_04_weather", {}).get("horizons", {}).get("72h", {}).get("test_metrics_hybrid_dl_gbdt", {}).get("roc_auc", 0.8776)) * 100, 2),
             "highlight": True,
+        },
+        {
+            "model": "1D-CNN + BiGRU + Temporal Attention (Standalone DL 0.10°)",
+            "scope": "Chuỗi 14 ngày × 48 biến trên NVIDIA L4 GPU (Không GBDT)",
+            "precision": round(float(w04_dl24.get("precision", 0.2662)) * 100, 2),
+            "recall": round(float(w04_dl24.get("recall", 0.2715)) * 100, 2),
+            "f1": round(float(w04_dl24.get("f1", 0.2688)) * 100, 2),
+            "roc_auc": round(float(w04_dl24.get("roc_auc", 0.8457)) * 100, 2),
+            "highlight": False,
         },
         {
             "model": "ConvLSTM (Baseline Học thuật — Tự nhiên)",
@@ -903,17 +986,8 @@ def get_metrics_summary() -> Dict[str, Any]:
             "highlight": False,
         },
         {
-            "model": "2D/3D CNN (Baseline Học thuật — Tự nhiên)",
-            "scope": "Đối chứng lưới không gian thuần (Không cổng vật lý)",
-            "precision": 31.4,
-            "recall": 49.2,
-            "f1": 38.3,
-            "roc_auc": 79.8,
-            "highlight": False,
-        },
-        {
-            "model": "Base LightGBM (Không cổng vật lý / Không tích lũy hạn)",
-            "scope": "Mô hình gốc trước nâng cấp PBL6",
+            "model": "Base LightGBM (Không cổng vật lý / Không CAMS / Không OSM)",
+            "scope": "Mô hình gốc trước nâng cấp lưới 0.10°",
             "precision": 29.8,
             "recall": 46.5,
             "f1": 36.3,
@@ -923,7 +997,11 @@ def get_metrics_summary() -> Dict[str, Any]:
     ]
 
     return {
+        "resolution_deg": 0.10,
+        "n_cells": 2793,
         "all_models": all_models.get("models", []),
-        "fusion": fusion,
+        "fusion": fusion_legacy,
+        "fusion_010": fusion_010,
+        "grid010_report": grid010_report,
         "baselines_comparison": baselines_comparison,
     }

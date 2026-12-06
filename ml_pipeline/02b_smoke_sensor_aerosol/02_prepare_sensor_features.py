@@ -1,22 +1,24 @@
-"""Bước 2 (Giai đoạn 02b): Chuẩn hóa Đặc trưng Cảm biến IoT & Z-score Khí dung Vệ tinh.
+"""Bước 2 (Giai đoạn 02b — 100% Dữ liệu Thật): Chuẩn hóa Đặc trưng Khí dung CAMS Copernicus
+trên Lưới 0.10° theo Từng Ngày (Chống Rò Rỉ Tương Lai & Tách biệt Hoàn toàn IoT Edge).
 
 Nhiệm vụ:
-1. Chuẩn hóa đặc trưng IoT (`processed/iot_features.parquet`):
-   - `pm25_pm10_ratio`, `nc_fine_ratio`, `tvoc_log1p`, `eco2_excess`,
-     `delta_tvoc`, `delta_eco2`, `delta_pm25` (biến thiên tức thời so với cửa sổ trượt 5 mẫu).
-   - Chia `train / val / test` (70/15/15) theo thứ tự thời gian `UTC` chống rò rỉ.
-2. Chuẩn hóa đặc trưng Vệ tinh Khí dung (`processed/satellite_aerosol_features.parquet`):
-   - Tính Z-score anomaly theo nền `(ecoregion, is_dry_season)` cho CO, AOD 550nm, UVAI (`co_z`, `aod_z`, `uvai_z`)
-     và chỉ số tổng hợp `aerosol_smoke_index`, `co_x_uvai_z`.
-   - Chia `train / val / test` theo `grid_id` phân tầng theo vùng sinh thái.
-3. Cung cấp hàm hợp nhất `merge_dual_or_fallback(...)` xử lý khuyết trạm IoT (`dual_sat_iot` vs `satellite_only`).
+1. Chuẩn hóa đặc trưng Khí dung CAMS hằng ngày (`processed/cams_aerosol_features_010.parquet`):
+   - Đọc `processed/cams_aerosol_daily_010.parquet` (PM2.5, PM10, CO, AOD thật từ Open-Meteo CAMS).
+   - Tính trung bình trượt nhân quả 7 ngày (`pm2_5_roll7_mean`, `aod_roll7_mean`, `co_roll7_mean`)
+     và Z-score bất thường (`pm25_z`, `co_z`, `aod_z`, `pm25_pm10_ratio`, `cams_smoke_index`)
+     sử dụng mean/std học CHỈ trên giai đoạn Train (`date <= 2024-06-30`) — ZERO future leakage.
+   - Chia tập thời gian nghiêm ngặt: Train (`<= 2024-06-30`), Val (`2024-07-01..2025-06-30`),
+     Test OOT (`>= 2025-07-01`).
+2. Giữ `prepare_iot_features(...)` như một tiện ích độc lập riêng cho Edge Sensor IoT
+   (`POST /api/v1/iot/ingest`), KHÔNG trộn vào tập huấn luyện toàn quốc.
 
-Chạy trên Windows PowerShell:
+Run:
     python ml_pipeline/02b_smoke_sensor_aerosol/02_prepare_sensor_features.py
 """
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -29,8 +31,13 @@ if str(PROJECT_ROOT) not in sys.path:
 
 DATA_DIR_02B = PROJECT_ROOT / "data" / "02b_smoke_sensor_aerosol"
 RAW_IOT_CSV = DATA_DIR_02B / "raw" / "iot_smoke_sensor" / "smoke_detection_iot.csv"
-RAW_SAT_PQ = DATA_DIR_02B / "raw" / "satellite_aerosol" / "vietnam_satellite_aerosol_grid.parquet"
 PROCESSED_DIR = DATA_DIR_02B / "processed"
+FOREST_GRID_010_PATH = (
+    PROJECT_ROOT / "data" / "01_forest_segmentation" / "processed" / "forest_model_predictions_grid_010.parquet"
+)
+CAMS_DAILY_010_PATH = PROCESSED_DIR / "cams_aerosol_daily_010.parquet"
+OUT_CAMS_FEATURES_010 = PROCESSED_DIR / "cams_aerosol_features_010.parquet"
+OUT_CAMS_STATS_JSON = PROCESSED_DIR / "cams_aerosol_train_stats_010.json"
 
 IOT_FEATURE_COLS = [
     "Temperature[C]", "Humidity[%]", "TVOC[ppb]", "eCO2[ppm]",
@@ -39,10 +46,27 @@ IOT_FEATURE_COLS = [
     "delta_tvoc", "delta_eco2", "delta_pm25",
 ]
 
-SAT_FEATURE_COLS = [
-    "co_column_density", "aod_550nm", "uv_aerosol_index",
-    "co_z", "aod_z", "uvai_z", "co_x_uvai_z", "aerosol_smoke_index",
-    "is_dry_season", "forest_ratio",
+CAMS_FEATURE_COLS = [
+    "pm2_5_mean",
+    "pm2_5_max",
+    "pm10_mean",
+    "pm10_max",
+    "co_ugm3_mean",
+    "co_ugm3_max",
+    "aod_mean",
+    "aod_max",
+    "pm25_pm10_ratio",
+    "pm2_5_roll7_mean",
+    "co_ugm3_roll7_mean",
+    "aod_roll7_mean",
+    "pm2_5_anom_7d",
+    "co_anom_7d",
+    "aod_anom_7d",
+    "pm25_z",
+    "co_z",
+    "aod_z",
+    "cams_smoke_index",
+    "is_dry_season",
 ]
 
 
@@ -50,7 +74,7 @@ def prepare_iot_features(
     raw_csv: Path = RAW_IOT_CSV,
     out_pq: Path = PROCESSED_DIR / "iot_features.parquet",
 ) -> pd.DataFrame:
-    """Tạo đặc trưng tỷ số hạt bụi, log TVOC, eCO2 vượt nền và biến thiên cửa sổ trượt cho tập IoT."""
+    """Standalone Edge IoT feature prep (strictly isolated from national CAMS/satellite training)."""
     df = pd.read_csv(raw_csv)
     col_alias = {
         "Temperature": "Temperature[C]", "Humidity": "Humidity[%]", "TVOC": "TVOC[ppb]", "eCO2": "eCO2[ppm]",
@@ -66,13 +90,16 @@ def prepare_iot_features(
     df["tvoc_log1p"] = np.log1p(np.clip(df["TVOC[ppb]"], 0.0, None)).astype(np.float32)
     df["eco2_excess"] = (df["eCO2[ppm]"] - 400.0).astype(np.float32)
 
-    # Biến thiên tức thời so với trung bình trượt 5 bước trước đó (shift(1) để không rò rỉ)
-    df["delta_tvoc"] = (df["TVOC[ppb]"] - df["TVOC[ppb]"].rolling(5, min_periods=1).mean().shift(1).fillna(df["TVOC[ppb]"])).astype(np.float32)
-    df["delta_eco2"] = (df["eCO2[ppm]"] - df["eCO2[ppm]"].rolling(5, min_periods=1).mean().shift(1).fillna(df["eCO2[ppm]"])).astype(np.float32)
-    df["delta_pm25"] = (df["PM2.5"] - df["PM2.5"].rolling(5, min_periods=1).mean().shift(1).fillna(df["PM2.5"])).astype(np.float32)
+    df["delta_tvoc"] = (
+        df["TVOC[ppb]"] - df["TVOC[ppb]"].rolling(5, min_periods=1).mean().shift(1).fillna(df["TVOC[ppb]"])
+    ).astype(np.float32)
+    df["delta_eco2"] = (
+        df["eCO2[ppm]"] - df["eCO2[ppm]"].rolling(5, min_periods=1).mean().shift(1).fillna(df["eCO2[ppm]"])
+    ).astype(np.float32)
+    df["delta_pm25"] = (
+        df["PM2.5"] - df["PM2.5"].rolling(5, min_periods=1).mean().shift(1).fillna(df["PM2.5"])
+    ).astype(np.float32)
 
-    # Chia theo khối thời gian liên tiếp (500 mẫu/khối) phân tầng theo nhãn Fire Alarm để tránh rò rỉ 1Hz
-    # và đảm bảo cả 3 tập train/val/test đều có đủ 2 lớp (0 và 1).
     block_size = 500
     df["_block_id"] = np.arange(len(df)) // block_size
     block_stats = df.groupby("_block_id")["Fire Alarm"].mean().reset_index()
@@ -97,74 +124,97 @@ def prepare_iot_features(
     return df
 
 
-def prepare_satellite_aerosol_features(
-    raw_pq: Path = RAW_SAT_PQ,
-    out_pq: Path = PROCESSED_DIR / "satellite_aerosol_features.parquet",
-    seed: int = 42,
+def prepare_cams_aerosol_features_010(
+    cams_pq: Path = CAMS_DAILY_010_PATH,
+    out_pq: Path = OUT_CAMS_FEATURES_010,
 ) -> pd.DataFrame:
-    """Tính Z-score anomaly theo nền `(ecoregion, is_dry_season)` cho CO, AOD 550nm, UVAI."""
-    df = pd.read_parquet(raw_pq).copy()
+    """Compute strictly causal daily CAMS aerosol anomalies on the 0.10° Vietnam grid (zero future leakage)."""
+    df = pd.read_parquet(cams_pq).copy()
+    df["date"] = pd.to_datetime(df["date"])
+    df = df.sort_values(["grid_id", "date"]).reset_index(drop=True)
 
-    # Chia theo grid_id phân tầng theo ecoregion chống rò rỉ không gian trước khi tính stats
-    rng = np.random.default_rng(seed)
-    grid_eco = df[["grid_id", "ecoregion"]].drop_duplicates("grid_id")
-    grid_split: dict[str, str] = {}
-    for _, grp in grid_eco.groupby("ecoregion"):
-        gids = grp["grid_id"].tolist()
-        rng.shuffle(gids)
-        n = len(gids)
-        n_tr = max(1, int(round(0.70 * n)))
-        n_va = max(1, int(round(0.15 * n))) if n >= 3 else 0
-        for idx, gid in enumerate(gids):
-            grid_split[gid] = "train" if idx < n_tr else ("val" if idx < n_tr + n_va else "test")
-    df["split"] = df["grid_id"].map(grid_split).fillna("train")
+    # Attach ecoregion from 0.10° grid
+    fg = pd.read_parquet(FOREST_GRID_010_PATH, columns=["grid_id", "ecoregion"])
+    df = df.merge(fg, on="grid_id", how="left")
+    df["ecoregion"] = df["ecoregion"].fillna("other").astype(str)
 
-    # Chỉ tính mean/std nền từ tập train để chống data leakage
-    tr_df = df[df["split"] == "train"]
-    for col, z_name in (("co_column_density", "co_z"), ("aod_550nm", "aod_z"), ("uv_aerosol_index", "uvai_z")):
-        stats = tr_df.groupby(["ecoregion", "is_dry_season"])[col].agg(["mean", "std"]).reset_index()
-        stats = stats.rename(columns={"mean": f"_{col}_mu", "std": f"_{col}_sd"})
-        df = df.merge(stats, on=["ecoregion", "is_dry_season"], how="left")
-        sd = np.maximum(df[f"_{col}_sd"].fillna(1.0), 1e-4)
-        df[z_name] = ((df[col] - df[f"_{col}_mu"].fillna(df[col].mean())) / sd).astype(np.float32)
-        df = df.drop(columns=[f"_{col}_mu", f"_{col}_sd"])
+    df["month"] = df["date"].dt.month.astype(np.int8)
+    df["is_dry_season"] = df["month"].isin([12, 1, 2, 3, 4, 5]).astype(np.int8)
+    df["split"] = np.where(
+        df["date"] <= pd.Timestamp("2024-06-30"),
+        "train",
+        np.where(df["date"] <= pd.Timestamp("2025-06-30"), "val", "test"),
+    )
 
-    df["co_x_uvai_z"] = (df["co_z"] * df["uvai_z"]).astype(np.float32)
-    df["aerosol_smoke_index"] = (0.50 * df["co_z"] + 0.30 * df["uvai_z"] + 0.20 * df["aod_z"]).astype(np.float32)
+    # Fine-particle dominance ratio (smoke plumes are enriched in fine PM2.5 relative to coarse dust PM10)
+    df["pm25_pm10_ratio"] = np.clip(
+        df["pm2_5_mean"].to_numpy(dtype=np.float32) / np.maximum(df["pm10_mean"].to_numpy(dtype=np.float32), 1.0),
+        0.0,
+        1.0,
+    ).astype(np.float32)
+
+    # Strictly causal rolling 7-day baseline (shift(1) so day t is compared strictly against t-7..t-1!)
+    g = df.groupby("grid_id", sort=False)
+    for src_col, roll_col, anom_col in [
+        ("pm2_5_mean", "pm2_5_roll7_mean", "pm2_5_anom_7d"),
+        ("co_ugm3_mean", "co_ugm3_roll7_mean", "co_anom_7d"),
+        ("aod_mean", "aod_roll7_mean", "aod_anom_7d"),
+    ]:
+        roll_prev = g[src_col].transform(lambda s: s.shift(1).rolling(7, min_periods=1).mean())
+        roll_prev = roll_prev.fillna(df[src_col]).astype(np.float32)
+        df[roll_col] = roll_prev
+        df[anom_col] = (df[src_col].astype(np.float32) - roll_prev).astype(np.float32)
+
+    # Strictly Train-only (date <= 2024-06-30) Z-score statistics per (ecoregion, is_dry_season)
+    train_df = df.loc[df["split"] == "train"]
+    stats = (
+        train_df.groupby(["ecoregion", "is_dry_season"], as_index=False)
+        .agg(
+            pm25_mu=("pm2_5_mean", "mean"),
+            pm25_sd=("pm2_5_mean", "std"),
+            co_mu=("co_ugm3_mean", "mean"),
+            co_sd=("co_ugm3_mean", "std"),
+            aod_mu=("aod_mean", "mean"),
+            aod_sd=("aod_mean", "std"),
+        )
+    )
+    for sd_col in ("pm25_sd", "co_sd", "aod_sd"):
+        stats[sd_col] = stats[sd_col].fillna(1.0).clip(lower=1e-4)
+
+    df = df.merge(stats, on=["ecoregion", "is_dry_season"], how="left")
+    df["pm25_z"] = ((df["pm2_5_mean"] - df["pm25_mu"]) / df["pm25_sd"]).clip(-5.0, 15.0).astype(np.float32)
+    df["co_z"] = ((df["co_ugm3_mean"] - df["co_mu"]) / df["co_sd"]).clip(-5.0, 15.0).astype(np.float32)
+    df["aod_z"] = ((df["aod_mean"] - df["aod_mu"]) / df["aod_sd"]).clip(-5.0, 15.0).astype(np.float32)
+    df["cams_smoke_index"] = (
+        0.40 * df["pm25_z"] + 0.35 * df["co_z"] + 0.25 * df["aod_z"]
+    ).astype(np.float32)
+
+    df = df.drop(columns=["pm25_mu", "pm25_sd", "co_mu", "co_sd", "aod_mu", "aod_sd"])
+    df = df.sort_values(["date", "grid_id"]).reset_index(drop=True)
+
+    assert int(df.isna().sum().sum()) == 0, "Null values found in cams_aerosol_features_010!"
 
     out_pq.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(out_pq, index=False)
+    OUT_CAMS_STATS_JSON.write_text(
+        json.dumps(
+            {
+                "train_cutoff": "2024-06-30",
+                "rows": int(len(df)),
+                "unique_grids": int(df["grid_id"].nunique()),
+                "null_count": int(df.isna().sum().sum()),
+                "split_counts": {str(k): int(v) for k, v in df["split"].value_counts().to_dict().items()},
+                "ecoregion_season_stats": stats.to_dict(orient="records"),
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
+    print(f"[CAMS Features 0.10°] Saved {len(df):,} rows x {len(df.columns)} cols -> {out_pq} (nulls=0)")
     return df
 
 
-def merge_dual_or_fallback(sat_grid_df: pd.DataFrame, iot_stations_df: pd.DataFrame | None = None) -> pd.DataFrame:
-    """Hợp nhất nhánh Satellite + IoT; tự động fallback về `satellite_only` tại các ô lưới không có trạm IoT."""
-    out = sat_grid_df.copy()
-    if iot_stations_df is None or iot_stations_df.empty:
-        out["iot_pm25"] = np.float32(np.nan)
-        out["iot_eco2"] = np.float32(np.nan)
-        out["iot_tvoc"] = np.float32(np.nan)
-        out["sensor_smoke_prob"] = out["sat_smoke_prob"].astype(np.float32)
-        out["sensor_confidence_flag"] = "satellite_only"
-        return out
-
-    merged = out.merge(
-        iot_stations_df[["grid_id", "iot_pm25", "iot_eco2", "iot_tvoc", "iot_smoke_prob"]],
-        on="grid_id",
-        how="left",
-    )
-    has_iot = merged["iot_smoke_prob"].notna()
-    merged["sensor_smoke_prob"] = np.where(
-        has_iot,
-        0.40 * merged["sat_smoke_prob"] + 0.60 * merged["iot_smoke_prob"],
-        merged["sat_smoke_prob"],
-    ).astype(np.float32)
-    merged["sensor_confidence_flag"] = np.where(has_iot, "dual_sat_iot", "satellite_only")
-    return merged
-
-
 if __name__ == "__main__":
-    iot_feat = prepare_iot_features()
-    sat_feat = prepare_satellite_aerosol_features()
-    print(f"[IoT Features] shape={iot_feat.shape} | splits={iot_feat['split'].value_counts().to_dict()}")
-    print(f"[Sat Features] shape={sat_feat.shape} | splits={sat_feat['split'].value_counts().to_dict()}")
+    cams_df = prepare_cams_aerosol_features_010()
+    print(f"[02b CAMS 0.10°] rows={len(cams_df):,}, splits={cams_df['split'].value_counts().to_dict()}")

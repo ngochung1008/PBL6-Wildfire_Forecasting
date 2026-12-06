@@ -16,7 +16,7 @@ from services.api.schemas.forecast import (
     SystemAuditResponse,
     SystemHealthResponse,
 )
-from services.api.services.forecast.data_loader import get_base_dataset
+from services.api.services.forecast.data_loader import get_dataset_date_bounds
 from services.api.services.forecast.geo_utils import get_grid_spatial_index
 
 router = APIRouter(prefix="/api/v1/system", tags=["System & Model Audit"])
@@ -31,7 +31,7 @@ def get_system_health() -> SystemHealthResponse:
     """Xác nhận mọi artifact bắt buộc đều khớp SHA-256 và dữ liệu đã nạp vào RAM."""
     bundle = get_model_bundle()
     spatial_index = get_grid_spatial_index()
-    df = get_base_dataset()
+    min_dt, max_dt = get_dataset_date_bounds()
 
     required_ok = all(rec.verified for rec in bundle.verified_artifacts if rec.required)
     artifacts = [ArtifactStatusSchema(**asdict(rec)) for rec in bundle.verified_artifacts]
@@ -42,8 +42,8 @@ def get_system_health() -> SystemHealthResponse:
         model_version=bundle.model_version,
         smoke_model_enabled=bundle.smoke_model_enabled,
         n_cells=len(spatial_index.cells),
-        dataset_min_date=df["date"].min().strftime("%Y-%m-%d"),
-        dataset_max_date=df["date"].max().strftime("%Y-%m-%d"),
+        dataset_min_date=min_dt.strftime("%Y-%m-%d"),
+        dataset_max_date=max_dt.strftime("%Y-%m-%d"),
         thresholds=bundle.thresholds,
         operational_modes=bundle.operational_modes,
         artifacts=artifacts,

@@ -20,6 +20,7 @@ from services.api.core.model_registry import get_model_bundle
 from services.api.routers.assets import router as assets_router
 from services.api.routers.auth import router as auth_router
 from services.api.routers.forecast_routes import router as forecast_router
+from services.api.routers.iot_routes import router as iot_router
 from services.api.routers.system_routes import router as system_router
 from services.api.services.forecast.data_loader import get_base_dataset
 from services.api.services.forecast.geo_utils import get_grid_spatial_index
@@ -65,6 +66,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(assets_router)
     app.include_router(forecast_router)
+    app.include_router(iot_router)
     app.include_router(system_router)
 
     if FRONTEND_DIR.is_dir() and (FRONTEND_DIR / "index.html").is_file():

@@ -1,6 +1,7 @@
 """services/api/schemas/forecast.py
 ----------------------------------
-Lược đồ dữ liệu Pydantic v2 cho toàn bộ API dự báo cháy rừng Multi-Modal B2B.
+Lược đồ dữ liệu Pydantic v2 cho toàn bộ API dự báo cháy rừng Multi-Modal B2B
+trên hệ quy chiếu chuẩn Quốc gia `0.10°` (2.793 ô đất liền Việt Nam) & lưới con `0.025°` (~2.7 km).
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from pydantic import BaseModel, Field
 
 RiskTier = Literal["LOW", "WATCH", "HIGH", "CRITICAL"]
 CommercialAlertLevel = Literal["NORMAL", "WATCH", "WARNING", "CRITICAL"]
+ConfidenceLevel = Literal["HIGH", "MEDIUM", "LOW"]
 QualityStatus = Literal["OK", "DEGRADED", "LIVE_METEO"]
 
 
@@ -37,7 +39,7 @@ class ModalityBreakdownSchema(BaseModel):
 
 
 class GridForecastItemSchema(BaseModel):
-    """Dự báo chi tiết cho một ô lưới 0.25°."""
+    """Dự báo chi tiết cho một ô lưới chuẩn Quốc gia `0.10°` (~11 km × 11 km)."""
 
     grid_id: str
     lat_center: float
@@ -59,6 +61,18 @@ class GridForecastItemSchema(BaseModel):
     forecast_risk_24h: float = 0.0
     forecast_risk_48h: float = 0.0
     forecast_risk_72h: float = 0.0
+    dl_temporal_risk: float = 0.0
+    dl_temporal_risk_48h: float = 0.0
+    dl_temporal_risk_72h: float = 0.0
+    uncertainty_score: float = 0.0
+    confidence_level: ConfidenceLevel = "HIGH"
+    conformal_lower_24h: float = 0.0
+    conformal_upper_24h: float = 0.0
+    cams_pm25: float = 0.0
+    cams_aod: float = 0.0
+    cams_co: float = 0.0
+    cams_smoke_index: float = 0.0
+    forest_edge_road_density: float = 0.0
     smoke_visual_prob: float = 0.0
     smoke_sensor_prob: float = 0.0
     alert_level: CommercialAlertLevel = "NORMAL"
@@ -87,6 +101,7 @@ class ForecastSummarySchema(BaseModel):
     total_cells: int
     tier_counts: Dict[str, int]
     alert_counts: Dict[str, int] = Field(default_factory=dict)
+    confidence_counts: Dict[str, int] = Field(default_factory=dict)
     spatial_buffer_cells: int
     max_probability: float
     mean_probability: float
@@ -99,6 +114,10 @@ class DailyForecastResponse(BaseModel):
     issue_date: str
     target_date: str
     model_version: str
+    resolution_deg: float = 0.10
+    is_live: bool = False
+    last_updated_utc: Optional[str] = None
+    cache_ttl_seconds: Optional[int] = None
     data_quality: DataQualitySchema
     summary: ForecastSummarySchema
     top_hotspots: List[GridForecastItemSchema]
@@ -118,6 +137,8 @@ class WeatherHistoryPoint(BaseModel):
     tcdc_mean: Optional[float] = None
     fire_prev_30d: Optional[float] = None
     days_since_fire: Optional[float] = None
+    pm2_5_mean: Optional[float] = None
+    aod_mean: Optional[float] = None
 
 
 class RiskDriverSchema(BaseModel):
@@ -145,6 +166,8 @@ class CellDetailResponse(BaseModel):
 
     issue_date: str
     target_date: str
+    is_live: bool = False
+    last_updated_utc: Optional[str] = None
     cell: GridForecastItemSchema
     weather_history_14d: List[WeatherHistoryPoint]
     xai_top_drivers: List[RiskDriverSchema]
@@ -154,13 +177,70 @@ class CellDetailResponse(BaseModel):
     data_quality: DataQualitySchema
 
 
+class SubgridHotspotPointSchema(BaseModel):
+    """Tọa độ điểm nóng vệ tinh VIIRS 375m / MODIS thực tế nằm trong ô con `0.025°`."""
+
+    lat: float
+    lon: float
+    frp_mw: float
+    acq_date: str
+    sensor: str = "VIIRS_375M"
+    confidence: str = "nominal"
+
+
+class SubgridCellItemSchema(BaseModel):
+    """Một ô lưới con `0.025° × 0.025°` (~2.7 km × 2.7 km) trong lưới `4 × 4` của ô `0.10°`."""
+
+    subgrid_id: str
+    parent_grid_id: str
+    sub_row: int
+    sub_col: int
+    min_lat: float
+    min_lon: float
+    max_lat: float
+    max_lon: float
+    lat_center: float
+    lon_center: float
+    forest_ratio_10m: float
+    surface_fuel_10m: float
+    fuel_prob_10m: float
+    water_urban_10m: float
+    viirs_hotspot_count: int = 0
+    frp_max_mw: float = 0.0
+    local_active_prob: float = 0.0
+    local_forecast_24h: float = 0.0
+    local_probability: float = 0.0
+    risk_tier: RiskTier = "LOW"
+    alert_level: CommercialAlertLevel = "NORMAL"
+
+
+class CellSubgridResponse(BaseModel):
+    """Phản hồi API `GET /api/v1/forecast/cell/{grid_id}/subgrid` (16 ô con `0.025°` ~ 2.7 km)."""
+
+    parent_grid_id: str
+    province: str
+    region: str
+    issue_date: str
+    target_date: str
+    is_live: bool = False
+    last_updated_utc: Optional[str] = None
+    parent_resolution_deg: float = 0.10
+    subgrid_resolution_deg: float = 0.025
+    parent_probability: float
+    parent_confidence_level: ConfidenceLevel = "HIGH"
+    parent_uncertainty_score: float = 0.0
+    total_viirs_hotspots: int = 0
+    subcells: List[SubgridCellItemSchema]
+    hotspots: List[SubgridHotspotPointSchema] = Field(default_factory=list)
+
+
 class AssetIntersectRequest(BaseModel):
     """Yêu cầu giao cắt tài sản lâm nghiệp hoặc hành lang lưới điện GeoJSON."""
 
     geojson: Dict[str, Any] = Field(..., description="Đối tượng GeoJSON FeatureCollection, Feature hoặc Geometry.")
     date: Optional[str] = Field(None, description="Ngày phát bản tin YYYY-MM-DD (mặc định ngày mới nhất).")
     asset_name: Optional[str] = Field("Tài sản khách hàng", description="Tên lô rừng hoặc tuyến dây.")
-    live: bool = Field(False, description="Bật chế độ dự báo thời gian thực ngày mai qua Open-Meteo.")
+    live: bool = Field(False, description="Bật chế độ dự báo thời gian thực qua Open-Meteo + CAMS + FIRMS.")
 
 
 class AssetIntersectResponse(BaseModel):

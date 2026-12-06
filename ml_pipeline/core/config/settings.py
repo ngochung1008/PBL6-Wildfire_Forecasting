@@ -112,34 +112,56 @@ for _d in _REQUIRED_DIRS:
         pass
 
 # ==============================================================================
-# 2. KEY DATASET PATHS (6-BRANCH PRODUCTION ARCHITECTURE)
+# 2. KEY DATASET PATHS (6-BRANCH PRODUCTION ARCHITECTURE — CANONICAL 0.10° GRID)
 # ==============================================================================
-FOREST_GRID_PREDICTIONS_PATH = FOREST_SEG_DATA_DIR / "forest_model_predictions_grid.parquet"
-COMMERCIAL_ALERTS_PARQUET_PATH = FUSION_PROC_DATA_DIR / "vietnam_460_commercial_alerts.parquet"
-COMMERCIAL_ALERTS_JSON_PATH = FUSION_PROC_DATA_DIR / "vietnam_460_commercial_alerts.json"
-FUSION_OOT_DATASET_PATH = FUSION_PROC_DATA_DIR / "fusion_oot_dataset_2023_2026.parquet"
+GRID_GEOJSON_010_PATH = DATA_PROCESSED_DIR / "vietnam_grid_010_land.geojson"
+FOREST_MASK_010_PATH = FOREST_SEG_DATA_DIR / "forest_mask_grid_010.parquet"
+FOREST_GRID_010_PREDICTIONS_PATH = FOREST_SEG_DATA_DIR / "forest_model_predictions_grid_010.parquet"
+SUBGRID_0025_FUEL_PATH = FOREST_SEG_DATA_DIR / "subgrid_0025_forest_fuel.parquet"
+COMMERCIAL_ALERTS_010_PARQUET_PATH = FUSION_PROC_DATA_DIR / "vietnam_2793_commercial_alerts.parquet"
+COMMERCIAL_ALERTS_010_JSON_PATH = FUSION_PROC_DATA_DIR / "vietnam_2793_commercial_alerts.json"
+FUSION_OOT_010_DATASET_PATH = FUSION_PROC_DATA_DIR / "fusion_oot_dataset_010_2023_2026.parquet"
+FUSION_OOT_010_COMPACT_PATH = FUSION_PROC_DATA_DIR / "fusion_oot_010_recent_compact.parquet"
+STATIC_CELLS_010_PATH = WEATHER_PROC_DATA_DIR / "static_human_grid_010.parquet"
+CLIMATOLOGY_010_PATH = WEATHER_PROC_DATA_DIR / "_cache_climatology_010_pre2023.parquet"
+
+# Legacy 0.25° paths preserved for backward compatibility
+FOREST_GRID_025_PREDICTIONS_PATH = FOREST_SEG_DATA_DIR / "forest_model_predictions_grid.parquet"
+COMMERCIAL_ALERTS_025_PARQUET_PATH = FUSION_PROC_DATA_DIR / "vietnam_460_commercial_alerts.parquet"
+COMMERCIAL_ALERTS_025_JSON_PATH = FUSION_PROC_DATA_DIR / "vietnam_460_commercial_alerts.json"
+FUSION_OOT_025_DATASET_PATH = FUSION_PROC_DATA_DIR / "fusion_oot_dataset_2023_2026.parquet"
+
+# Canonical default aliases -> 0.10° National Grid (2,793 cells)
+FOREST_GRID_PREDICTIONS_PATH = FOREST_GRID_010_PREDICTIONS_PATH
+COMMERCIAL_ALERTS_PARQUET_PATH = COMMERCIAL_ALERTS_010_PARQUET_PATH
+COMMERCIAL_ALERTS_JSON_PATH = COMMERCIAL_ALERTS_010_JSON_PATH
+FUSION_OOT_DATASET_PATH = FUSION_OOT_010_DATASET_PATH
 REAL_WILDFIRE_CATALOG_JSON_PATH = FUSION_EVENTS_DATA_DIR / "vietnam_real_wildfire_catalog_2000_2026.json"
 REAL_WILDFIRE_CATALOG_PARQUET_PATH = FUSION_EVENTS_DATA_DIR / "vietnam_real_wildfire_catalog_2000_2026.parquet"
 
-# Final ML-Ready Datasets & Spatial Grid (trỏ về nhánh 01 & 05 chuẩn Production)
-DATASET_PATH = FUSION_OOT_DATASET_PATH
-GRID_GEOJSON_PATH = FOREST_GRID_PREDICTIONS_PATH
+# Final ML-Ready Datasets & Spatial Grid
+# Note: `GRID_GEOJSON_010_PATH` is used by Production 0.10° API & Workers (2,793 cells);
+# `GRID_GEOJSON_PATH` retains legacy 0.25° compatibility for Phase 1-3 unit tests.
+DATASET_PATH = FUSION_OOT_010_DATASET_PATH
+GRID_GEOJSON_PATH = FOREST_GRID_025_PREDICTIONS_PATH
 
-# Interim Per-Cell Features & Labels (tương thích ngược)
+# Interim Per-Cell Features & Labels
 CELL_VIETNAM_FRACTION_PATH = DATA_INTERIM_DIR / "cell_vietnam_fraction.parquet"
-STATIC_CELLS_PATH = WEATHER_PROC_DATA_DIR / "static_human_grid_460.parquet"
-HUMAN_CELLS_PATH = WEATHER_PROC_DATA_DIR / "static_human_grid_460.parquet"
-HANSEN_CELLS_PATH = FOREST_GRID_PREDICTIONS_PATH
+STATIC_CELLS_PATH = STATIC_CELLS_010_PATH
+HUMAN_CELLS_PATH = STATIC_CELLS_010_PATH
+HANSEN_CELLS_PATH = FOREST_GRID_010_PREDICTIONS_PATH
 MODIS_FIRE_PIXELS_PATH = THERMAL_PROC_DATA_DIR / "clean_forest_fires_vn_2000_2026.parquet"
-MODIS_NDVI_CELLS_PATH = WEATHER_PROC_DATA_DIR / "weather_forecast_grid_features.parquet"
+MODIS_NDVI_CELLS_PATH = WEATHER_PROC_DATA_DIR / "weather_forecast_grid_features_010.parquet"
 GFA_IGNITIONS_PATH = REAL_WILDFIRE_CATALOG_PARQUET_PATH
-FIRE_LABELS_GFA_PATH = FUSION_OOT_DATASET_PATH
-LABELS_PATH = FUSION_OOT_DATASET_PATH
-FEATURES_CANDIDATES_PATH = WEATHER_PROC_DATA_DIR / "weather_forecast_grid_features.parquet"
+FIRE_LABELS_GFA_PATH = FUSION_OOT_010_DATASET_PATH
+LABELS_PATH = FUSION_OOT_010_DATASET_PATH
+FEATURES_CANDIDATES_PATH = WEATHER_PROC_DATA_DIR / "weather_forecast_grid_features_010.parquet"
 
 # Reports & Feature Selection
 FEATURE_SELECTION_DIR = REPORTS_DIR
+EVENT_VALIDATION_010_PATH = REPORTS_DIR / "REAL_VN_FIRE_BACKTEST_010_2023_2026.json"
 EVENT_VALIDATION_PATH = REPORTS_DIR / "REAL_VN_FIRE_BACKTEST_2000_2026.json"
+GRID010_TRAINING_REPORT_PATH = REPORTS_DIR / "05_grid010_full_training_report.json"
 EXPLORATION_SUMMARY_PATH = FUSION_PROC_DATA_DIR / "05_fusion_data_audit.json"
 
 # Ground Truth Real Fire Events (đã chuyển về 05_multimodal_fusion/events/)

@@ -53,9 +53,10 @@ def match_industrial_noise(
 
 
 def _compute_grid_id(lat: float, lon: float) -> str:
-    lat_q = round(round((lat - 0.125) / 0.25) * 0.25 + 0.125, 2)
-    lon_q = round(round((lon - 0.125) / 0.25) * 0.25 + 0.125, 2)
-    return f"VN_025_{int(round(lat_q * 100)):04d}_{int(round(lon_q * 100)):05d}"
+    """Ánh xạ tọa độ điểm nóng NRT về mã ô lưới chuẩn Quốc gia `0.10°` (`VN_010_LLLL_LLLLL`)."""
+    lat_i = int(round(round(lat / 0.10) * 10))
+    lon_i = int(round(round(lon / 0.10) * 10))
+    return f"VN_010_{lat_i:04d}_{lon_i:05d}"
 
 
 def process_hotspot_batch(
@@ -135,15 +136,17 @@ def run_once() -> Dict[str, Any]:
         df: pd.DataFrame = fetch_firms_viirs_hotspots()
         if df is not None and not df.empty:
             for _, row in df.iterrows():
+                la = float(row.get("lat", row.get("latitude", 16.0)))
+                lo = float(row.get("lon", row.get("longitude", 107.5)))
                 records.append(
                     {
                         "source": "VIIRS_NRT",
-                        "slot_utc": str(row.get("slot_utc", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ"))),
-                        "lat": float(row["latitude"]),
-                        "lon": float(row["longitude"]),
-                        "grid_id": str(row.get("grid_id", "")),
+                        "slot_utc": str(row.get("slot_10m_utc", row.get("slot_utc", datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")))),
+                        "lat": la,
+                        "lon": lo,
+                        "grid_id": _compute_grid_id(la, lo),
                         "brightness_k": float(row.get("bright_ti4", 320.0)),
-                        "frp_mw": float(row.get("frp", 0.0)),
+                        "frp_mw": float(row.get("frp_mw", row.get("frp", 0.0))),
                         "confidence": str(row.get("confidence", "nominal")),
                     }
                 )

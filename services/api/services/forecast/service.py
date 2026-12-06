@@ -1,7 +1,9 @@
-"""src/backend/services/forecast/service.py
+"""services/api/services/forecast/service.py
 ------------------------------------------
-Lớp điều phối dịch vụ dự báo B2B (kèm LRU cache theo ngày, chi tiết ô lưới TreeSHAP
-và phân tích giao cắt tài sản GeoJSON).
+Lớp điều phối dịch vụ dự báo B2B cho mạng lưới chuẩn Quốc gia `0.10°` (2.793 ô đất liền Việt Nam):
+- Chế độ Lịch sử (`2023-01-01 .. 2026-11-13`): truy vấn cửa sổ 15 ngày qua PyArrow Predicate Pushdown + LRU cache.
+- Chế độ Giám sát Thời gian thực (`live=True`, TTL = 30 phút): Open-Meteo Forecast + Open-Meteo AQ (CAMS) + NASA FIRMS VIIRS NRT.
+- Chi tiết ô lưới TreeSHAP Top 4 (`get_cell_detail`), Soi lưới con `0.025°` (`get_cell_subgrid`) & Giao cắt tài sản (`intersect_asset`).
 """
 
 from __future__ import annotations
@@ -17,8 +19,10 @@ from services.api.core.model_registry import get_model_bundle
 from services.api.services.forecast.data_loader import (
     extract_cell_weather_history_14d,
     get_base_dataset,
+    load_window_for_issue_date,
     merge_weather_forecast_rows,
     resolve_issue_date,
+    resolve_issue_date_fast,
 )
 from services.api.services.forecast.explainer import explain_cell_treeshap
 from services.api.services.forecast.geo_utils import (
@@ -36,10 +40,11 @@ from services.api.services.forecast.predictor import (
     ScoredDailyForecast,
     score_issue_date,
 )
+from services.api.services.forecast.subgrid import compute_cell_subgrid_0025
 
 
 class WildfireForecastService:
-    """Bộ điều phối suy luận B2B (LRU cache 32 ngày cho độ trễ truy vấn < 5ms)."""
+    """Bộ điều phối suy luận B2B `0.10°` (LRU cache 32 ngày + Live TTL 30 phút)."""
 
     def __init__(self, max_cached_days: int = 32) -> None:
         self._lock = threading.Lock()
@@ -53,12 +58,12 @@ class WildfireForecastService:
         weather_forecast_df: Optional[pd.DataFrame] = None,
         live: bool = False,
     ) -> ScoredDailyForecast:
-        """Lấy dự báo 460 ô lưới tại `requested_date` hoặc chế độ Live Open-Meteo ngày mai."""
+        """Lấy dự báo 2.793 ô lưới `0.10°` tại `requested_date` hoặc chế độ Live Real-Time (TTL 30m)."""
         bundle = get_model_bundle()
         spatial_index = get_grid_spatial_index()
         req_clean = str(requested_date).strip() if requested_date is not None else ""
         today_vn = get_vn_today_str()
-        is_live = bool(live) or req_clean.lower() == "live" or req_clean == today_vn
+        is_live = bool(live) or req_clean.lower() == "live" or (bool(req_clean) and req_clean == today_vn)
 
         if is_live and (weather_forecast_df is None or weather_forecast_df.empty):
             cache_key = f"LIVE::{today_vn}"
@@ -70,10 +75,15 @@ class WildfireForecastService:
                     return cached
 
             live_df, live_meta = get_live_openmeteo_forecast(spatial_index)
-            df = merge_weather_forecast_rows(get_base_dataset(), live_df)
-            issue_ts = resolve_issue_date(df, live_meta["issue_date"])
+            merged_df = merge_weather_forecast_rows(get_base_dataset(), live_df)
+            issue_ts = resolve_issue_date(merged_df, live_meta["issue_date"])
             scored = score_issue_date(
-                df, issue_ts, bundle, spatial_index, is_live_meteo=True, live_meta=live_meta
+                merged_df,
+                issue_ts,
+                bundle,
+                spatial_index,
+                is_live_meteo=True,
+                live_meta=live_meta,
             )
             with self._lock:
                 self._cache[cache_key] = scored
@@ -82,27 +92,27 @@ class WildfireForecastService:
                     self._cache.popitem(last=False)
             return scored
 
-        df = get_base_dataset()
         use_cache = weather_forecast_df is None or weather_forecast_df.empty
-        if not use_cache:
-            df = merge_weather_forecast_rows(df, weather_forecast_df)
-
-        issue_ts = resolve_issue_date(df, requested_date)
-        date_key = issue_ts.strftime("%Y-%m-%d")
         if use_cache:
+            issue_ts = resolve_issue_date_fast(requested_date)
+            date_key = issue_ts.strftime("%Y-%m-%d")
             with self._lock:
                 cached = self._cache.get(date_key)
                 if cached is not None:
                     self._cache.move_to_end(date_key)
                     return cached
-
-        scored = score_issue_date(df, issue_ts, bundle, spatial_index)
-        if use_cache:
+            window_df = load_window_for_issue_date(issue_ts, window_days=16)
+            scored = score_issue_date(window_df, issue_ts, bundle, spatial_index)
             with self._lock:
                 self._cache[date_key] = scored
                 if len(self._cache) > self._max_cached_days:
                     self._cache.popitem(last=False)
-        return scored
+            return scored
+
+        base_df = get_base_dataset()
+        merged_custom = merge_weather_forecast_rows(base_df, weather_forecast_df)
+        issue_ts = resolve_issue_date(merged_custom, requested_date)
+        return score_issue_date(merged_custom, issue_ts, bundle, spatial_index)
 
     def get_cell_detail(
         self,
@@ -110,10 +120,10 @@ class WildfireForecastService:
         requested_date: Optional[str] = None,
         live: bool = False,
     ) -> Dict[str, Any]:
-        """Trả về chuỗi thời tiết 14 ngày, XAI TreeSHAP Top 4 và ngữ cảnh lân cận ~30km."""
+        """Trả về chuỗi thời tiết - CAMS 14 ngày, XAI TreeSHAP Top 4 và ngữ cảnh lân cận ~30km."""
         spatial_index = get_grid_spatial_index()
         if grid_id not in spatial_index.grid_id_to_index:
-            raise KeyError(f"Không tìm thấy mã ô lưới '{grid_id}' trong mạng lưới 460 ô Việt Nam.")
+            raise KeyError(f"Không tìm thấy mã ô lưới '{grid_id}' trong mạng lưới 2.793 ô 0.10° Việt Nam.")
 
         scored = self.get_daily_forecast(requested_date=requested_date, live=live)
         bundle = get_model_bundle()
@@ -127,21 +137,46 @@ class WildfireForecastService:
                 "probability": scored.cells[nbr_i]["probability"],
                 "risk_tier": scored.cells[nbr_i]["risk_tier"],
             }
-            for nbr_i in spatial_index.neighbor_indices[idx]
+            for nbr_i in spatial_index.neighbor_30km_indices[idx]
         ]
         neighbors.sort(key=lambda item: item["probability"], reverse=True)
 
         return {
             "issue_date": scored.issue_date,
             "target_date": scored.target_date,
+            "is_live": scored.is_live,
+            "last_updated_utc": scored.last_updated_utc,
             "cell": scored.cells[idx],
             "weather_history_14d": history_14d,
             "xai_top_drivers": xai.top_drivers,
             "base_log_odds": xai.base_log_odds,
             "predicted_log_odds": xai.predicted_log_odds,
-            "neighbors_30km": neighbors,
+            "neighbors_30km": neighbors[:12],
             "data_quality": scored.data_quality,
         }
+
+    def get_cell_subgrid(
+        self,
+        grid_id: str,
+        requested_date: Optional[str] = None,
+        live: bool = False,
+    ) -> Dict[str, Any]:
+        """Phân rã ô lưới `0.10°` thành 16 ô con `0.025°` (~2.7 km) theo rừng 10m & điểm nóng VIIRS 375m."""
+        spatial_index = get_grid_spatial_index()
+        if grid_id not in spatial_index.grid_id_to_index:
+            raise KeyError(f"Không tìm thấy mã ô lưới '{grid_id}' trong mạng lưới 2.793 ô 0.10° Việt Nam.")
+
+        scored = self.get_daily_forecast(requested_date=requested_date, live=live)
+        idx = spatial_index.grid_id_to_index[grid_id]
+        return compute_cell_subgrid_0025(
+            cell_meta=spatial_index.cells[idx],
+            parent_cell_dict=scored.cells[idx],
+            issue_date_str=scored.issue_date,
+            target_date_str=scored.target_date,
+            thresholds=scored.thresholds_used,
+            is_live=scored.is_live,
+            last_updated_utc=scored.last_updated_utc,
+        )
 
     def intersect_asset(
         self,
@@ -150,7 +185,7 @@ class WildfireForecastService:
         asset_name: str = "Tài sản khách hàng",
         live: bool = False,
     ) -> Dict[str, Any]:
-        """Giao cắt lô rừng / hành lang lưới điện với lưới nguy cơ và vùng đệm ~30km (Queen-8)."""
+        """Giao cắt lô rừng / hành lang lưới điện với lưới nguy cơ `0.10°` và vùng đệm ~30 km."""
         spatial_index = get_grid_spatial_index()
         geom = parse_geojson_geometries(geojson_obj)
         core_idx, buf_idx = intersect_asset_with_grid(spatial_index, geom)
@@ -193,4 +228,3 @@ def get_forecast_service() -> WildfireForecastService:
         if _SERVICE_INSTANCE is None:
             _SERVICE_INSTANCE = WildfireForecastService()
         return _SERVICE_INSTANCE
-
