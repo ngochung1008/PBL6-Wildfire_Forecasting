@@ -223,3 +223,8 @@ scratch/
 *.npz
 ml_pipeline.zip
 hh/
+
+Data2/
+PBL6-Wildfire_Data_Share/
+apps/
+experiments/
