@@ -437,11 +437,16 @@ class ProductionFusionAdapter:
         df = df_in.copy()
         n = len(df)
 
-        def _col(name: str, default: float = 0.0) -> np.ndarray:
+        def _col(name: str, default: float | np.ndarray = 0.0) -> np.ndarray:
+            fill_arr = (
+                np.asarray(default, dtype=np.float32)
+                if isinstance(default, (np.ndarray, pd.Series))
+                else np.full(n, float(default), dtype=np.float32)
+            )
             if name in df.columns:
                 arr = pd.to_numeric(df[name], errors="coerce").to_numpy(dtype=np.float32)
-                return np.where(np.isfinite(arr), arr, float(default)).astype(np.float32)
-            return np.full(n, float(default), dtype=np.float32)
+                return np.where(np.isfinite(arr), arr, fill_arr).astype(np.float32)
+            return fill_arr
 
         fp = _col("forest_prob", -1.0)
         if (fp < 0).any():
@@ -542,11 +547,26 @@ class ProductionFusionAdapter:
             else:
                 X[col] = np.float32(0.0)
 
-        X_s = ch_bundle["scaler"].transform(X)
+        sc = ch_bundle["scaler"]
+        if hasattr(sc, "mean_") and hasattr(sc, "scale_"):
+            scale_safe = np.where(np.asarray(sc.scale_, dtype=np.float64) == 0.0, 1.0, np.asarray(sc.scale_, dtype=np.float64))
+            X_s = (X.to_numpy(dtype=np.float64) - np.asarray(sc.mean_, dtype=np.float64)) / scale_safe
+        else:
+            X_s = sc.transform(X)
+
         ew = ch_bundle["ensemble_weights"]
         p_l = ch_bundle["lgbm_meta"].predict_proba(X)[:, 1]
         p_c = ch_bundle["cat_meta"].predict_proba(X)[:, 1]
-        p_r = ch_bundle["lr_meta"].predict_proba(X_s)[:, 1]
+        lr_m = ch_bundle["lr_meta"]
+        if hasattr(lr_m, "coef_") and hasattr(lr_m, "intercept_"):
+            lr_logits = np.asarray(X_s, dtype=np.float64) @ np.asarray(lr_m.coef_, dtype=np.float64).ravel() + float(
+                np.asarray(lr_m.intercept_, dtype=np.float64).ravel()[0]
+            )
+            p_r = 1.0 / (1.0 + np.exp(-np.clip(lr_logits, -30.0, 30.0)))
+        else:
+            if not hasattr(lr_m, "multi_class"):
+                lr_m.multi_class = "auto"
+            p_r = lr_m.predict_proba(X_s)[:, 1]
 
         p_raw = float(ew["lgbm"]) * p_l + float(ew["catboost"]) * p_c + float(ew["lr"]) * p_r
         p_phys = self._apply_physical_post_processing(p_raw, df_ctx, channel_type=channel_type)

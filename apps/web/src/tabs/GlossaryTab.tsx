@@ -253,7 +253,7 @@ export const GlossaryTab: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Search & Category Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E6DF] bg-white px-5 py-4 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] bg-white px-5 py-4 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -261,8 +261,8 @@ export const GlossaryTab: React.FC = () => {
                 id: 'ALL',
                 label: 'Tất cả (3 Nhóm)',
                 icon: BookOpen,
-                activeCls: 'bg-[#163026] text-white',
-                idleCls: 'bg-[#F5F6F2] text-slate-700 hover:bg-[#E7EBE3]',
+                activeCls: 'bg-[#059669] text-white',
+                idleCls: 'bg-[#F1F5F9] text-slate-700 hover:bg-[#E2E8F0]',
               },
               {
                 id: 'AI_METRICS',
@@ -275,15 +275,15 @@ export const GlossaryTab: React.FC = () => {
                 id: 'PHYSICS_GATES',
                 label: '2. Vật lý Rừng & Cổng Lọc',
                 icon: Flame,
-                activeCls: 'bg-[#15803D] text-white',
-                idleCls: 'bg-emerald-50 text-[#15803D] border border-emerald-200/80 hover:bg-emerald-100',
+                activeCls: 'bg-[#059669] text-white',
+                idleCls: 'bg-emerald-50 text-[#059669] border border-emerald-200/80 hover:bg-emerald-100',
               },
               {
                 id: 'ALERT_SOP',
                 label: '3. Phễu 4 Cấp Cảnh báo SOP',
                 icon: ShieldAlert,
-                activeCls: 'bg-[#C2410C] text-white',
-                idleCls: 'bg-orange-50 text-[#C2410C] border border-orange-200/80 hover:bg-orange-100',
+                activeCls: 'bg-[#EA580C] text-white',
+                idleCls: 'bg-orange-50 text-[#EA580C] border border-orange-200/80 hover:bg-orange-100',
               },
             ] as const
           ).map((tab) => {
@@ -312,7 +312,7 @@ export const GlossaryTab: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tra cứu F1, ECE, VPD, FFMC, Fuel Gate..."
-            className="w-72 rounded-xl border border-[#E2E6DF] bg-[#F5F6F2] py-2 pl-9 pr-3 text-sm text-[#1A241F] outline-none focus:border-[#1E3F32] focus:bg-white"
+            className="w-72 rounded-xl border border-[#E2E8F0] bg-[#F1F5F9] py-2 pl-9 pr-3 text-sm text-[#0F172A] outline-none focus:border-[#047857] focus:bg-white"
           />
         </div>
       </div>
@@ -325,8 +325,8 @@ export const GlossaryTab: React.FC = () => {
             return (
               <article
                 key={item.id}
-                className={`flex flex-col justify-between rounded-2xl border border-[#E2E6DF] border-t-4 bg-white p-6 shadow-[0_1px_3px_rgba(22,48,38,0.06)] ${
-                  isAi ? 'border-t-indigo-600' : 'border-t-[#15803D]'
+                className={`flex flex-col justify-between rounded-2xl border border-[#E2E8F0] border-t-4 bg-white p-6 shadow-[0_1px_3px_rgba(22,48,38,0.06)] ${
+                  isAi ? 'border-t-indigo-600' : 'border-t-[#059669]'
                 }`}
               >
                 <div>
@@ -334,12 +334,12 @@ export const GlossaryTab: React.FC = () => {
                     className={`inline-block rounded-full px-3 py-0.5 text-xs font-bold ${
                       isAi
                         ? 'bg-indigo-50 text-indigo-800 border border-indigo-200'
-                        : 'bg-emerald-50 text-[#15803D] border border-emerald-200'
+                        : 'bg-emerald-50 text-[#059669] border border-emerald-200'
                     }`}
                   >
                     {isAi ? 'Nhóm 1 · Đánh giá AI & Thống kê' : 'Nhóm 2 · Vật lý Rừng & Cổng Lọc'}
                   </span>
-                  <h3 className="mt-2.5 text-base font-bold text-[#163026]">{item.term}</h3>
+                  <h3 className="mt-2.5 text-base font-bold text-[#0F172A]">{item.term}</h3>
                   <p className="mt-0.5 text-sm font-medium text-slate-500">{item.shortLabel}</p>
 
                   {/* Formula Box */}
@@ -356,8 +356,8 @@ export const GlossaryTab: React.FC = () => {
                   <p className="mt-3.5 text-sm leading-relaxed text-slate-700">{item.meaning}</p>
                 </div>
 
-                <div className="mt-4 rounded-xl border border-[#E2E6DF] bg-[#F9FAF7] px-4 py-3 text-[13px] leading-relaxed text-slate-700">
-                  <strong className={isAi ? 'text-indigo-800' : 'text-[#15803D]'}>
+                <div className="mt-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-[13px] leading-relaxed text-slate-700">
+                  <strong className={isAi ? 'text-indigo-800' : 'text-[#059669]'}>
                     Số liệu thực tế dự án PBL6:{' '}
                   </strong>
                   {item.projectExample}
@@ -370,12 +370,12 @@ export const GlossaryTab: React.FC = () => {
 
       {/* Group 3: 4-Level Commercial Alert SOP Table */}
       {showSop && (
-        <section className="rounded-2xl border border-[#E2E6DF] border-t-4 border-t-[#C2410C] bg-white shadow-[0_1px_3px_rgba(22,48,38,0.06)] overflow-hidden">
-          <div className="border-b border-[#E2E6DF] bg-orange-50/40 px-6 py-4">
-            <span className="inline-block rounded-full border border-orange-200 bg-orange-50 px-3 py-0.5 text-xs font-bold text-[#C2410C]">
+        <section className="rounded-2xl border border-[#E2E8F0] border-t-4 border-t-[#EA580C] bg-white shadow-[0_1px_3px_rgba(22,48,38,0.06)] overflow-hidden">
+          <div className="border-b border-[#E2E8F0] bg-orange-50/40 px-6 py-4">
+            <span className="inline-block rounded-full border border-orange-200 bg-orange-50 px-3 py-0.5 text-xs font-bold text-[#EA580C]">
               Nhóm 3 · Quy trình Vận hành Thương mại (SOP)
             </span>
-            <h2 className="mt-2 text-lg font-bold text-[#163026]">
+            <h2 className="mt-2 text-lg font-bold text-[#0F172A]">
               Quy trình Phễu 4 Cấp độ Cảnh báo Thương mại & Điều phối Kiểm lâm
             </h2>
             <p className="mt-1 text-sm text-slate-600 leading-relaxed">
@@ -384,7 +384,7 @@ export const GlossaryTab: React.FC = () => {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2E6DF] bg-[#F5F6F2] text-[13px] font-bold uppercase tracking-wider text-slate-600">
+              <thead className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[13px] font-bold uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-5 py-3.5">Cấp Cảnh báo</th>
                   <th className="px-5 py-3.5">Ngưỡng Xác suất Hiệu chỉnh</th>
@@ -392,11 +392,11 @@ export const GlossaryTab: React.FC = () => {
                   <th className="px-5 py-3.5">Hành động Trực ban Kiểm lâm (SOP)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECEFE9]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {SOP_LEVELS.map((row) => {
                   const meta = ALERT_META[row.level]
                   return (
-                    <tr key={row.level} className="hover:bg-[#F9FAF7]">
+                    <tr key={row.level} className="hover:bg-[#F8FAFC]">
                       <td className="px-5 py-4">
                         <span
                           className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-[13px] font-bold ${meta.bg} ${meta.text} ${meta.border}`}
@@ -405,11 +405,11 @@ export const GlossaryTab: React.FC = () => {
                           {meta.labelVi}
                         </span>
                       </td>
-                      <td className="font-mono-num px-5 py-4 font-semibold text-[#163026]">
+                      <td className="font-mono-num px-5 py-4 font-semibold text-[#0F172A]">
                         {row.threshold}
                       </td>
                       <td className="px-5 py-4 text-slate-700 leading-relaxed">{row.condition}</td>
-                      <td className="px-5 py-4 font-medium text-[#163026] leading-relaxed">
+                      <td className="px-5 py-4 font-medium text-[#0F172A] leading-relaxed">
                         {row.action}
                       </td>
                     </tr>

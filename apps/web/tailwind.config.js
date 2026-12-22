@@ -4,10 +4,13 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['Inter', '"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       colors: {
+        primary: { DEFAULT: '#0B3D2E', 600: '#0F5640', 50: '#ECF5F1' },
+        fire: { DEFAULT: '#FF6B35', 50: '#FFF1EB' },
+        ink: '#1F2937',
         brand: {
           50: '#fff7ed',
           100: '#ffedd5',

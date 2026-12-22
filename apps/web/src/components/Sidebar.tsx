@@ -1,196 +1,204 @@
 import React from 'react'
 import {
-  Activity,
-  BarChart3,
   BookOpen,
   Camera,
+  CalendarRange,
+  EyeOff,
   Flame,
-  History,
-  ListChecks,
-  Map as MapIcon,
+  Gauge,
+  LayoutDashboard,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Scale,
   ShieldCheck,
+  Table2,
+  TriangleAlert,
+  X,
 } from 'lucide-react'
-import type { SystemHealthResponse, TabId } from '../types/api'
+import type { TabId } from '../types/api'
 
-interface SidebarProps {
-  activeTab: TabId
-  onSelectTab: (tab: TabId) => void
-  health: SystemHealthResponse | null
-  watchlistCount: number
+type Item = { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }
+
+/** Phiên bản mô hình. v3 không còn là mục riêng ở thanh bên: trang nào có bản v3 cùng chức năng thì chọn ở thanh đầu trang. */
+export type ModelVersion = 'v4' | 'v3'
+
+/** Trang v4 → trang v3 cùng chủ đề (cùng chức năng, mô hình cũ). */
+export const V3_EQUIVALENT: Partial<Record<TabId, TabId>> = {
+  'v4-overview': 'topk-watchlist',
+  'v4-forecast': 'tactical-map',
+  'v4-verify': 'metrics',
+  'v4-hindcast': 'real-fires',
 }
 
-const NAV_ITEMS: Array<{
-  id: TabId
-  label: string
-  subtitle: string
-  icon: React.ComponentType<{ className?: string }>
-}> = [
+export const VERSION_INFO: Record<ModelVersion, { label: string; desc: string }> = {
+  v4: { label: 'v5.0', desc: 'Mô hình hiện hành: dự báo 1–7 ngày, lưới 0,1° · 0,05° · 1 km, hiệu chỉnh xác suất' },
+  v3: { label: 'v3', desc: 'Mô hình cũ (lưu trữ): Multi-Modal Fusion 0,1°, Kênh A + 24/48/72 giờ, Conformal' },
+}
+
+/** Nhãn phiên bản: bản v4-API lấy số phát hành thật từ /api/v4/status (models/v4/meta.json), mặc định nhãn đóng gói sẵn. */
+export const versionLabel = (v: ModelVersion, release?: string | null) => (v === 'v4' && release ? release : VERSION_INFO[v].label)
+
+const GROUPS: Array<{ title: string; items: Item[] }> = [
   {
-    id: 'tactical-map',
-    label: 'Bản đồ Tác chiến',
-    subtitle: '460 ô lưới & Kênh A/B',
-    icon: MapIcon,
+    title: 'Cảnh báo cháy rừng',
+    items: [
+      { id: 'v4-overview', label: 'Tổng quan hôm nay', icon: LayoutDashboard },
+      { id: 'v4-forecast', label: 'Dự báo 7 ngày', icon: CalendarRange },
+      { id: 'v4-hotspots', label: 'Điểm nhiệt vệ tinh', icon: Flame },
+      { id: 'v4-provinces', label: 'Theo tỉnh', icon: Table2 },
+    ],
   },
   {
-    id: 'topk-watchlist',
-    label: 'Điều phối Top-K & Watchlist',
-    subtitle: 'Ngân sách tuần tra kiểm lâm',
-    icon: ListChecks,
+    title: 'Kiểm định',
+    items: [
+      { id: 'v4-kiemlam', label: 'So với Kiểm lâm', icon: Scale },
+      { id: 'v4-verify', label: 'Kiểm chứng số liệu', icon: Gauge },
+      { id: 'v4-hindcast', label: 'Che dữ liệu (hindcast)', icon: EyeOff },
+      { id: 'v4-limits', label: 'Giới hạn của mô hình', icon: TriangleAlert },
+    ],
   },
   {
-    id: 'smoke-verify',
-    label: 'Xác thực AI Khói',
-    subtitle: 'Camera & Flycam hiện trường',
-    icon: Camera,
+    title: 'Xác minh hiện trường',
+    items: [
+      { id: 'multi-verify', label: 'Xác minh đa nguồn', icon: ShieldCheck },
+      { id: 'smoke-verify', label: 'Nhận diện khói (ảnh)', icon: Camera },
+    ],
   },
   {
-    id: 'real-fires',
-    label: 'Đối chứng Thực địa',
-    subtitle: '52 vụ cháy rừng 2023–2026',
-    icon: History,
-  },
-  {
-    id: 'metrics',
-    label: 'Hiệu năng & Đối sánh',
-    subtitle: '6 nhánh AI & Đối chứng',
-    icon: BarChart3,
-  },
-  {
-    id: 'glossary',
-    label: 'Giải thích Thông số',
-    subtitle: 'Từ điển công thức & SOP',
-    icon: BookOpen,
+    title: 'Tham khảo',
+    items: [{ id: 'glossary', label: 'Giải thích thông số', icon: BookOpen }],
   },
 ]
 
-export const Sidebar: React.FC<SidebarProps> = ({
-  activeTab,
-  onSelectTab,
-  health,
-  watchlistCount,
-}) => {
-  const isHealthy = health?.status === 'healthy'
-  const gridCount = health?.n_cells ?? 460
+/** Phụ đề hiển thị dưới tiêu đề trang. */
+export const TAB_SUBTITLES: Partial<Record<TabId, string>> = {
+  'v4-overview': 'Bức tranh nguy cơ cháy rừng toàn quốc cho ngày mai và 7 ngày tới',
+  'v4-forecast': 'Bản đồ dự báo từng ngày, lưới 0,1° / 0,05° và điểm ảnh 1 km',
+  'v4-hotspots': 'Điểm cháy vệ tinh NASA VIIRS/MODIS 12–72 giờ qua',
+  'v4-provinces': '34 tỉnh × 7 ngày: số ô cảnh báo và cấp Nesterov kiểu Kiểm lâm',
+  'v4-kiemlam': 'Cùng diện tích cảnh báo: mô hình bắt được bao nhiêu đám cháy so với Kiểm lâm',
+  'v4-verify': 'Bắt cháy thật theo cỡ đám cháy, F1, PR-AUC theo tầm dự báo',
+  'v4-hindcast': 'Che dữ liệu tương lai, dự báo lại một ngày đã qua và đối chiếu cháy thật',
+  'v4-limits': 'Mô hình yếu ở đâu: vụ cháy báo chí, miền Bắc, cháy mới bùng — và v5.0 đã sửa được gì',
+  'multi-verify': 'Ảnh/webcam + vệ tinh + khí dung + dự báo: ≥ 2 nguồn độc lập mới kết luận',
+  'smoke-verify': 'Nhận diện cột khói và lõi lửa trong ảnh camera/flycam',
+  glossary: 'Từ điển chỉ số đánh giá, vật lý khí tượng rừng và quy chuẩn vận hành',
+  'tactical-map': 'Mô hình v3: Kênh A thực tại + 24/48/72 giờ trên 2.793 ô 0,1°',
+  'topk-watchlist': 'Mô hình v3: xếp hạng ô rủi ro, độ tin cậy Conformal, danh sách theo dõi riêng',
+  metrics: 'Mô hình v3: hiệu năng trên 1.399.293 mẫu ngoài thời gian huấn luyện',
+  'real-fires': 'Mô hình v3: đối chứng hồi cứu với các vụ cháy rừng lớn 2023–2026',
+}
 
+const V3_LABELS: Partial<Record<TabId, string>> = {
+  'tactical-map': 'Bản đồ tác chiến',
+  'topk-watchlist': 'Điều phối Top-K & theo dõi',
+  metrics: 'Hiệu năng mô hình',
+  'real-fires': 'Đối chứng thực địa',
+}
+
+export function tabLabel(id: TabId): string {
+  for (const g of GROUPS) for (const it of g.items) if (it.id === id) return it.label
+  return V3_LABELS[id] ?? ''
+}
+
+export const Sidebar: React.FC<{
+  activeTab: TabId
+  onSelectTab: (tab: TabId) => void
+  version: ModelVersion
+  release?: string | null
+  /** Thu gọn còn cột biểu tượng 64 px (màn hình rộng). */
+  collapsed: boolean
+  onToggleCollapsed: () => void
+  /** Điện thoại: thanh bên là ngăn kéo phủ lên trang. */
+  mobileOpen: boolean
+  onCloseMobile: () => void
+}> = ({ activeTab, onSelectTab, version, release, collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) => {
+  // Trên điện thoại luôn hiện đủ chữ (ngăn kéo rộng 260 px); thu gọn chỉ áp dụng từ md trở lên.
+  const mini = collapsed && !mobileOpen
   return (
-    <aside className="fixed inset-y-0 left-0 z-30 flex w-[272px] flex-col border-r border-[#12261E] bg-gradient-to-b from-[#163026] to-[#1E3F32] text-[#F4F7F5] shadow-lg">
-      {/* Brand Header */}
-      <div className="flex items-center gap-3.5 border-b border-white/10 px-5 py-4.5">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#D97706] to-[#EA580C] text-white shadow-md shadow-black/20 ring-1 ring-amber-300/30">
-          <Flame className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <div className="truncate text-base font-bold tracking-tight text-[#F4F7F5]">
-            VNF-AI FireGuard
+    <>
+      {mobileOpen && <div className="fixed inset-0 z-[1090] bg-[#1F2937]/40 md:hidden" onClick={onCloseMobile} aria-hidden />}
+      <aside
+        className={`fixed inset-y-0 left-0 z-[1100] flex w-[260px] shrink-0 flex-col border-r border-[#EEF0F3] bg-white transition-[transform,width] duration-200 md:static md:z-auto md:translate-x-0 ${
+          mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        } ${collapsed ? 'md:w-16' : 'md:w-60'}`}
+        aria-label="Điều hướng"
+      >
+        <div className={`flex h-16 shrink-0 items-center gap-2.5 ${mini ? 'md:justify-center md:px-0' : ''} px-4`}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FF6B35] shadow-[0_6px_14px_-6px_rgba(255,107,53,0.8)]">
+            <Flame className="h-5 w-5 text-white" />
           </div>
-          <p className="truncate text-[13px] font-medium text-[#B8CEC4]">
-            Giám sát Cháy rừng Quốc gia
-          </p>
+          <div className={`min-w-0 leading-tight ${mini ? 'md:hidden' : ''}`}>
+            <div className="text-[16px] font-extrabold tracking-tight text-[#0B3D2E]">VNFire</div>
+            <div className="truncate text-[10.5px] text-[#6B7280]">Cảnh báo cháy rừng Việt Nam</div>
+          </div>
+          <button type="button" onClick={onCloseMobile} className="ml-auto rounded-lg p-1.5 text-[#6B7280] hover:bg-[#F3F4F6] md:hidden" aria-label="Đóng menu">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-      </div>
-
-      {/* Live API Status Pill */}
-      <div className="px-4 pt-4 pb-2">
-        <div
-          className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-[13px] ${
-            isHealthy
-              ? 'border-emerald-300/25 bg-emerald-950/45 text-emerald-100'
-              : 'border-amber-300/25 bg-amber-950/45 text-amber-100'
-          }`}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="relative flex h-2.5 w-2.5 shrink-0">
-              <span
-                className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-75 ${
-                  isHealthy ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-              <span
-                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                  isHealthy ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-            </span>
-            <div className="min-w-0">
-              <div className="font-semibold leading-snug text-[#F4F7F5]">
-                {isHealthy ? 'Hệ thống Trực tuyến' : 'Đang kết nối máy chủ...'}
-              </div>
-              <div className="font-mono-num text-[13px] text-emerald-200/90">
-                {gridCount} Ô lưới Hoạt động
-              </div>
+        <nav className="scroll-slim min-h-0 flex-1 overflow-y-auto px-2.5 py-1">
+          {GROUPS.map((g) => (
+            <div key={g.title} className="mb-3">
+              <div className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] ${mini ? 'md:hidden' : ''}`}>{g.title}</div>
+              {mini && <div className="mx-auto mb-1 hidden h-px w-6 bg-[#EEF0F3] md:block" />}
+              {g.items.map((it) => {
+                const Icon = it.icon
+                const active = it.id === activeTab
+                return (
+                  <button
+                    key={it.id}
+                    type="button"
+                    onClick={() => {
+                      onSelectTab(it.id)
+                      onCloseMobile()
+                    }}
+                    title={mini ? it.label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={`group relative flex w-full items-center gap-2.5 rounded-xl py-[7px] text-left text-[13px] transition-colors ${
+                      mini ? 'md:justify-center md:px-0' : ''
+                    } px-2.5 ${
+                      active ? 'bg-[#ECF5F1] font-semibold text-[#0B3D2E]' : 'text-[#4B5563] hover:bg-[#F6F7F9] hover:text-[#1F2937]'
+                    }`}
+                  >
+                    {active && <span className="absolute -left-2.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#0B3D2E]" />}
+                    <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-[#FF6B35]' : 'text-[#9CA3AF] group-hover:text-[#4B5563]'}`} />
+                    <span className={`truncate ${mini ? 'md:hidden' : ''}`}>{it.label}</span>
+                    {V3_EQUIVALENT[it.id] && (
+                      <span
+                        title="Trang này có bản mô hình v3 — chọn ở thanh đầu trang"
+                        className={`ml-auto shrink-0 rounded-md px-1 text-[9px] font-bold leading-4 ${mini ? 'md:hidden' : ''} ${
+                          active ? 'bg-white text-[#0B3D2E]' : 'bg-[#F3F4F6] text-[#9CA3AF]'
+                        }`}
+                      >
+                        +v3
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
+          ))}
+        </nav>
+        <div className={`m-2.5 shrink-0 rounded-2xl bg-[#F6F7F9] px-3 py-2 text-[10.5px] leading-snug text-[#6B7280] ${mini ? 'md:hidden' : ''}`}>
+          <div className="flex items-center gap-1.5 font-semibold text-[#0B3D2E]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
+            </span>
+            Đang dùng mô hình {versionLabel(version, release)}
           </div>
-          <Activity className="h-4 w-4 shrink-0 text-emerald-300" />
+          Bản tin 18:30 hằng ngày (giờ VN)
         </div>
-      </div>
-
-      {/* 6 Independent Navigation Tabs */}
-      <nav className="flex-1 space-y-1.5 overflow-y-auto px-3 py-3">
-        <div className="px-2.5 pb-1 text-xs font-bold uppercase tracking-wider text-[#8FB0A2]">
-          Phân hệ Điều hành
-        </div>
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon
-          const active = activeTab === item.id
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectTab(item.id)}
-              className={`group relative flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-150 ${
-                active
-                  ? 'bg-white/12 text-[#F4F7F5] ring-1 ring-[#D97706]/50 shadow-sm'
-                  : 'text-[#CFE0D8] hover:bg-white/8 hover:text-white'
-              }`}
-            >
-              {active && (
-                <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-gradient-to-b from-[#D97706] to-[#EA580C]" />
-              )}
-              <div
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-all ${
-                  active
-                    ? 'bg-gradient-to-br from-[#D97706] to-[#EA580C] text-white shadow-sm'
-                    : 'bg-white/10 text-[#B8CEC4] group-hover:bg-white/15 group-hover:text-amber-200'
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="truncate text-sm font-semibold leading-snug">
-                    {item.label}
-                  </span>
-                  {item.id === 'topk-watchlist' && watchlistCount > 0 && (
-                    <span className="font-mono-num rounded-full bg-[#EA580C] px-2 py-0.5 text-xs font-bold text-white">
-                      {watchlistCount}
-                    </span>
-                  )}
-                </div>
-                <div
-                  className={`truncate text-[12.5px] leading-snug mt-0.5 ${
-                    active ? 'text-amber-200/90' : 'text-[#9DB9AD] group-hover:text-[#CFE0D8]'
-                  }`}
-                >
-                  {item.subtitle}
-                </div>
-              </div>
-            </button>
-          )
-        })}
-      </nav>
-
-      {/* Footer Verification Badge */}
-      <div className="border-t border-white/10 p-4">
-        <div className="rounded-xl border border-white/10 bg-black/15 px-3.5 py-3">
-          <div className="flex items-center gap-2 text-[13px] font-bold text-emerald-200">
-            <ShieldCheck className="h-4 w-4 text-emerald-300 shrink-0" />
-            <span className="truncate">Dữ liệu Thực tế v2</span>
-          </div>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-[#B8CEC4]">
-            100% vệ tinh & khí tượng thật. Xác thực SHA-256 trên 6 nhánh mô hình.
-          </p>
-        </div>
-      </div>
-    </aside>
+        <button
+          type="button"
+          onClick={onToggleCollapsed}
+          className="mx-2.5 mb-2.5 hidden shrink-0 items-center justify-center gap-2 rounded-xl py-1.5 text-[12px] font-medium text-[#6B7280] hover:bg-[#F6F7F9] md:flex"
+          title={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+          aria-label={collapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên'}
+        >
+          {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <><PanelLeftClose className="h-4 w-4" /> Thu gọn</>}
+        </button>
+      </aside>
+    </>
   )
 }

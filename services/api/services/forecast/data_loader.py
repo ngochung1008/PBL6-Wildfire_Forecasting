@@ -118,7 +118,7 @@ def _normalize_slice_df(df: pd.DataFrame) -> pd.DataFrame:
     return out.sort_values(["grid_id", "date"], kind="mergesort").reset_index(drop=True)
 
 
-_DATA_LOCK = threading.Lock()
+_DATA_LOCK = threading.RLock()
 _DATE_BOUNDS_CACHE: Optional[Tuple[Path, pd.Timestamp, pd.Timestamp, Set[pd.Timestamp], str, bool]] = None
 _WINDOW_LRU: "OrderedDict[Tuple[str, str, int], pd.DataFrame]" = OrderedDict()
 _BASE_SLICE_CACHE: Optional[pd.DataFrame] = None
@@ -267,11 +267,16 @@ def merge_weather_forecast_rows(
         else:
             incoming[col] = incoming[col].fillna(incoming["grid_id"].map(latest_static[col]))
 
-    # Kết hợp đầy đủ tất cả cột của cả base_df và incoming để giữ nguyên CAMS & Live features
-    union_cols = list(dict.fromkeys([*base_df.columns, *incoming.columns]))
-    b_aligned = base_df.reindex(columns=union_cols)
-    i_aligned = incoming.reindex(columns=union_cols)
-    merged = pd.concat([b_aligned, i_aligned], ignore_index=True)
+    # Kết hợp đầy đủ các cột có dữ liệu thực tế của cả base_df và incoming (tránh Pandas FutureWarning all-NA)
+    union_cols = [
+        c
+        for c in dict.fromkeys([*base_df.columns, *incoming.columns])
+        if (c in base_df.columns and not base_df[c].isna().all())
+        or (c in incoming.columns and not incoming[c].isna().all())
+    ]
+    b_sub = base_df[[c for c in union_cols if c in base_df.columns]]
+    i_sub = incoming[[c for c in union_cols if c in incoming.columns]]
+    merged = pd.concat([b_sub, i_sub], ignore_index=True)
     merged = merged.drop_duplicates(subset=["grid_id", "date"], keep="last")
     return merged.sort_values(["grid_id", "date"], kind="mergesort").reset_index(drop=True)
 

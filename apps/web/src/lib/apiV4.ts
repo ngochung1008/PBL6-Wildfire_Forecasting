@@ -1,0 +1,272 @@
+// Client for the v4 API (/api/v4/*): as-of forecasts for leads 1..7 days, 0.05°/1 km layers, hotspots, hindcast, verification.
+
+export interface V4Cell {
+  grid_id: string
+  province: string | null
+  lat_center: number
+  lon_center: number
+  p_fire: number
+  threshold: number
+  alert: number
+  risk_level: number
+  p_rain_ge1mm: number | null
+  climatology: number
+  model: string
+}
+
+export interface V4ForecastResponse {
+  as_of: string
+  lead_days: number
+  target_date: string
+  n: number
+  alerts: number
+  note: string | null
+  cells: V4Cell[]
+}
+
+export interface V4Pixel {
+  lead: number
+  pix_r: number
+  pix_c: number
+  lat: number
+  lon: number
+  cell_idx: number
+  p_fire_1km: number
+}
+
+export interface V4Hotspot {
+  lat: number
+  lon: number
+  vn_datetime: string
+  age_hours: number
+  sensor: 'VIIRS' | 'MODIS'
+  satellite: string
+  frp: number | null
+  confidence: string
+  fire_class: string
+  grid_id: string
+  province: string
+  forecast_level: number
+  forecast_alert: boolean
+  forecast_p: number | null
+}
+
+export interface V4HotspotsResponse {
+  n: number
+  n_cells?: number
+  hours?: number
+  last_detection_vn?: string
+  hours_since_last_detection?: number
+  generated_at_vn?: string | null
+  share_cells_forecast_alert?: number | null
+  by_province?: { province: string; n: number }[]
+  note?: string
+  points: V4Hotspot[]
+}
+
+export interface V4ProvinceMatrix {
+  as_of: string
+  dates: string[]
+  provinces: Array<{
+    province: string
+    cells: number
+    days: Array<{ lead: number; alerts: number; level: number; p_max: number }>
+    alerts_7d: number
+    nesterov_ge3: number
+    nesterov_ge4: number
+    nesterov_5: number
+  }>
+  /** levels_per_lead: số ô cảnh báo theo mức ('3' TB, '4' Cao, '5' Rất cao) — API cũ có thể chưa có. */
+  totals: { alerts_per_lead: number[]; levels_per_lead?: Array<Record<string, number>>; nesterov_ge3: number; nesterov_ge4: number; nesterov_5: number; cells: number }
+}
+
+export interface V4SubCell {
+  sub_id: string
+  lat: number
+  lon: number
+  p_fire: number
+  threshold: number
+  alert: number
+  risk_level: number
+}
+
+export interface V4StatusResponse {
+  latest: {
+    issued_at_vn?: string
+    as_of?: string
+    data?: {
+      era5_last_day?: string
+      provisional_days?: string[]
+      firms_nrt_last_day?: string | null
+      nwp_forecast_available?: boolean
+    }
+    nesterov_class_counts_asof?: Record<string, number>
+  } | null
+  issued_as_of_days: string[]
+  model_release?: string | null
+  model_trained_at_vn?: string | null
+  evaluation_available: boolean
+  test_period: [string, string] | null
+}
+
+export interface V4LimitsEvent {
+  event_name: string
+  province_2025: string | null
+  source_type: string
+  start_date: string
+  kind: 'press' | 'gfa'
+  p_fire: number
+  alert: number
+  rank_pct_v4: number
+  rank_pct_nesterov: number | null
+  rank_pct_climatology: number | null
+}
+
+export interface V4RegionDiag {
+  recall_alert?: number
+  recall_top5_national?: number
+  recall_top5_in_region?: number
+  pr_auc_v4?: number
+  pr_auc_climatology?: number
+  share_of_cells?: number
+  share_of_fires?: number
+  alerts_per_day?: number
+  share_new?: number
+  recall_alert_new?: number
+}
+
+export interface V4LimitsResponse {
+  events: V4LimitsEvent[]
+  diagnosis: {
+    test: [string, string]
+    national: V4RegionDiag
+    by_region: Record<string, V4RegionDiag>
+    importance: Record<string, Record<string, number>>
+    cloud: Record<string, { cloudy_share_jan_apr?: number; label_rate_2013_2024?: number }>
+    press_events_summary?: Record<string, Record<string, number>>
+  } | null
+  /** Bản đang phục vụ ("v5.0"), từ models/v4/meta.json. */
+  release?: string | null
+  /** Mô hình đang phục vụ tầm 1–7 ngày (fire_nwp): "v4.2" / "v5.0" → vùng → recall, precision, cảnh báo/ngày. */
+  by_region_compare?: Record<string, Record<string, { recall?: number | null; precision?: number | null; alerts_per_day?: number | null }>> | null
+  by_region_compare_lead?: number
+}
+
+export interface V4ProvinceRow {
+  province: string
+  cells: number
+  alerts: number
+  max_p: number
+  expected_fire_cells: number
+}
+
+export interface V4VerificationRow {
+  lead: number
+  forecasts: number
+  fire_cells: number
+  hits_top1pct: number
+  recall_top1pct: number
+  alerts: number
+  alerts_hit: number
+  precision_alerts: number
+  pr_auc: number | null
+  pr_auc_climatology: number | null
+}
+
+export interface V4HindcastResponse {
+  as_of: string
+  target: string
+  lead_days: number
+  note: string | null
+  threshold: number
+  top_cells: Array<{ grid_id: string; province: string | null; lat_center?: number; lon_center?: number; p_fire: number; climatology: number }>
+  map_cells?: Array<{ grid_id: string; province?: string | null; lat_center: number; lon_center: number; p_fire: number; alert: number; rank: number; observed_fire?: number; kiemlam_ge3?: number }>
+  truth: {
+    observed_fire_cells: number
+    fires_in_top_k: number
+    top_k: number
+    alerts: number
+    alerts_correct: number
+    pr_auc_day: number | null
+    climatology_pr_auc_day: number | null
+    observed_rain_share: number
+    mean_predicted_rain_prob: number
+    kiemlam_ge3_cells?: number
+    kiemlam_ge3_fires?: number
+    v4_same_area_fires?: number
+  } | null
+}
+
+type Report = { pr_auc?: number; f1?: number; brier_skill_vs_clim?: number; top1pct?: { recall: number } }
+export interface V4SkillResponse {
+  test_period: [string, string]
+  leads: Record<string, Record<string, Report | number>>
+  rain: Record<string, { brier_skill_vs_clim?: number; pr_auc?: number }>
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url)
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`
+    try {
+      const j = await res.json()
+      if (j?.detail) detail = String(j.detail)
+    } catch {
+      // ignore
+    }
+    throw new Error(detail)
+  }
+  return res.json() as Promise<T>
+}
+
+const q = (o: Record<string, string | number | undefined | null>) => {
+  const p = new URLSearchParams()
+  Object.entries(o).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') p.set(k, String(v))
+  })
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
+
+export const apiV4 = {
+  status: () => getJson<V4StatusResponse>('/api/v4/status'),
+  forecast: (lead: number, asOf?: string) => getJson<V4ForecastResponse>(`/api/v4/forecast${q({ lead, as_of: asOf })}`),
+  forecast005: (lead: number, asOf?: string) =>
+    getJson<{ as_of: string; lead_days: number; n: number; alerts: number; cells: V4SubCell[] }>(
+      `/api/v4/forecast-005${q({ lead, as_of: asOf, min_level: 2 })}`,
+    ),
+  pixels: (lead: number, asOf?: string, top = 5000) =>
+    getJson<{ as_of: string; lead_days: number; pixels: V4Pixel[] }>(`/api/v4/pixels${q({ lead, as_of: asOf, top })}`),
+  provinces: (lead: number, asOf?: string) =>
+    getJson<{ provinces: V4ProvinceRow[] }>(`/api/v4/province-summary${q({ lead, as_of: asOf })}`),
+  hindcast: (asOf: string, target: string) => getJson<V4HindcastResponse>(`/api/v4/hindcast${q({ as_of: asOf, target })}`),
+  verification: (lastDays = 90) =>
+    getJson<{ rows: number; by_lead: V4VerificationRow[] }>(`/api/v4/verification${q({ last_days: lastDays })}`),
+  skill: () => getJson<V4SkillResponse>('/api/v4/skill'),
+  limits: () => getJson<V4LimitsResponse>('/api/v4/limits'),
+  provinceMatrix: (asOf?: string) => getJson<V4ProvinceMatrix>(`/api/v4/province-matrix${q({ as_of: asOf })}`),
+  report: <T,>(name: 'compare_kiemlam' | 'f1_explain' | 'fire_capture_check') => getJson<T>(`/api/v4/reports/${name}`),
+  hotspots: (hours = 48, forestOnly = false) =>
+    getJson<V4HotspotsResponse>(`/api/v4/hotspots${q({ hours, forest_only: forestOnly ? 'true' : undefined })}`),
+}
+
+export const RISK_COLORS: Record<number, string> = {
+  1: '#A7F3D0',
+  2: '#10B981',
+  3: '#F59E0B',
+  4: '#EF4444',
+  5: '#7F1D1D',
+}
+
+/** Dải màu liên tục xanh lá → hổ phách → đỏ → đỏ sẫm cho thang cảnh báo (dùng cho chú giải, thanh xác suất). */
+export const RISK_GRADIENT = 'linear-gradient(90deg, #10B981 0%, #10B981 12%, #F59E0B 45%, #EF4444 70%, #7F1D1D 100%)'
+/** Màu chữ đọc được trên nền trắng cho từng mức (màu ô mức Thấp/TB quá nhạt để làm chữ). */
+export const RISK_TEXT: Record<number, string> = { 1: '#047857', 2: '#047857', 3: '#B45309', 4: '#DC2626', 5: '#7F1D1D' }
+
+export const RISK_LABELS: Record<number, string> = {
+  1: 'Rất thấp',
+  2: 'Thấp',
+  3: 'Trung bình (cảnh báo)',
+  4: 'Cao',
+  5: 'Rất cao',
+}

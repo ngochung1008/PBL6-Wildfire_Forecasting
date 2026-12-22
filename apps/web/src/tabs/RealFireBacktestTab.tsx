@@ -68,56 +68,56 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
     <div className="space-y-6">
       {/* Summary KPI Row — Clean Organic White Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-2xl border border-[#E2E6DF] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-600">Tổng Sự kiện (2023–2026)</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 border border-orange-200/80 text-[#C2410C]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 border border-orange-200/80 text-[#EA580C]">
               <Flame className="h-5 w-5" />
             </div>
           </div>
-          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#163026]">
+          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#0F172A]">
             {data?.events?.length ?? 52}{' '}
             <span className="text-sm font-semibold text-slate-500">vụ cháy</span>
           </div>
           <p className="mt-1.5 text-[13px] text-slate-500">25 vụ Báo chí/VQG + 27 vụ GFA &gt;= 150 ha</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E6DF] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-600">Đồng thuận Nhãn Mặt đất</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#15803D]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#059669]">
               <ShieldCheck className="h-5 w-5" />
             </div>
           </div>
-          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#15803D]">
+          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#059669]">
             {gtRate.toFixed(1)}%
           </div>
           <p className="mt-1.5 text-[13px] text-slate-500">100% không rò rỉ dữ liệu & khớp tọa độ</p>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E6DF] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-600">Cảnh báo Sớm Trước 72h</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 border border-amber-200/80 text-[#B45309]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 border border-amber-200/80 text-[#D97706]">
               <Award className="h-5 w-5" />
             </div>
           </div>
-          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#B45309]">
+          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#D97706]">
             {ew72Rate.toFixed(2)}%
           </div>
           <p className="mt-1.5 text-[13px] text-slate-500">
-            Trung vị báo trước: <strong className="font-mono-num text-[#163026]">{leadTime.toFixed(1)} ngày</strong>
+            Trung vị báo trước: <strong className="font-mono-num text-[#0F172A]">{leadTime.toFixed(1)} ngày</strong>
           </p>
         </div>
 
-        <div className="rounded-2xl border border-[#E2E6DF] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(22,48,38,0.06)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-semibold text-slate-600">Sự kiện VQG / Báo chí</span>
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#15803D]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 border border-emerald-200/80 text-[#059669]">
               <CheckCircle2 className="h-5 w-5" />
             </div>
           </div>
-          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#163026]">
+          <div className="font-mono-num mt-2.5 text-3xl font-extrabold text-[#0F172A]">
             {pressHit} / {pressTotal}
           </div>
           <p className="mt-1.5 text-[13px] text-slate-500">Hoàng Liên, Ba Vì, Yok Đôn, U Minh...</p>
@@ -125,9 +125,9 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
       </div>
 
       {/* Filter & Table */}
-      <div className="rounded-2xl border border-[#E2E6DF] bg-white shadow-[0_1px_3px_rgba(22,48,38,0.06)] overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E6DF] bg-[#F9FAF7] px-5 py-4">
-          <div className="inline-flex rounded-xl border border-[#E2E6DF] bg-white p-1">
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(22,48,38,0.06)] overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4">
+          <div className="inline-flex rounded-xl border border-[#E2E8F0] bg-white p-1">
             {(
               [
                 { id: 'ALL', label: `Tất cả (${data?.events?.length ?? 52})` },
@@ -141,8 +141,8 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
                 onClick={() => setSourceFilter(opt.id)}
                 className={`rounded-lg px-3.5 py-1.5 text-[13px] font-semibold transition-all ${
                   sourceFilter === opt.id
-                    ? 'bg-[#163026] text-white'
-                    : 'text-slate-700 hover:text-[#163026]'
+                    ? 'bg-[#059669] text-white'
+                    : 'text-slate-700 hover:text-[#0F172A]'
                 }`}
               >
                 {opt.label}
@@ -157,18 +157,18 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Tìm tên VQG, tỉnh, ngày cháy..."
-              className="w-72 rounded-xl border border-[#E2E6DF] bg-white py-1.5 pl-9 pr-3 text-sm text-[#1A241F] outline-none focus:border-[#1E3F32]"
+              className="w-72 rounded-xl border border-[#E2E8F0] bg-white py-1.5 pl-9 pr-3 text-sm text-[#0F172A] outline-none focus:border-[#047857]"
             />
           </div>
         </div>
 
-        {error && <div className="p-4 text-sm text-[#B91C1C]">{error}</div>}
+        {error && <div className="p-4 text-sm text-[#DC2626]">{error}</div>}
         {loading ? (
           <div className="p-8 text-center text-sm text-slate-500">Đang tải 52 sự kiện cháy rừng thực tế...</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-[#E2E6DF] bg-[#F5F6F2] text-[13px] font-bold uppercase tracking-wider text-slate-600">
+              <thead className="border-b border-[#E2E8F0] bg-[#F1F5F9] text-[13px] font-bold uppercase tracking-wider text-slate-600">
                 <tr>
                   <th className="px-4 py-3.5">#</th>
                   <th className="px-4 py-3.5">Tên sự kiện & Địa phương</th>
@@ -181,7 +181,7 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
                   <th className="px-4 py-3.5 text-right">Bản đồ</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#ECEFE9]">
+              <tbody className="divide-y divide-[#E2E8F0]">
                 {filteredEvents.map((ev, idx) => {
                   const press = isPressEvent(ev)
                   const pAct = Number(ev.max_active_fire_prob_window ?? ev.active_fire_prob_peak ?? 0)
@@ -191,10 +191,10 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
                   const hit = Boolean(ev.early_warning_72h_hit ?? p72 >= 0.135)
 
                   return (
-                    <tr key={`${ev.event_id}-${idx}`} className="hover:bg-[#F9FAF7]">
+                    <tr key={`${ev.event_id}-${idx}`} className="hover:bg-[#F8FAFC]">
                       <td className="font-mono-num px-4 py-3.5 font-semibold text-slate-500">{idx + 1}</td>
                       <td className="px-4 py-3.5">
-                        <div className="font-bold text-[#163026]">{ev.name || ev.event_id}</div>
+                        <div className="font-bold text-[#0F172A]">{ev.name || ev.event_id}</div>
                         <div className="text-[13px] text-slate-500">
                           {ev.province_display || ev.province} · {ev.region || 'Việt Nam'}
                         </div>
@@ -203,7 +203,7 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
                         <span
                           className={`rounded-lg px-2.5 py-1 text-xs font-bold whitespace-nowrap ${
                             press
-                              ? 'bg-amber-50 text-[#B45309] border border-amber-200'
+                              ? 'bg-amber-50 text-[#D97706] border border-amber-200'
                               : 'bg-sky-50 text-sky-800 border border-sky-200'
                           }`}
                         >
@@ -211,7 +211,7 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
                         </span>
                       </td>
                       <td className="font-mono-num px-4 py-3.5 text-[13px] text-slate-600">
-                        <div className="font-semibold text-[#163026]">{ev.grid_id}</div>
+                        <div className="font-semibold text-[#0F172A]">{ev.grid_id}</div>
                         <div>
                           {Number(ev.lat).toFixed(2)}°N, {Number(ev.lon).toFixed(2)}°E
                         </div>
@@ -219,18 +219,18 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
                       <td className="font-mono-num px-4 py-3.5 font-semibold text-slate-700 whitespace-nowrap">
                         {ev.fire_start_date}
                       </td>
-                      <td className="font-mono-num px-4 py-3.5 text-right font-bold text-[#163026]">
+                      <td className="font-mono-num px-4 py-3.5 text-right font-bold text-[#0F172A]">
                         {fmtPct(pAct, 1)}
                       </td>
                       <td className="font-mono-num px-4 py-3.5 text-right text-slate-700 whitespace-nowrap">
                         {fmtPct(p24, 0)} / {fmtPct(p48, 0)} /{' '}
-                        <strong className="text-[#C2410C]">{fmtPct(p72, 0)}</strong>
+                        <strong className="text-[#EA580C]">{fmtPct(p72, 0)}</strong>
                       </td>
                       <td className="px-4 py-3.5 text-center">
                         <span
                           className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-bold ${
                             hit
-                              ? 'bg-emerald-50 text-[#15803D] border border-emerald-200'
+                              ? 'bg-emerald-50 text-[#059669] border border-emerald-200'
                               : 'bg-slate-100 text-slate-600 border border-slate-200'
                           }`}
                         >
@@ -241,7 +241,7 @@ export const RealFireBacktestTab: React.FC<RealFireBacktestTabProps> = ({ onJump
                         <button
                           type="button"
                           onClick={() => onJumpToMap(ev.grid_id)}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E6DF] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#163026] hover:bg-[#F5F6F2]"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
                         >
                           <MapPin className="h-3.5 w-3.5 text-[#D97706]" />
                           <span>Xem</span>

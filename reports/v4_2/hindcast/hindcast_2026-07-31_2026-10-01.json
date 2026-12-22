@@ -1,0 +1,53 @@
+{
+  "as_of": "2026-07-31",
+  "target": "2026-10-01",
+  "lead_days": 62,
+  "note": null,
+  "strict_truncation": true,
+  "threshold": 0.12919523637675934,
+  "top_cells": [
+    {
+      "grid_id": "VN_010_1340_10900",
+      "province": "Đắk Lắk",
+      "p_fire": 0.12919999659061432,
+      "climatology": 0.12300000339746475
+    },
+    {
+      "grid_id": "VN_010_1470_10870",
+      "province": "Quảng Ngãi",
+      "p_fire": 0.12919999659061432,
+      "climatology": 0.13099999725818634
+    },
+    {
+      "grid_id": "VN_010_1470_10900",
+      "province": "Quảng Ngãi",
+      "p_fire": 0.12919999659061432,
+      "climatology": 0.12700000405311584
+    },
+    {
+      "grid_id": "VN_010_1480_10880",
+      "province": "Quảng Ngãi",
+      "p_fire": 0.12919999659061432,
+      "climatology": 0.16269999742507935
+    },
+    {
+      "grid_id": "VN_010_1520_10860",
+      "province": "Quảng Ngãi",
+      "p_fire": 0.12919999659061432,
+      "climatology": 0.11900000274181366
+    }
+  ],
+  "truth": {
+    "observed_fire_cells": 129,
+    "fires_in_top_k": 5,
+    "top_k": 5,
+    "alerts": 8,
+    "alerts_correct": 6,
+    "fires_detected_by_alerts": 6,
+    "pr_auc_day": 0.5119,
+    "roc_auc_day": 0.9382,
+    "climatology_pr_auc_day": 0.4594,
+    "observed_rain_share": 0.478,
+    "mean_predicted_rain_prob": 0.8019
+  }
+}

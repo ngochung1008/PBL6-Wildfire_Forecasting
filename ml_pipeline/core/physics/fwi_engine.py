@@ -52,6 +52,59 @@ class FWIEngine:
         return float(np.clip(ffmc, 0.0, 101.0))
 
     @staticmethod
+    def compute_dmc(temp: float, rh: float, rain_mm: float, dmc_prev: float = 15.0, month: int = 3) -> float:
+        le_table = (6.5, 7.5, 9.0, 12.8, 13.9, 13.9, 12.4, 10.9, 9.4, 8.0, 7.0, 6.0)
+        le = le_table[max(0, min(11, int(month) - 1))]
+        t_eff = max(float(temp), -1.1)
+        rh_c = float(np.clip(rh, 1.0, 100.0))
+        rain = max(float(rain_mm), 0.0)
+        p0 = max(float(dmc_prev), 0.0)
+
+        if rain > 1.5:
+            re = 0.92 * rain - 1.27
+            mo = 20.0 + np.exp(5.6348 - p0 / 43.43)
+            if p0 <= 33.0:
+                b = 100.0 / (0.5 + 0.3 * p0)
+            elif p0 <= 65.0:
+                b = 14.0 - 1.3 * np.log(p0)
+            else:
+                b = 6.2 * np.log(p0) - 17.2
+            mr = mo + 1000.0 * re / (48.77 + b * re)
+            p0 = max(244.72 - 43.43 * np.log(max(mr - 20.0, 1e-3)), 0.0)
+
+        k = 1.894 * (t_eff + 1.1) * (100.0 - rh_c) * le * 1e-6
+        return float(max(p0 + 100.0 * k, 0.0))
+
+    @staticmethod
+    def compute_dc(temp: float, rain_mm: float, dc_prev: float = 120.0, month: int = 3) -> float:
+        lf_table = (-1.6, -1.6, -1.6, 0.9, 3.8, 5.8, 6.4, 5.0, 2.4, 0.4, -1.6, -1.6)
+        lf = lf_table[max(0, min(11, int(month) - 1))]
+        t_eff = max(float(temp), -2.8)
+        rain = max(float(rain_mm), 0.0)
+        d0 = max(float(dc_prev), 0.0)
+
+        if rain > 2.8:
+            rd = 0.83 * rain - 1.27
+            qo = 800.0 * np.exp(-d0 / 400.0)
+            qr = qo + 3.937 * rd
+            d0 = max(400.0 * np.log(800.0 / max(qr, 1e-3)), 0.0)
+
+        v = max(0.36 * (t_eff + 2.8) + lf, 0.0)
+        return float(max(d0 + 0.5 * v, 0.0))
+
+    @staticmethod
+    def compute_bui(dmc: float, dc: float) -> float:
+        p = max(float(dmc), 0.0)
+        d = max(float(dc), 0.0)
+        if p <= 0.0 and d <= 0.0:
+            return 0.0
+        if p <= 0.4 * d:
+            u = 0.8 * p * d / max(p + 0.4 * d, 1e-6)
+        else:
+            u = p - (1.0 - 0.8 * d / max(p + 0.4 * d, 1e-6)) * (0.92 + (0.0114 * p) ** 1.7)
+        return float(max(u, 0.0))
+
+    @staticmethod
     def compute_isi(ffmc: float, wind_kmh: float) -> float:
         fm = 147.2 * (101.0 - ffmc) / (59.5 + ffmc)
         fw = np.exp(0.05039 * wind_kmh)

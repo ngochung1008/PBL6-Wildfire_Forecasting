@@ -1,0 +1,884 @@
+{
+  "as_of": "2026-06-21",
+  "target": "2026-06-22",
+  "lead_days": 1,
+  "note": null,
+  "strict_truncation": true,
+  "threshold": 0.14570592927412923,
+  "top_cells": [
+    {
+      "grid_id": "VN_010_1500_10830",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.0,
+      "lon_center": 108.3,
+      "p_fire": 0.2655999958515167,
+      "climatology": 0.26980000734329224
+    },
+    {
+      "grid_id": "VN_010_1470_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.6,
+      "p_fire": 0.23399999737739563,
+      "climatology": 0.18250000476837158
+    },
+    {
+      "grid_id": "VN_010_1540_10810",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.1,
+      "p_fire": 0.18279999494552612,
+      "climatology": 0.20630000531673431
+    },
+    {
+      "grid_id": "VN_010_1540_10820",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.2,
+      "p_fire": 0.18279999494552612,
+      "climatology": 0.24210000038146973
+    },
+    {
+      "grid_id": "VN_010_1480_10870",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.8,
+      "lon_center": 108.7,
+      "p_fire": 0.1737000048160553,
+      "climatology": 0.16670000553131104
+    },
+    {
+      "grid_id": "VN_010_1470_10870",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.7,
+      "p_fire": 0.14569999277591705,
+      "climatology": 0.15870000422000885
+    },
+    {
+      "grid_id": "VN_010_1480_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.8,
+      "lon_center": 108.6,
+      "p_fire": 0.14569999277591705,
+      "climatology": 0.15870000422000885
+    },
+    {
+      "grid_id": "VN_010_1490_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.5,
+      "p_fire": 0.14569999277591705,
+      "climatology": 0.16670000553131104
+    },
+    {
+      "grid_id": "VN_010_1470_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.5,
+      "p_fire": 0.14110000431537628,
+      "climatology": 0.10320000350475311
+    },
+    {
+      "grid_id": "VN_010_1500_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.0,
+      "lon_center": 108.4,
+      "p_fire": 0.14110000431537628,
+      "climatology": 0.1746000051498413
+    },
+    {
+      "grid_id": "VN_010_1520_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.2,
+      "lon_center": 108.4,
+      "p_fire": 0.14110000431537628,
+      "climatology": 0.15080000460147858
+    },
+    {
+      "grid_id": "VN_010_1550_10810",
+      "province": "Đà Nẵng",
+      "lat_center": 15.5,
+      "lon_center": 108.1,
+      "p_fire": 0.14110000431537628,
+      "climatology": 0.2143000066280365
+    },
+    {
+      "grid_id": "VN_010_1490_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.4,
+      "p_fire": 0.12759999930858612,
+      "climatology": 0.13490000367164612
+    },
+    {
+      "grid_id": "VN_010_1490_10870",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.7,
+      "p_fire": 0.12759999930858612,
+      "climatology": 0.1388999968767166
+    },
+    {
+      "grid_id": "VN_010_1500_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.0,
+      "lon_center": 108.5,
+      "p_fire": 0.12759999930858612,
+      "climatology": 0.13490000367164612
+    },
+    {
+      "grid_id": "VN_010_1510_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.1,
+      "lon_center": 108.4,
+      "p_fire": 0.12759999930858612,
+      "climatology": 0.17059999704360962
+    },
+    {
+      "grid_id": "VN_010_1540_10830",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.3,
+      "p_fire": 0.12759999930858612,
+      "climatology": 0.15870000422000885
+    },
+    {
+      "grid_id": "VN_010_1460_10890",
+      "province": "Gia Lai",
+      "lat_center": 14.6,
+      "lon_center": 108.9,
+      "p_fire": 0.11420000344514847,
+      "climatology": 0.10320000350475311
+    },
+    {
+      "grid_id": "VN_010_1470_10880",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.8,
+      "p_fire": 0.11420000344514847,
+      "climatology": 0.11110000312328339
+    },
+    {
+      "grid_id": "VN_010_1490_10830",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.3,
+      "p_fire": 0.11420000344514847,
+      "climatology": 0.19439999759197235
+    },
+    {
+      "grid_id": "VN_010_1510_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.1,
+      "lon_center": 108.5,
+      "p_fire": 0.11420000344514847,
+      "climatology": 0.13099999725818634
+    },
+    {
+      "grid_id": "VN_010_1480_10880",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.8,
+      "lon_center": 108.8,
+      "p_fire": 0.10570000112056732,
+      "climatology": 0.1071000024676323
+    },
+    {
+      "grid_id": "VN_010_1490_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.6,
+      "p_fire": 0.10570000112056732,
+      "climatology": 0.13099999725818634
+    },
+    {
+      "grid_id": "VN_010_1520_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.2,
+      "lon_center": 108.5,
+      "p_fire": 0.10570000112056732,
+      "climatology": 0.1467999964952469
+    },
+    {
+      "grid_id": "VN_010_1520_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.2,
+      "lon_center": 108.6,
+      "p_fire": 0.10570000112056732,
+      "climatology": 0.11509999632835388
+    },
+    {
+      "grid_id": "VN_010_1540_10850",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.5,
+      "p_fire": 0.10570000112056732,
+      "climatology": 0.15080000460147858
+    },
+    {
+      "grid_id": "VN_010_1940_10430",
+      "province": "Nghệ An",
+      "lat_center": 19.4,
+      "lon_center": 104.3,
+      "p_fire": 0.10570000112056732,
+      "climatology": 0.16269999742507935
+    },
+    {
+      "grid_id": "VN_010_1540_10840",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.4,
+      "p_fire": 0.10040000081062317,
+      "climatology": 0.17059999704360962
+    },
+    {
+      "grid_id": "VN_010_1530_10840",
+      "province": "Đà Nẵng",
+      "lat_center": 15.3,
+      "lon_center": 108.4,
+      "p_fire": 0.09539999812841415,
+      "climatology": 0.11110000312328339
+    },
+    {
+      "grid_id": "VN_010_1550_10800",
+      "province": "Đà Nẵng",
+      "lat_center": 15.5,
+      "lon_center": 108.0,
+      "p_fire": 0.09139999747276306,
+      "climatology": 0.1467999964952469
+    }
+  ],
+  "truth": {
+    "observed_fire_cells": 33,
+    "fires_in_top_k": 7,
+    "top_k": 30,
+    "alerts": 8,
+    "alerts_correct": 1,
+    "fires_detected_by_alerts": 1,
+    "pr_auc_day": 0.1106,
+    "roc_auc_day": 0.8559,
+    "climatology_pr_auc_day": 0.109,
+    "observed_rain_share": 0.7347,
+    "mean_predicted_rain_prob": 0.7336,
+    "kiemlam_ge3_cells": 756,
+    "kiemlam_ge3_fires": 9,
+    "v4_same_area_fires": 27
+  },
+  "map_cells": [
+    {
+      "grid_id": "VN_010_0960_10620",
+      "province": "Cần Thơ",
+      "lat_center": 9.6,
+      "lon_center": 106.2,
+      "p_fire": 0.00039999998989515007,
+      "alert": 0,
+      "rank": 2060,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1020_10540",
+      "province": "Cần Thơ",
+      "lat_center": 10.2,
+      "lon_center": 105.4,
+      "p_fire": 0.004100000020116568,
+      "alert": 0,
+      "rank": 997,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1040_10480",
+      "province": "An Giang",
+      "lat_center": 10.4,
+      "lon_center": 104.8,
+      "p_fire": 0.010099999606609344,
+      "alert": 0,
+      "rank": 524,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1060_10750",
+      "province": "Hồ Chí Minh",
+      "lat_center": 10.6,
+      "lon_center": 107.5,
+      "p_fire": 0.0551999993622303,
+      "alert": 0,
+      "rank": 87,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1080_10650",
+      "province": "Tây Ninh",
+      "lat_center": 10.8,
+      "lon_center": 106.5,
+      "p_fire": 0.019300000742077827,
+      "alert": 0,
+      "rank": 308,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1080_10750",
+      "province": "Đồng Nai",
+      "lat_center": 10.8,
+      "lon_center": 107.5,
+      "p_fire": 0.04639999940991402,
+      "alert": 0,
+      "rank": 114,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1100_10750",
+      "province": "Đồng Nai",
+      "lat_center": 11.0,
+      "lon_center": 107.5,
+      "p_fire": 0.04410000145435333,
+      "alert": 0,
+      "rank": 127,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1130_10630",
+      "province": "Tây Ninh",
+      "lat_center": 11.3,
+      "lon_center": 106.3,
+      "p_fire": 0.004100000020116568,
+      "alert": 0,
+      "rank": 1013,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1130_10730",
+      "province": "Đồng Nai",
+      "lat_center": 11.3,
+      "lon_center": 107.3,
+      "p_fire": 0.015399999916553497,
+      "alert": 0,
+      "rank": 371,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1170_10610",
+      "province": "Tây Ninh",
+      "lat_center": 11.7,
+      "lon_center": 106.1,
+      "p_fire": 0.007899999618530273,
+      "alert": 0,
+      "rank": 633,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1180_10690",
+      "province": "Đồng Nai",
+      "lat_center": 11.8,
+      "lon_center": 106.9,
+      "p_fire": 0.02410000003874302,
+      "alert": 0,
+      "rank": 261,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1180_10730",
+      "province": "Đồng Nai",
+      "lat_center": 11.8,
+      "lon_center": 107.3,
+      "p_fire": 0.007499999832361937,
+      "alert": 0,
+      "rank": 694,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1190_10680",
+      "province": "Đồng Nai",
+      "lat_center": 11.9,
+      "lon_center": 106.8,
+      "p_fire": 0.005200000014156103,
+      "alert": 0,
+      "rank": 822,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1190_10750",
+      "province": "Lâm Đồng",
+      "lat_center": 11.9,
+      "lon_center": 107.5,
+      "p_fire": 0.001500000013038516,
+      "alert": 0,
+      "rank": 1496,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1230_10890",
+      "province": "Khánh Hòa",
+      "lat_center": 12.3,
+      "lon_center": 108.9,
+      "p_fire": 0.04410000145435333,
+      "alert": 0,
+      "rank": 128,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1250_10910",
+      "province": "Khánh Hòa",
+      "lat_center": 12.5,
+      "lon_center": 109.1,
+      "p_fire": 0.01850000023841858,
+      "alert": 0,
+      "rank": 341,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1280_10890",
+      "province": "Đắk Lắk",
+      "lat_center": 12.8,
+      "lon_center": 108.9,
+      "p_fire": 0.02410000003874302,
+      "alert": 0,
+      "rank": 266,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1290_10880",
+      "province": "Đắk Lắk",
+      "lat_center": 12.9,
+      "lon_center": 108.8,
+      "p_fire": 0.01850000023841858,
+      "alert": 0,
+      "rank": 342,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1370_10780",
+      "province": "Gia Lai",
+      "lat_center": 13.7,
+      "lon_center": 107.8,
+      "p_fire": 0.004100000020116568,
+      "alert": 0,
+      "rank": 1035,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1390_10840",
+      "province": "Gia Lai",
+      "lat_center": 13.9,
+      "lon_center": 108.4,
+      "p_fire": 0.008700000122189522,
+      "alert": 0,
+      "rank": 565,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1460_10890",
+      "province": "Gia Lai",
+      "lat_center": 14.6,
+      "lon_center": 108.9,
+      "p_fire": 0.11420000344514847,
+      "alert": 0,
+      "rank": 18,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1470_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.5,
+      "p_fire": 0.14110000431537628,
+      "alert": 0,
+      "rank": 9,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1470_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.6,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 2,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1470_10870",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.7,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 6,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1470_10880",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 108.8,
+      "p_fire": 0.11420000344514847,
+      "alert": 0,
+      "rank": 19,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1480_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.8,
+      "lon_center": 108.6,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 7,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1480_10870",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.8,
+      "lon_center": 108.7,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 5,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1480_10880",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.8,
+      "lon_center": 108.8,
+      "p_fire": 0.10570000112056732,
+      "alert": 0,
+      "rank": 22,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1490_10830",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.3,
+      "p_fire": 0.11420000344514847,
+      "alert": 0,
+      "rank": 20,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1490_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.4,
+      "p_fire": 0.12759999930858612,
+      "alert": 0,
+      "rank": 13,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1490_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.5,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 8,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1490_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.6,
+      "p_fire": 0.10570000112056732,
+      "alert": 0,
+      "rank": 23,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1490_10870",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.7,
+      "p_fire": 0.12759999930858612,
+      "alert": 0,
+      "rank": 14,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1490_10880",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.9,
+      "lon_center": 108.8,
+      "p_fire": 0.07689999788999557,
+      "alert": 0,
+      "rank": 42,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1500_10830",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.0,
+      "lon_center": 108.3,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 1,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1500_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.0,
+      "lon_center": 108.4,
+      "p_fire": 0.14110000431537628,
+      "alert": 0,
+      "rank": 10,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1500_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.0,
+      "lon_center": 108.5,
+      "p_fire": 0.12759999930858612,
+      "alert": 0,
+      "rank": 15,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1510_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.1,
+      "lon_center": 108.4,
+      "p_fire": 0.12759999930858612,
+      "alert": 0,
+      "rank": 16,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1510_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.1,
+      "lon_center": 108.5,
+      "p_fire": 0.11420000344514847,
+      "alert": 0,
+      "rank": 21,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1520_10840",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.2,
+      "lon_center": 108.4,
+      "p_fire": 0.14110000431537628,
+      "alert": 0,
+      "rank": 11,
+      "observed_fire": 0,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1520_10850",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.2,
+      "lon_center": 108.5,
+      "p_fire": 0.10570000112056732,
+      "alert": 0,
+      "rank": 24,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1520_10860",
+      "province": "Quảng Ngãi",
+      "lat_center": 15.2,
+      "lon_center": 108.6,
+      "p_fire": 0.10570000112056732,
+      "alert": 0,
+      "rank": 25,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1530_10840",
+      "province": "Đà Nẵng",
+      "lat_center": 15.3,
+      "lon_center": 108.4,
+      "p_fire": 0.09539999812841415,
+      "alert": 0,
+      "rank": 29,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1540_10800",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.0,
+      "p_fire": 0.06390000134706497,
+      "alert": 0,
+      "rank": 72,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1540_10810",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.1,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 3,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1540_10820",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.2,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 4,
+      "observed_fire": 0,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1540_10830",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.3,
+      "p_fire": 0.12759999930858612,
+      "alert": 0,
+      "rank": 17,
+      "observed_fire": 0,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1540_10840",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.4,
+      "p_fire": 0.10040000081062317,
+      "alert": 0,
+      "rank": 28,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1540_10850",
+      "province": "Đà Nẵng",
+      "lat_center": 15.4,
+      "lon_center": 108.5,
+      "p_fire": 0.10570000112056732,
+      "alert": 0,
+      "rank": 26,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1550_10790",
+      "province": "Đà Nẵng",
+      "lat_center": 15.5,
+      "lon_center": 107.9,
+      "p_fire": 0.06390000134706497,
+      "alert": 0,
+      "rank": 73,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1550_10800",
+      "province": "Đà Nẵng",
+      "lat_center": 15.5,
+      "lon_center": 108.0,
+      "p_fire": 0.09139999747276306,
+      "alert": 0,
+      "rank": 30,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1550_10810",
+      "province": "Đà Nẵng",
+      "lat_center": 15.5,
+      "lon_center": 108.1,
+      "p_fire": 0.14110000431537628,
+      "alert": 0,
+      "rank": 12,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1600_10780",
+      "province": "Đà Nẵng",
+      "lat_center": 16.0,
+      "lon_center": 107.8,
+      "p_fire": 0.06390000134706497,
+      "alert": 0,
+      "rank": 78,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1650_10670",
+      "province": "Quảng Trị",
+      "lat_center": 16.5,
+      "lon_center": 106.7,
+      "p_fire": 0.010099999606609344,
+      "alert": 0,
+      "rank": 540,
+      "observed_fire": 1,
+      "kiemlam_ge3": 0
+    },
+    {
+      "grid_id": "VN_010_1860_10550",
+      "province": "Hà Tĩnh",
+      "lat_center": 18.6,
+      "lon_center": 105.5,
+      "p_fire": 0.028699999675154686,
+      "alert": 0,
+      "rank": 223,
+      "observed_fire": 1,
+      "kiemlam_ge3": 1
+    },
+    {
+      "grid_id": "VN_010_1940_10430",
+      "province": "Nghệ An",
+      "lat_center": 19.4,
+      "lon_center": 104.3,
+      "p_fire": 0.10570000112056732,
+      "alert": 0,
+      "rank": 27,
+      "observed_fire": 0,
+      "kiemlam_ge3": 1
+    }
+  ]
+}

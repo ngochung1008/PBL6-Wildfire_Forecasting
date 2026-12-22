@@ -1,7 +1,16 @@
 export type TabId =
+  | 'v4-overview'
+  | 'v4-forecast'
+  | 'v4-hotspots'
+  | 'v4-provinces'
+  | 'v4-kiemlam'
+  | 'v4-verify'
+  | 'v4-hindcast'
+  | 'v4-limits'
   | 'tactical-map'
   | 'topk-watchlist'
   | 'smoke-verify'
+  | 'multi-verify'
   | 'real-fires'
   | 'metrics'
   | 'glossary'
@@ -9,6 +18,8 @@ export type TabId =
 export type ForecastHorizon = 'active' | '24h' | '48h' | '72h'
 
 export type CommercialAlertLevel = 'NORMAL' | 'WATCH' | 'WARNING' | 'CRITICAL'
+
+export type ConfidenceLevel = 'HIGH' | 'MEDIUM' | 'LOW'
 
 export interface SystemHealthResponse {
   status: 'healthy' | 'degraded'
@@ -58,6 +69,18 @@ export interface GridForecastItem {
   forecast_risk_24h: number
   forecast_risk_48h: number
   forecast_risk_72h: number
+  dl_temporal_risk: number
+  dl_temporal_risk_48h?: number
+  dl_temporal_risk_72h?: number
+  uncertainty_score: number
+  confidence_level: ConfidenceLevel
+  conformal_lower_24h?: number
+  conformal_upper_24h?: number
+  cams_pm25: number
+  cams_aod: number
+  cams_co?: number
+  cams_smoke_index?: number
+  forest_edge_road_density: number
   smoke_visual_prob: number
   smoke_sensor_prob: number
   alert_level: CommercialAlertLevel
@@ -84,6 +107,10 @@ export interface DailyForecastResponse {
   issue_date: string
   target_date: string
   model_version: string
+  resolution_deg?: number
+  is_live?: boolean
+  last_updated_utc?: string | null
+  cache_ttl_seconds?: number | null
   data_quality: {
     status: string
     issue_date: string
@@ -98,6 +125,7 @@ export interface DailyForecastResponse {
     total_cells: number
     tier_counts: Record<string, number>
     alert_counts: Record<CommercialAlertLevel, number>
+    confidence_counts?: Record<ConfidenceLevel, number>
     spatial_buffer_cells: number
     max_probability: number
     mean_probability: number
@@ -105,6 +133,85 @@ export interface DailyForecastResponse {
   }
   top_hotspots: GridForecastItem[]
   cells: GridForecastItem[]
+}
+
+export interface RiskDriverItem {
+  feature: string
+  label_vi: string
+  raw_value?: number | null
+  shap_contribution: number
+  direction: 'Tăng nguy cơ' | 'Giảm nguy cơ'
+  explanation_vi: string
+}
+
+export interface CellDetailResponse {
+  issue_date: string
+  target_date: string
+  is_live?: boolean
+  last_updated_utc?: string | null
+  cell: GridForecastItem
+  weather_history_14d: Array<Record<string, number | string | null>>
+  xai_top_drivers: RiskDriverItem[]
+  base_log_odds: number
+  predicted_log_odds: number
+  neighbors_30km: Array<{
+    grid_id: string
+    province: string
+    probability: number
+    risk_tier: string
+  }>
+  data_quality?: DailyForecastResponse['data_quality']
+}
+
+export interface SubgridHotspotPoint {
+  lat: number
+  lon: number
+  frp_mw: number
+  acq_date: string
+  sensor: string
+  confidence: string
+}
+
+export interface SubgridCellItem {
+  subgrid_id: string
+  parent_grid_id: string
+  sub_row: number
+  sub_col: number
+  min_lat: number
+  min_lon: number
+  max_lat: number
+  max_lon: number
+  lat_center: number
+  lon_center: number
+  forest_ratio_10m: number
+  surface_fuel_10m: number
+  fuel_prob_10m: number
+  water_urban_10m: number
+  viirs_hotspot_count: number
+  frp_max_mw: number
+  local_active_prob: number
+  local_forecast_24h: number
+  local_probability: number
+  risk_tier: 'LOW' | 'WATCH' | 'HIGH' | 'CRITICAL'
+  alert_level: CommercialAlertLevel
+}
+
+export interface CellSubgridResponse {
+  parent_grid_id: string
+  province: string
+  region: string
+  issue_date: string
+  target_date: string
+  is_live: boolean
+  last_updated_utc?: string | null
+  parent_resolution_deg: number
+  subgrid_resolution_deg: number
+  parent_probability: number
+  parent_confidence_level: ConfidenceLevel
+  parent_uncertainty_score: number
+  total_viirs_hotspots: number
+  subcells: SubgridCellItem[]
+  hotspots: SubgridHotspotPoint[]
 }
 
 export interface SmokeSampleItem {
@@ -152,6 +259,7 @@ export interface BacktestEventItem {
   province_display?: string
   region?: string
   grid_id: string
+  grid_id_010?: string
   lat: number
   lon: number
   fire_start_date: string
@@ -171,8 +279,10 @@ export interface BacktestEventItem {
 }
 
 export interface BacktestRealFiresResponse {
+  resolution_deg?: number
   catalog_summary: Record<string, unknown>
   overall_2023_2026: Record<string, number | string>
+  grid010_backtest_summary?: Record<string, number | string>
   press_verified_events: Record<string, number | string>
   gfa_major_events: Record<string, number | string>
   events: BacktestEventItem[]
@@ -208,7 +318,11 @@ export interface BaselineComparisonItem {
 }
 
 export interface MetricsSummaryResponse {
+  resolution_deg?: number
+  n_cells?: number
   all_models: ModelBranchMetric[]
   fusion: Record<string, any>
+  fusion_010?: Record<string, any>
+  grid010_report?: Record<string, any>
   baselines_comparison: BaselineComparisonItem[]
 }

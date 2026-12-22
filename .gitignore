@@ -120,6 +120,9 @@ data/01_forest_segmentation/*
 data/01_forest_segmentation/processed/*
 !data/01_forest_segmentation/processed/forest_mask_grid.parquet
 !data/01_forest_segmentation/processed/forest_model_predictions_grid.parquet
+!data/01_forest_segmentation/processed/forest_mask_grid_010.parquet
+!data/01_forest_segmentation/processed/forest_model_predictions_grid_010.parquet
+!data/01_forest_segmentation/processed/subgrid_0025_forest_fuel.parquet
 
 !data/02a_smoke_detection/
 data/02a_smoke_detection/*
@@ -143,6 +146,8 @@ data/04_weather_risk_forecasting/*
 data/04_weather_risk_forecasting/processed/*
 !data/04_weather_risk_forecasting/processed/weather_grid_climatology_460.parquet
 !data/04_weather_risk_forecasting/processed/static_human_grid_460.parquet
+!data/04_weather_risk_forecasting/processed/_cache_climatology_010_pre2023.parquet
+!data/04_weather_risk_forecasting/processed/static_human_grid_010.parquet
 
 !data/05_multimodal_fusion/
 data/05_multimodal_fusion/*
@@ -153,8 +158,11 @@ data/05_multimodal_fusion/*
 !data/05_multimodal_fusion/processed/
 data/05_multimodal_fusion/processed/*
 !data/05_multimodal_fusion/processed/fusion_oot_dataset_2023_2026.parquet
+!data/05_multimodal_fusion/processed/fusion_oot_010_recent_compact.parquet
 !data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.parquet
 !data/05_multimodal_fusion/processed/vietnam_460_commercial_alerts.json
+!data/05_multimodal_fusion/processed/vietnam_2793_commercial_alerts.parquet
+!data/05_multimodal_fusion/processed/vietnam_2793_commercial_alerts.json
 
 # Storage directories
 /storage/raw/
@@ -206,6 +214,7 @@ models/thermal_fire/*
 !models/weather_risk/
 models/weather_risk/*
 !models/weather_risk/*.joblib
+!models/weather_risk/weather_temporal_dl_010.pt
 !models/weather_risk/metrics*.json
 !models/weather_risk/.gitkeep
 
@@ -223,3 +232,7 @@ scratch/
 *.npz
 ml_pipeline.zip
 hh/
+
+# VNFire v5: gói dữ liệu gửi đi và cache chẩn đoán (lớn, tạo lại được)
+export/
+data/v4/diag/

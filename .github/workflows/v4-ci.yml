@@ -1,0 +1,27 @@
+# CI cho v4: unit test Python + kiểm tra kiểu và build web. Không cần dữ liệu lớn (test tự bỏ qua khi thiếu bảng tĩnh).
+name: v4-ci
+on:
+  push:
+    paths: ["vnfire/**", "services/api/**", "tests/**", "apps/web/**", "modal_apps/**", ".github/workflows/v4-ci.yml"]
+  pull_request:
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt pytest
+      - run: python -m pytest -q tests/unit
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/web } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: npm ci
+      - run: npx tsc --noEmit -p .
+      - run: npx vite build

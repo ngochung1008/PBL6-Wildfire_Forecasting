@@ -1,6 +1,9 @@
 import type {
   BacktestRealFiresResponse,
+  CellDetailResponse,
+  CellSubgridResponse,
   CommercialAlertLevel,
+  ConfidenceLevel,
   DailyForecastResponse,
   ForecastHorizon,
   GridForecastItem,
@@ -25,11 +28,28 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
+function buildForecastParams(date?: string, live?: boolean): string {
+  const params = new URLSearchParams()
+  if (live) {
+    params.set('live', 'true')
+  } else if (date) {
+    params.set('date', date)
+  }
+  const qs = params.toString()
+  return qs ? `?${qs}` : ''
+}
+
 export const api = {
   getSystemHealth: () => fetchJson<SystemHealthResponse>('/api/v1/system/health'),
-  getDailyForecast: (date?: string) =>
-    fetchJson<DailyForecastResponse>(
-      date ? `/api/v1/forecast/daily?date=${encodeURIComponent(date)}` : '/api/v1/forecast/daily',
+  getDailyForecast: (date?: string, live?: boolean) =>
+    fetchJson<DailyForecastResponse>(`/api/v1/forecast/daily${buildForecastParams(date, live)}`),
+  getCellDetail: (gridId: string, date?: string, live?: boolean) =>
+    fetchJson<CellDetailResponse>(
+      `/api/v1/forecast/cell/${encodeURIComponent(gridId)}${buildForecastParams(date, live)}`,
+    ),
+  getCellSubgrid: (gridId: string, date?: string, live?: boolean) =>
+    fetchJson<CellSubgridResponse>(
+      `/api/v1/forecast/cell/${encodeURIComponent(gridId)}/subgrid${buildForecastParams(date, live)}`,
     ),
   getBacktestRealFires: () => fetchJson<BacktestRealFiresResponse>('/api/v1/backtest/real-fires'),
   getMetricsSummary: () => fetchJson<MetricsSummaryResponse>('/api/v1/metrics/summary'),
@@ -65,10 +85,10 @@ export function getCellHorizonProb(cell: GridForecastItem, horizon: ForecastHori
 export function getHorizonAlertLevel(cell: GridForecastItem, horizon: ForecastHorizon): CommercialAlertLevel {
   if (horizon === 'active') return cell.alert_level
   const p = getCellHorizonProb(cell, horizon)
-  if (cell.forest_fuel_fraction < 0.15) return 'NORMAL'
+  if (!cell.spatial_veto_passed || cell.forest_fuel_fraction < 0.15) return 'NORMAL'
   if (p >= 0.45) return 'CRITICAL'
-  if (p >= 0.27) return 'WARNING'
-  if (p >= 0.135) return 'WATCH'
+  if (p >= 0.15) return 'WARNING'
+  if (p >= 0.07) return 'WATCH'
   return 'NORMAL'
 }
 
@@ -87,48 +107,93 @@ export const ALERT_META: Record<
   CRITICAL: {
     labelVi: 'Báo động Đỏ (Khẩn cấp)',
     shortVi: 'Báo động Đỏ',
-    hex: '#B91C1C',
+    hex: '#DC2626',
     bg: 'bg-red-50/80',
-    text: 'text-[#B91C1C]',
+    text: 'text-[#DC2626]',
     border: 'border-red-200/90',
-    dot: 'bg-[#B91C1C]',
+    dot: 'bg-[#DC2626]',
   },
   WARNING: {
     labelVi: 'Cảnh báo Cao',
     shortVi: 'Cảnh báo Cao',
-    hex: '#C2410C',
+    hex: '#EA580C',
     bg: 'bg-orange-50/80',
-    text: 'text-[#C2410C]',
+    text: 'text-[#EA580C]',
     border: 'border-orange-200/90',
-    dot: 'bg-[#C2410C]',
+    dot: 'bg-[#EA580C]',
   },
   WATCH: {
     labelVi: 'Theo dõi Sớm',
     shortVi: 'Theo dõi Sớm',
-    hex: '#B45309',
+    hex: '#D97706',
     bg: 'bg-amber-50/80',
-    text: 'text-[#B45309]',
+    text: 'text-[#D97706]',
     border: 'border-amber-200/90',
-    dot: 'bg-[#B45309]',
+    dot: 'bg-[#D97706]',
   },
   NORMAL: {
     labelVi: 'An toàn',
     shortVi: 'An toàn',
-    hex: '#15803D',
+    hex: '#059669',
     bg: 'bg-emerald-50/80',
-    text: 'text-[#15803D]',
+    text: 'text-[#059669]',
     border: 'border-emerald-200/90',
-    dot: 'bg-[#15803D]',
+    dot: 'bg-[#059669]',
+  },
+}
+
+export const CONFIDENCE_META: Record<
+  ConfidenceLevel,
+  {
+    labelVi: string
+    shortVi: string
+    bg: string
+    text: string
+    border: string
+  }
+> = {
+  HIGH: {
+    labelVi: 'Độ tin cậy Cao (Conformal 90%)',
+    shortVi: 'Tin cậy CAO',
+    bg: 'bg-emerald-50',
+    text: 'text-[#059669]',
+    border: 'border-emerald-200',
+  },
+  MEDIUM: {
+    labelVi: 'Độ tin cậy Trung bình (Conformal)',
+    shortVi: 'Tin cậy VỪA',
+    bg: 'bg-amber-50',
+    text: 'text-[#D97706]',
+    border: 'border-amber-200',
+  },
+  LOW: {
+    labelVi: 'Bất định Cao — Cần tuần tra xác minh',
+    shortVi: 'Bất định CAO',
+    bg: 'bg-rose-50',
+    text: 'text-[#DC2626]',
+    border: 'border-rose-200',
   },
 }
 
 const TRIGGER_DICT: Record<string, string> = {
   CLEAR_LOW_RISK: 'Nguy cơ thấp — An toàn',
   NON_FOREST_FUEL_GATE_VETO: 'Cổng nhiên liệu (Rừng < 15%) — Khóa báo động',
+  PHYSICAL_HEAVY_RAIN_SUPPRESSION: 'Cổng mưa lớn (>= 12mm/24h) — Khóa báo động',
+  PHYSICAL_WET_FUEL_FFMC_SUPPRESSION: 'Thực bì ướt (FFMC < 72) — Giảm trừ vật lý',
+  INDUSTRIAL_HEAT_FILTER_ATTENUATED: 'Đã khử nhiễu nguồn nhiệt công nghiệp cố định',
+  AGRO_FOREST_FRINGE_DAMPENED: 'Vùng đệm nông-lâm xen kẽ — Đã giảm hệ số nhiên liệu',
+  CRITICAL_ACTIVE_WILDFIRE: 'Xác suất cháy rừng thực tại vượt ngưỡng Báo động Đỏ',
+  HIGH_FIRE_WARNING: 'Cảnh báo nguy cơ cháy rừng mức Cao',
+  EARLY_WATCH_ADVISORY: 'Khuyến nghị theo dõi sớm nguy cơ bùng phát lửa',
   ACTIVE_FIRE_PROB_CRITICAL: 'Xác suất cháy thực tại vượt ngưỡng Báo động Đỏ',
-  'THERMAL+SMOKE_CONFIRMED': 'Đồng xác thực Vệ tinh Nhiệt & Khói hiện trường',
+  'THERMAL+SMOKE_CONFIRMED': 'Đồng xác thực Vệ tinh Nhiệt & Khí dung Khói CAMS',
   ACTIVE_FIRE_HIGH: 'Điểm nóng dị nhiệt hoạt động mạnh',
+  ACTIVE_THERMAL_HOTSPOT: 'Phát hiện điểm nóng vệ tinh VIIRS 375m trong ô 0.10°',
+  PERSISTENT_THERMAL_HOTSPOT_CONFIRMED: 'Điểm nóng nhiệt tồn lưu >= 24h liên tiếp',
   ELEVATED_WEATHER_RISK_24H_72H: 'Nguy cơ khí tượng hạn hán 24–72h tăng cao',
+  TEMPORAL_DL_SURGE_DETECTED: 'Mạng 1D-CNN+BiGRU phát hiện xung khô hạn 14 ngày',
+  CAMS_AEROSOL_SMOKE_ELEVATED: 'Khí dung vệ tinh CAMS (PM2.5/AOD) vượt nền sinh khối',
+  FOREST_EDGE_ROAD_IGNITION_EXPOSURE: 'Mật độ đường sát bìa rừng OSM cao — Nhạy cảm nguồn lửa',
   THERMAL_ANOMALY_WARNING: 'Cảnh báo dị thường nhiệt vệ tinh FIRMS/VIIRS',
   DRY_FUEL_WEATHER_WATCH: 'Vật liệu cháy khô hạn — Cần theo dõi sớm',
   RAIN_SUPPRESSION_GATE: 'Cổng mưa dập tắt (>= 12mm hoặc FFMC < 72)',
@@ -149,14 +214,16 @@ function fallbackTranslateToken(token: string): string {
   const upper = token.toUpperCase().replace(/[^A-Z0-9]+/g, '_')
   if (TRIGGER_DICT[upper]) return TRIGGER_DICT[upper]
 
-  // Keyword-based natural Vietnamese fallback for any dynamic backend reason string
   const parts: string[] = []
   if (upper.includes('NIGHT') && upper.includes('THERMAL')) {
     return 'Xác thực dị thường nhiệt ban đêm'
   }
   if (upper.includes('THERMAL') && upper.includes('SMOKE')) {
-    return 'Đồng xác thực nhiệt vệ tinh & khói hiện trường'
+    return 'Đồng xác thực nhiệt vệ tinh & khói CAMS'
   }
+  if (upper.includes('TEMPORAL_DL')) parts.push('xung chuỗi 14 ngày (1D-CNN+BiGRU)')
+  if (upper.includes('CAMS')) parts.push('khí dung CAMS tăng cao')
+  if (upper.includes('ROAD')) parts.push('tiếp xúc đường bìa rừng OSM')
   if (upper.includes('VPD')) parts.push('khô hạn VPD cao')
   if (upper.includes('FWI')) parts.push('chỉ số cháy FWI tăng')
   if (upper.includes('FFMC')) parts.push('thảm mục khô (FFMC)')
@@ -165,7 +232,7 @@ function fallbackTranslateToken(token: string): string {
   if (upper.includes('INDUSTRIAL')) parts.push('lọc nguồn nhiệt công nghiệp')
   if (upper.includes('WEATHER')) parts.push('nguy cơ thời tiết 24–72h')
   if (upper.includes('THERMAL')) parts.push('dị thường nhiệt vệ tinh')
-  if (upper.includes('SMOKE')) parts.push('tín hiệu khói hiện trường')
+  if (upper.includes('SMOKE')) parts.push('tín hiệu khói sinh khối')
   if (upper.includes('ACTIVE_FIRE')) parts.push('xác suất cháy thực tại cao')
 
   if (parts.length > 0) {
@@ -198,7 +265,7 @@ export function matchesEcoregionFilter(region: string, filter: string): boolean 
   const norm = region.toLowerCase()
   if (filter === 'Tây Bắc') return norm.includes('tây bắc')
   if (filter === 'Đông Bắc') return norm.includes('đông bắc') || norm.includes('đồng bằng sông hồng')
-  if (filter === 'Bắc Trung Bộ') return norm.includes('bắc trung bộ') || norm.includes('duyên hải')
+  if (filter === 'Bắc Trung Bộ') return norm.includes('bắc trung bộ') || norm.includes('nam trung bộ') || norm.includes('duyên hải')
   if (filter === 'Tây Nguyên') return norm.includes('tây nguyên')
   if (filter === 'Đông Nam Bộ & Nam Bộ') return norm.includes('nam bộ') || norm.includes('cửu long')
   return true
@@ -207,4 +274,15 @@ export function matchesEcoregionFilter(region: string, filter: string): boolean 
 export function fmtPct(val: number | null | undefined, digits = 1): string {
   if (val === null || val === undefined || Number.isNaN(val)) return '—'
   return `${(val * 100).toFixed(digits)}%`
+}
+
+export function formatUtcBadgeTime(isoUtc?: string | null): string {
+  if (!isoUtc) return 'Trực tuyến NRT'
+  try {
+    const d = new Date(isoUtc)
+    if (Number.isNaN(d.getTime())) return isoUtc
+    return `${d.toISOString().slice(11, 19)} UTC`
+  } catch {
+    return isoUtc
+  }
 }

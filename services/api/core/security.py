@@ -153,3 +153,24 @@ def require_roles(*allowed_roles: str) -> Callable[[User], User]:
         return user
 
     return _checker
+
+
+def v4_auth_required() -> bool:
+    """``VNFIRE_API_AUTH=required`` (production): every /api/v4 call needs Bearer JWT or X-API-Key."""
+    import os
+
+    return os.environ.get("VNFIRE_API_AUTH", "open").strip().lower() == "required"
+
+
+def v4_access(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(_BEARER_SCHEME),
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+    db: Session = Depends(get_db),
+) -> Optional[User]:
+    """Router-level guard of the v4 API: open in demo mode, authenticated when ``VNFIRE_API_AUTH=required``."""
+    if not v4_auth_required():
+        return None
+    user = _resolve_user_from_headers(db, credentials, x_api_key)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Yêu cầu xác thực Bearer JWT hoặc X-API-Key.")
+    return user

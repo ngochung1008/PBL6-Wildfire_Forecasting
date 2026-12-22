@@ -1,0 +1,229 @@
+{
+ "name": "S_E2_regfeat+E3_cond",
+ "weights_logit": [
+  1.017799973487854,
+  -0.06650000065565109
+ ],
+ "intercept": -0.24448361992835999,
+ "policies": {
+  "national": {
+   "kind": "national",
+   "thr": 0.17032967507839203
+  },
+  "regional": {
+   "kind": "regional",
+   "thr_by_region": [
+    0.21522146463394165,
+    0.09182736277580261,
+    0.17032967507839203,
+    0.09227129071950912,
+    0.12103746086359024,
+    0.19565217196941376,
+    0.06552419066429138,
+    0.08068205416202545
+   ]
+  },
+  "quota": {
+   "kind": "quota",
+   "thr": 0.17032967507839203
+  }
+ },
+ "val": {
+  "ranking": {
+   "pr_auc": 0.2352,
+   "pr_auc_new_only": 0.1458,
+   "recall_top5": 0.376,
+   "recall_top5_new": 0.256,
+   "pr_auc_by_region": {
+    "Tây Bắc": 0.3994,
+    "Đông Bắc": 0.1223,
+    "ĐB sông Hồng": 0.0327,
+    "Bắc Trung Bộ": 0.135,
+    "Nam Trung Bộ": 0.16,
+    "Tây Nguyên": 0.2931,
+    "Đông Nam Bộ": 0.0453,
+    "ĐBSCL": 0.0923
+   }
+  },
+  "national": {
+   "alerts_per_day": 61.2,
+   "precision": 0.287,
+   "recall": 0.32,
+   "f1": 0.303,
+   "recall_new": 0.18,
+   "recall_by_region": {
+    "Tây Bắc": 0.609,
+    "Đông Bắc": 0.073,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 0.119,
+    "Nam Trung Bộ": 0.219,
+    "Tây Nguyên": 0.497,
+    "Đông Nam Bộ": 0.003,
+    "ĐBSCL": 0.031
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 19.2,
+    "Đông Bắc": 1.7,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 3.4,
+    "Nam Trung Bộ": 11.2,
+    "Tây Nguyên": 25.4,
+    "Đông Nam Bộ": 0.1,
+    "ĐBSCL": 0.2
+   }
+  },
+  "regional": {
+   "alerts_per_day": 88.8,
+   "precision": 0.233,
+   "recall": 0.377,
+   "f1": 0.288,
+   "recall_new": 0.234,
+   "recall_by_region": {
+    "Tây Bắc": 0.523,
+    "Đông Bắc": 0.251,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 0.273,
+    "Nam Trung Bộ": 0.371,
+    "Tây Nguyên": 0.457,
+    "Đông Nam Bộ": 0.1,
+    "ĐBSCL": 0.238
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 14.4,
+    "Đông Bắc": 9.3,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 13.0,
+    "Nam Trung Bộ": 23.8,
+    "Tây Nguyên": 22.0,
+    "Đông Nam Bộ": 3.4,
+    "ĐBSCL": 3.0
+   }
+  },
+  "quota": {
+   "alerts_per_day": 61.2,
+   "precision": 0.27,
+   "recall": 0.301,
+   "f1": 0.285,
+   "recall_new": 0.165,
+   "recall_by_region": {
+    "Tây Bắc": 0.516,
+    "Đông Bắc": 0.129,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 0.169,
+    "Nam Trung Bộ": 0.202,
+    "Tây Nguyên": 0.425,
+    "Đông Nam Bộ": 0.075,
+    "ĐBSCL": 0.174
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 15.1,
+    "Đông Bắc": 4.8,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 6.4,
+    "Nam Trung Bộ": 10.4,
+    "Tây Nguyên": 20.0,
+    "Đông Nam Bộ": 2.5,
+    "ĐBSCL": 2.0
+   }
+  }
+ },
+ "test": {
+  "ranking": {
+   "pr_auc": 0.1935,
+   "pr_auc_new_only": 0.1169,
+   "recall_top5": 0.376,
+   "recall_top5_new": 0.264,
+   "pr_auc_by_region": {
+    "Tây Bắc": 0.3122,
+    "Đông Bắc": 0.1357,
+    "ĐB sông Hồng": 0.0345,
+    "Bắc Trung Bộ": 0.1285,
+    "Nam Trung Bộ": 0.181,
+    "Tây Nguyên": 0.2497,
+    "Đông Nam Bộ": 0.039,
+    "ĐBSCL": 0.0621
+   }
+  },
+  "national": {
+   "alerts_per_day": 40.6,
+   "precision": 0.276,
+   "recall": 0.228,
+   "f1": 0.25,
+   "recall_new": 0.118,
+   "recall_by_region": {
+    "Tây Bắc": 0.471,
+    "Đông Bắc": 0.057,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 0.086,
+    "Nam Trung Bộ": 0.179,
+    "Tây Nguyên": 0.408,
+    "Đông Nam Bộ": 0.0,
+    "ĐBSCL": 0.002
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 11.6,
+    "Đông Bắc": 1.2,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 2.9,
+    "Nam Trung Bộ": 7.5,
+    "Tây Nguyên": 17.3,
+    "Đông Nam Bộ": 0.0,
+    "ĐBSCL": 0.0
+   }
+  },
+  "regional": {
+   "alerts_per_day": 66.8,
+   "precision": 0.227,
+   "recall": 0.308,
+   "f1": 0.261,
+   "recall_new": 0.178,
+   "recall_by_region": {
+    "Tây Bắc": 0.39,
+    "Đông Bắc": 0.243,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 0.262,
+    "Nam Trung Bộ": 0.347,
+    "Tây Nguyên": 0.369,
+    "Đông Nam Bộ": 0.078,
+    "ĐBSCL": 0.095
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 8.0,
+    "Đông Bắc": 9.1,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 12.9,
+    "Nam Trung Bộ": 18.4,
+    "Tây Nguyên": 14.7,
+    "Đông Nam Bộ": 2.6,
+    "ĐBSCL": 1.1
+   }
+  },
+  "quota": {
+   "alerts_per_day": 40.6,
+   "precision": 0.255,
+   "recall": 0.211,
+   "f1": 0.231,
+   "recall_new": 0.104,
+   "recall_by_region": {
+    "Tây Bắc": 0.393,
+    "Đông Bắc": 0.105,
+    "ĐB sông Hồng": 0.018,
+    "Bắc Trung Bộ": 0.12,
+    "Nam Trung Bộ": 0.16,
+    "Tây Nguyên": 0.328,
+    "Đông Nam Bộ": 0.051,
+    "ĐBSCL": 0.078
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 9.2,
+    "Đông Bắc": 4.2,
+    "ĐB sông Hồng": 0.0,
+    "Bắc Trung Bộ": 5.1,
+    "Nam Trung Bộ": 7.1,
+    "Tây Nguyên": 12.2,
+    "Đông Nam Bộ": 1.6,
+    "ĐBSCL": 1.1
+   }
+  }
+ }
+}

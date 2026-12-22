@@ -1,0 +1,69 @@
+{
+  "source": "Open-Meteo Air Quality Archive API (CAMS Copernicus Global Atmospheric Composition)",
+  "data_integrity": "100% Real Daily CAMS Observations (ZERO _ECO_AEROSOL_BASE simulation, ZERO lab IoT mixed)",
+  "resolution_deg": 0.1,
+  "date_range": [
+    "2023-01-01",
+    "2026-11-13"
+  ],
+  "n_days": 1413,
+  "n_clusters_fetched": 118,
+  "n_grid_cells_010": 2793,
+  "total_rows": 3946509,
+  "null_count": 0,
+  "iot_separation": "Standalone Edge Sensor module at POST /api/v1/iot/ingest (excluded from national training)",
+  "daily_stats": {
+    "pm2_5_mean": {
+      "mean": 19.4059,
+      "p50": 15.2894,
+      "p95": 47.5647,
+      "max": 705.1752
+    },
+    "pm2_5_max": {
+      "mean": 29.9618,
+      "p50": 23.1538,
+      "p95": 74.5365,
+      "max": 1776.7013
+    },
+    "pm10_mean": {
+      "mean": 24.4182,
+      "p50": 19.9068,
+      "p95": 57.8331,
+      "max": 1011.7349
+    },
+    "pm10_max": {
+      "mean": 36.9772,
+      "p50": 29.6109,
+      "p95": 87.2553,
+      "max": 2548.208
+    },
+    "co_ugm3_mean": {
+      "mean": 303.3419,
+      "p50": 268.5561,
+      "p95": 569.8609,
+      "max": 4284.0605
+    },
+    "co_ugm3_max": {
+      "mean": 410.8851,
+      "p50": 360.2126,
+      "p95": 788.9788,
+      "max": 10071.8223
+    },
+    "aod_mean": {
+      "mean": 0.3787,
+      "p50": 0.2838,
+      "p95": 0.9704,
+      "max": 4.0251
+    },
+    "aod_max": {
+      "mean": 0.5428,
+      "p50": 0.4126,
+      "p95": 1.363,
+      "max": 6.17
+    }
+  },
+  "outputs": {
+    "clusters_daily": "data/02b_smoke_sensor_aerosol/raw/satellite_aerosol/cams_clusters_daily_2023_2026.parquet",
+    "grid_010_daily": "data/02b_smoke_sensor_aerosol/processed/cams_aerosol_daily_010.parquet"
+  }
+}

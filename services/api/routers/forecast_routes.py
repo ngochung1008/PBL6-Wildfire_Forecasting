@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
+from starlette.concurrency import run_in_threadpool
 from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image
@@ -715,7 +716,7 @@ async def detect_smoke_image(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Định dạng ảnh không hợp lệ: {exc}") from exc
 
-        res = _infer_smoke_on_pil(pil_img)
+        res = await run_in_threadpool(_infer_smoke_on_pil, pil_img)  # không chặn các request khác
         smoke_prob = float(res["smoke_prob"])
         flame_prob = float(res["flame_prob"])
         forest_bg = float(res["forest_bg_fraction"])
@@ -751,6 +752,8 @@ async def detect_smoke_image(
     return {
         "sample_id": chosen_id,
         **preset,
+        "explanation_vi": "[Kịch bản minh hoạ có số liệu cố định — KHÔNG phải kết quả mô hình chạy trên ảnh] " + preset["explanation_vi"],
+        "is_canned_demo": True,
         "model_used": runtime["model_used"],
         "inference_ms": elapsed_ms,
     }
@@ -759,23 +762,23 @@ async def detect_smoke_image(
 REAL_SMOKE_SAMPLES: List[Dict[str, str]] = [
     {
         "id": "real_smoke_plume",
-        "title": "Mẫu 1: Cột khói cháy rừng (Test FASDD)",
+        "title": "Mẫu 1: Hình minh hoạ tổng hợp — khối xám trên nền rừng (không phải ảnh thật)",
         "category": "SMOKE_POSITIVE",
-        "description": "Ảnh thực tế cột khói trắng-xám bốc lên trên nền rừng từ tập kiểm thử 02a_smoke_detection.",
+        "description": "Ảnh vẽ tổng hợp (syn_*: hình elip xám trên nền trời/rừng), chỉ để thử luồng xử lý. Kiểm chứng trên ảnh camera thật: reports/02a_smoke_real_check.md.",
         "rel_path": "data/02a_smoke_detection/processed/fasdd_unified/images/test/syn_test_000_smoke.jpg",
     },
     {
         "id": "real_crown_fire",
-        "title": "Mẫu 2: Đám cháy rừng kèm lõi lửa (Test FASDD)",
+        "title": "Mẫu 2: Hình minh hoạ tổng hợp — khối cam trên nền rừng (không phải ảnh thật)",
         "category": "FIRE_POSITIVE",
-        "description": "Ảnh thực tế đám cháy bùng phát mạnh có cả cột khói dày và lõi lửa nhiệt cam-đỏ.",
+        "description": "Ảnh vẽ tổng hợp (syn_*: hình elip cam), chỉ để thử luồng xử lý, không phải ảnh đám cháy thật.",
         "rel_path": "data/02a_smoke_detection/processed/fasdd_unified/images/test/syn_test_001_fire.jpg",
     },
     {
         "id": "real_mountain_fog",
-        "title": "Mẫu 3: Sương mù núi cao (Hard-Negative lọc báo giả)",
+        "title": "Mẫu 3: Hình minh hoạ tổng hợp — sương mù (không phải ảnh thật)",
         "category": "HARD_NEGATIVE",
-        "description": "Ảnh đối chứng sương mù sườn núi để kiểm chứng bộ lọc chống báo động giả của mô hình.",
+        "description": "Ảnh vẽ tổng hợp mô phỏng sương mù, chỉ để thử luồng xử lý chống báo giả.",
         "rel_path": "data/02a_smoke_detection/processed/fasdd_unified/images/train/hardneg_train_001_mountain_fog.jpg",
     },
 ]
@@ -844,7 +847,7 @@ async def analyze_smoke_endpoint(
         fp = PROJECT_ROOT / sample_meta["rel_path"]
         if fp.is_file():
             pil_img = Image.open(fp).convert("RGB")
-            res = _infer_smoke_on_pil(pil_img)
+            res = await run_in_threadpool(_infer_smoke_on_pil, pil_img)  # không chặn các request khác
             smoke_prob = float(res["smoke_prob"])
             flame_prob = float(res["flame_prob"])
             forest_bg = float(res["forest_bg_fraction"])

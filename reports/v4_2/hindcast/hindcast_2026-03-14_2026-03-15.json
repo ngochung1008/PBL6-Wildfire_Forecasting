@@ -1,0 +1,1897 @@
+{
+  "as_of": "2026-03-14",
+  "target": "2026-03-15",
+  "lead_days": 1,
+  "note": null,
+  "strict_truncation": true,
+  "threshold": 0.14570592927412923,
+  "top_cells": [
+    {
+      "grid_id": "VN_010_1200_10790",
+      "province": "Lâm Đồng",
+      "lat_center": 12.0,
+      "lon_center": 107.9,
+      "p_fire": 0.5231999754905701,
+      "climatology": 0.5753999948501587
+    },
+    {
+      "grid_id": "VN_010_1320_10800",
+      "province": "Đắk Lắk",
+      "lat_center": 13.2,
+      "lon_center": 108.0,
+      "p_fire": 0.5231999754905701,
+      "climatology": 0.5317000150680542
+    },
+    {
+      "grid_id": "VN_010_1330_10800",
+      "province": "Đắk Lắk",
+      "lat_center": 13.3,
+      "lon_center": 108.0,
+      "p_fire": 0.5231999754905701,
+      "climatology": 0.5078999996185303
+    },
+    {
+      "grid_id": "VN_010_1340_10820",
+      "province": "Gia Lai",
+      "lat_center": 13.4,
+      "lon_center": 108.2,
+      "p_fire": 0.5221999883651733,
+      "climatology": 0.4047999978065491
+    },
+    {
+      "grid_id": "VN_010_1340_10830",
+      "province": "Gia Lai",
+      "lat_center": 13.4,
+      "lon_center": 108.3,
+      "p_fire": 0.5221999883651733,
+      "climatology": 0.4562999904155731
+    },
+    {
+      "grid_id": "VN_010_1210_10800",
+      "province": "Lâm Đồng",
+      "lat_center": 12.1,
+      "lon_center": 108.0,
+      "p_fire": 0.48539999127388,
+      "climatology": 0.47620001435279846
+    },
+    {
+      "grid_id": "VN_010_1350_10800",
+      "province": "Gia Lai",
+      "lat_center": 13.5,
+      "lon_center": 108.0,
+      "p_fire": 0.43470001220703125,
+      "climatology": 0.4047999978065491
+    },
+    {
+      "grid_id": "VN_010_1360_10760",
+      "province": "Gia Lai",
+      "lat_center": 13.6,
+      "lon_center": 107.6,
+      "p_fire": 0.43470001220703125,
+      "climatology": 0.48809999227523804
+    },
+    {
+      "grid_id": "VN_010_1200_10780",
+      "province": "Lâm Đồng",
+      "lat_center": 12.0,
+      "lon_center": 107.8,
+      "p_fire": 0.41019999980926514,
+      "climatology": 0.511900007724762
+    },
+    {
+      "grid_id": "VN_010_1330_10810",
+      "province": "Đắk Lắk",
+      "lat_center": 13.3,
+      "lon_center": 108.1,
+      "p_fire": 0.41019999980926514,
+      "climatology": 0.5278000235557556
+    },
+    {
+      "grid_id": "VN_010_1340_10790",
+      "province": "Gia Lai",
+      "lat_center": 13.4,
+      "lon_center": 107.9,
+      "p_fire": 0.41019999980926514,
+      "climatology": 0.3294000029563904
+    },
+    {
+      "grid_id": "VN_010_1370_10840",
+      "province": "Gia Lai",
+      "lat_center": 13.7,
+      "lon_center": 108.4,
+      "p_fire": 0.41019999980926514,
+      "climatology": 0.3253999948501587
+    },
+    {
+      "grid_id": "VN_010_1370_10860",
+      "province": "Gia Lai",
+      "lat_center": 13.7,
+      "lon_center": 108.6,
+      "p_fire": 0.41019999980926514,
+      "climatology": 0.4921000003814697
+    },
+    {
+      "grid_id": "VN_010_1450_10810",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.5,
+      "lon_center": 108.1,
+      "p_fire": 0.41019999980926514,
+      "climatology": 0.6269999742507935
+    },
+    {
+      "grid_id": "VN_010_1470_10790",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.7,
+      "lon_center": 107.9,
+      "p_fire": 0.41019999980926514,
+      "climatology": 0.5873000025749207
+    },
+    {
+      "grid_id": "VN_010_1090_10790",
+      "province": "Lâm Đồng",
+      "lat_center": 10.9,
+      "lon_center": 107.9,
+      "p_fire": 0.33239999413490295,
+      "climatology": 0.23409999907016754
+    },
+    {
+      "grid_id": "VN_010_1350_10770",
+      "province": "Gia Lai",
+      "lat_center": 13.5,
+      "lon_center": 107.7,
+      "p_fire": 0.33239999413490295,
+      "climatology": 0.36899998784065247
+    },
+    {
+      "grid_id": "VN_010_1350_10820",
+      "province": "Gia Lai",
+      "lat_center": 13.5,
+      "lon_center": 108.2,
+      "p_fire": 0.33239999413490295,
+      "climatology": 0.27379998564720154
+    },
+    {
+      "grid_id": "VN_010_1360_10780",
+      "province": "Gia Lai",
+      "lat_center": 13.6,
+      "lon_center": 107.8,
+      "p_fire": 0.33239999413490295,
+      "climatology": 0.3650999963283539
+    },
+    {
+      "grid_id": "VN_010_1370_10830",
+      "province": "Gia Lai",
+      "lat_center": 13.7,
+      "lon_center": 108.3,
+      "p_fire": 0.33239999413490295,
+      "climatology": 0.2937000095844269
+    },
+    {
+      "grid_id": "VN_010_1360_10850",
+      "province": "Gia Lai",
+      "lat_center": 13.6,
+      "lon_center": 108.5,
+      "p_fire": 0.31850001215934753,
+      "climatology": 0.44440001249313354
+    },
+    {
+      "grid_id": "VN_010_1430_10780",
+      "province": "Quảng Ngãi",
+      "lat_center": 14.3,
+      "lon_center": 107.8,
+      "p_fire": 0.31850001215934753,
+      "climatology": 0.5475999712944031
+    },
+    {
+      "grid_id": "VN_010_1090_10780",
+      "province": "Lâm Đồng",
+      "lat_center": 10.9,
+      "lon_center": 107.8,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.23810000717639923
+    },
+    {
+      "grid_id": "VN_010_1130_10820",
+      "province": "Lâm Đồng",
+      "lat_center": 11.3,
+      "lon_center": 108.2,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.23019999265670776
+    },
+    {
+      "grid_id": "VN_010_1140_10830",
+      "province": "Lâm Đồng",
+      "lat_center": 11.4,
+      "lon_center": 108.3,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.218299999833107
+    },
+    {
+      "grid_id": "VN_010_1140_10840",
+      "province": "Lâm Đồng",
+      "lat_center": 11.4,
+      "lon_center": 108.4,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.2460000067949295
+    },
+    {
+      "grid_id": "VN_010_1200_10800",
+      "province": "Lâm Đồng",
+      "lat_center": 12.0,
+      "lon_center": 108.0,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.47620001435279846
+    },
+    {
+      "grid_id": "VN_010_1370_10850",
+      "province": "Gia Lai",
+      "lat_center": 13.7,
+      "lon_center": 108.5,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.4643000066280365
+    },
+    {
+      "grid_id": "VN_010_1380_10750",
+      "province": "Gia Lai",
+      "lat_center": 13.8,
+      "lon_center": 107.5,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.7659000158309937
+    },
+    {
+      "grid_id": "VN_010_1420_10780",
+      "province": "Gia Lai",
+      "lat_center": 14.2,
+      "lon_center": 107.8,
+      "p_fire": 0.3050000071525574,
+      "climatology": 0.5078999996185303
+    }
+  ],
+  "truth": {
+    "observed_fire_cells": 51,
+    "fires_in_top_k": 9,
+    "top_k": 30,
+    "alerts": 159,
+    "alerts_correct": 29,
+    "fires_detected_by_alerts": 29,
+    "pr_auc_day": 0.2341,
+    "roc_auc_day": 0.9106,
+    "climatology_pr_auc_day": 0.1168,
+    "observed_rain_share": 0.4676,
+    "mean_predicted_rain_prob": 0.3472,
+    "kiemlam_ge3_cells": 1051,
+    "kiemlam_ge3_fires": 42,
+    "v4_same_area_fires": 48
+  },
+  "map_cells": [
+    {
+      "grid_id": "VN_010_1080_10750",
+      "lat_center": 10.8,
+      "lon_center": 107.5,
+      "p_fire": 0.08810000121593475,
+      "alert": 0,
+      "rank": 341,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1080_10780",
+      "lat_center": 10.8,
+      "lon_center": 107.8,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 60,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1080_10790",
+      "lat_center": 10.8,
+      "lon_center": 107.9,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 94,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1090_10780",
+      "lat_center": 10.9,
+      "lon_center": 107.8,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 23,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1090_10790",
+      "lat_center": 10.9,
+      "lon_center": 107.9,
+      "p_fire": 0.33239999413490295,
+      "alert": 1,
+      "rank": 16,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1100_10700",
+      "lat_center": 11.0,
+      "lon_center": 107.0,
+      "p_fire": 0.03579999879002571,
+      "alert": 0,
+      "rank": 718,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1100_10720",
+      "lat_center": 11.0,
+      "lon_center": 107.2,
+      "p_fire": 0.01850000023841858,
+      "alert": 0,
+      "rank": 1189,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1100_10800",
+      "lat_center": 11.0,
+      "lon_center": 108.0,
+      "p_fire": 0.09880000352859497,
+      "alert": 0,
+      "rank": 315,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1100_10830",
+      "lat_center": 11.0,
+      "lon_center": 108.3,
+      "p_fire": 0.004100000020116568,
+      "alert": 0,
+      "rank": 2151,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1110_10800",
+      "lat_center": 11.1,
+      "lon_center": 108.0,
+      "p_fire": 0.08669999986886978,
+      "alert": 0,
+      "rank": 354,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1120_10810",
+      "lat_center": 11.2,
+      "lon_center": 108.1,
+      "p_fire": 0.21150000393390656,
+      "alert": 1,
+      "rank": 79,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1130_10820",
+      "lat_center": 11.3,
+      "lon_center": 108.2,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 24,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1130_10830",
+      "lat_center": 11.3,
+      "lon_center": 108.3,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 125,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1130_10860",
+      "lat_center": 11.3,
+      "lon_center": 108.6,
+      "p_fire": 0.2700999975204468,
+      "alert": 1,
+      "rank": 46,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1140_10830",
+      "lat_center": 11.4,
+      "lon_center": 108.3,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 25,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1140_10840",
+      "lat_center": 11.4,
+      "lon_center": 108.4,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 26,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1140_10850",
+      "lat_center": 11.4,
+      "lon_center": 108.5,
+      "p_fire": 0.21150000393390656,
+      "alert": 1,
+      "rank": 80,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1140_10870",
+      "lat_center": 11.4,
+      "lon_center": 108.7,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 95,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1150_10830",
+      "lat_center": 11.5,
+      "lon_center": 108.3,
+      "p_fire": 0.21150000393390656,
+      "alert": 1,
+      "rank": 81,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1150_10840",
+      "lat_center": 11.5,
+      "lon_center": 108.4,
+      "p_fire": 0.22859999537467957,
+      "alert": 1,
+      "rank": 72,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1150_10870",
+      "lat_center": 11.5,
+      "lon_center": 108.7,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 96,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1150_10880",
+      "lat_center": 11.5,
+      "lon_center": 108.8,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 126,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1160_10760",
+      "lat_center": 11.6,
+      "lon_center": 107.6,
+      "p_fire": 0.04639999940991402,
+      "alert": 0,
+      "rank": 591,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1160_10850",
+      "lat_center": 11.6,
+      "lon_center": 108.5,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 127,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1160_10870",
+      "lat_center": 11.6,
+      "lon_center": 108.7,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 128,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1170_10870",
+      "lat_center": 11.7,
+      "lon_center": 108.7,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 34,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1170_10880",
+      "lat_center": 11.7,
+      "lon_center": 108.8,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 129,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1190_10790",
+      "lat_center": 11.9,
+      "lon_center": 107.9,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 52,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1200_10780",
+      "lat_center": 12.0,
+      "lon_center": 107.8,
+      "p_fire": 0.41019999980926514,
+      "alert": 1,
+      "rank": 9,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1200_10790",
+      "lat_center": 12.0,
+      "lon_center": 107.9,
+      "p_fire": 0.5231999754905701,
+      "alert": 1,
+      "rank": 1,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1200_10800",
+      "lat_center": 12.0,
+      "lon_center": 108.0,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 27,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1200_10810",
+      "lat_center": 12.0,
+      "lon_center": 108.1,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 35,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1210_10740",
+      "lat_center": 12.1,
+      "lon_center": 107.4,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 61,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1210_10770",
+      "lat_center": 12.1,
+      "lon_center": 107.7,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 86,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1210_10780",
+      "lat_center": 12.1,
+      "lon_center": 107.8,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 97,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1210_10800",
+      "lat_center": 12.1,
+      "lon_center": 108.0,
+      "p_fire": 0.48539999127388,
+      "alert": 1,
+      "rank": 6,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1210_10810",
+      "lat_center": 12.1,
+      "lon_center": 108.1,
+      "p_fire": 0.22859999537467957,
+      "alert": 1,
+      "rank": 73,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1210_10820",
+      "lat_center": 12.1,
+      "lon_center": 108.2,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 36,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1220_10770",
+      "lat_center": 12.2,
+      "lon_center": 107.7,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 98,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1220_10780",
+      "lat_center": 12.2,
+      "lon_center": 107.8,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 99,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1220_10790",
+      "lat_center": 12.2,
+      "lon_center": 107.9,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 130,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1220_10800",
+      "lat_center": 12.2,
+      "lon_center": 108.0,
+      "p_fire": 0.2700999975204468,
+      "alert": 1,
+      "rank": 47,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1220_10810",
+      "lat_center": 12.2,
+      "lon_center": 108.1,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 131,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1230_10730",
+      "lat_center": 12.3,
+      "lon_center": 107.3,
+      "p_fire": 0.21150000393390656,
+      "alert": 1,
+      "rank": 82,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1230_10800",
+      "lat_center": 12.3,
+      "lon_center": 108.0,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 100,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1230_10810",
+      "lat_center": 12.3,
+      "lon_center": 108.1,
+      "p_fire": 0.11420000344514847,
+      "alert": 0,
+      "rank": 241,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1250_10760",
+      "lat_center": 12.5,
+      "lon_center": 107.6,
+      "p_fire": 0.12600000202655792,
+      "alert": 0,
+      "rank": 225,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1250_10820",
+      "lat_center": 12.5,
+      "lon_center": 108.2,
+      "p_fire": 0.04639999940991402,
+      "alert": 0,
+      "rank": 603,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1250_10900",
+      "lat_center": 12.5,
+      "lon_center": 109.0,
+      "p_fire": 0.04280000180006027,
+      "alert": 0,
+      "rank": 682,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1260_10760",
+      "lat_center": 12.6,
+      "lon_center": 107.6,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 87,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1260_10770",
+      "lat_center": 12.6,
+      "lon_center": 107.7,
+      "p_fire": 0.21150000393390656,
+      "alert": 1,
+      "rank": 83,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1270_10760",
+      "lat_center": 12.7,
+      "lon_center": 107.6,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 132,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1280_10760",
+      "lat_center": 12.8,
+      "lon_center": 107.6,
+      "p_fire": 0.12759999930858612,
+      "alert": 0,
+      "rank": 206,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1280_10780",
+      "lat_center": 12.8,
+      "lon_center": 107.8,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 101,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1290_10750",
+      "lat_center": 12.9,
+      "lon_center": 107.5,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 102,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1290_10790",
+      "lat_center": 12.9,
+      "lon_center": 107.9,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 103,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1300_10750",
+      "lat_center": 13.0,
+      "lon_center": 107.5,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 37,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1300_10780",
+      "lat_center": 13.0,
+      "lon_center": 107.8,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 88,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1300_10800",
+      "lat_center": 13.0,
+      "lon_center": 108.0,
+      "p_fire": 0.22859999537467957,
+      "alert": 1,
+      "rank": 74,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1310_10760",
+      "lat_center": 13.1,
+      "lon_center": 107.6,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 133,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1310_10800",
+      "lat_center": 13.1,
+      "lon_center": 108.0,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 38,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1320_10800",
+      "lat_center": 13.2,
+      "lon_center": 108.0,
+      "p_fire": 0.5231999754905701,
+      "alert": 1,
+      "rank": 2,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1330_10780",
+      "lat_center": 13.3,
+      "lon_center": 107.8,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 134,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1330_10790",
+      "lat_center": 13.3,
+      "lon_center": 107.9,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 39,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1330_10800",
+      "lat_center": 13.3,
+      "lon_center": 108.0,
+      "p_fire": 0.5231999754905701,
+      "alert": 1,
+      "rank": 3,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1330_10810",
+      "lat_center": 13.3,
+      "lon_center": 108.1,
+      "p_fire": 0.41019999980926514,
+      "alert": 1,
+      "rank": 10,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1330_10820",
+      "lat_center": 13.3,
+      "lon_center": 108.2,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 104,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1330_10830",
+      "lat_center": 13.3,
+      "lon_center": 108.3,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 105,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1330_10840",
+      "lat_center": 13.3,
+      "lon_center": 108.4,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 53,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1330_10850",
+      "lat_center": 13.3,
+      "lon_center": 108.5,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 62,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1340_10770",
+      "lat_center": 13.4,
+      "lon_center": 107.7,
+      "p_fire": 0.2700999975204468,
+      "alert": 1,
+      "rank": 48,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1340_10780",
+      "lat_center": 13.4,
+      "lon_center": 107.8,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 40,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1340_10790",
+      "lat_center": 13.4,
+      "lon_center": 107.9,
+      "p_fire": 0.41019999980926514,
+      "alert": 1,
+      "rank": 11,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1340_10800",
+      "lat_center": 13.4,
+      "lon_center": 108.0,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 89,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1340_10820",
+      "lat_center": 13.4,
+      "lon_center": 108.2,
+      "p_fire": 0.5221999883651733,
+      "alert": 1,
+      "rank": 4,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1340_10830",
+      "lat_center": 13.4,
+      "lon_center": 108.3,
+      "p_fire": 0.5221999883651733,
+      "alert": 1,
+      "rank": 5,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1350_10770",
+      "lat_center": 13.5,
+      "lon_center": 107.7,
+      "p_fire": 0.33239999413490295,
+      "alert": 1,
+      "rank": 17,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1350_10780",
+      "lat_center": 13.5,
+      "lon_center": 107.8,
+      "p_fire": 0.21150000393390656,
+      "alert": 1,
+      "rank": 84,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1350_10800",
+      "lat_center": 13.5,
+      "lon_center": 108.0,
+      "p_fire": 0.43470001220703125,
+      "alert": 1,
+      "rank": 7,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1350_10820",
+      "lat_center": 13.5,
+      "lon_center": 108.2,
+      "p_fire": 0.33239999413490295,
+      "alert": 1,
+      "rank": 18,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1350_10830",
+      "lat_center": 13.5,
+      "lon_center": 108.3,
+      "p_fire": 0.14110000431537628,
+      "alert": 0,
+      "rank": 172,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1350_10850",
+      "lat_center": 13.5,
+      "lon_center": 108.5,
+      "p_fire": 0.2700999975204468,
+      "alert": 1,
+      "rank": 49,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1360_10760",
+      "lat_center": 13.6,
+      "lon_center": 107.6,
+      "p_fire": 0.43470001220703125,
+      "alert": 1,
+      "rank": 8,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1360_10770",
+      "lat_center": 13.6,
+      "lon_center": 107.7,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 54,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1360_10780",
+      "lat_center": 13.6,
+      "lon_center": 107.8,
+      "p_fire": 0.33239999413490295,
+      "alert": 1,
+      "rank": 19,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1360_10790",
+      "lat_center": 13.6,
+      "lon_center": 107.9,
+      "p_fire": 0.2700999975204468,
+      "alert": 1,
+      "rank": 50,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1360_10800",
+      "lat_center": 13.6,
+      "lon_center": 108.0,
+      "p_fire": 0.13459999859333038,
+      "alert": 0,
+      "rank": 189,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1360_10820",
+      "lat_center": 13.6,
+      "lon_center": 108.2,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 63,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1360_10830",
+      "lat_center": 13.6,
+      "lon_center": 108.3,
+      "p_fire": 0.11420000344514847,
+      "alert": 0,
+      "rank": 245,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1360_10850",
+      "lat_center": 13.6,
+      "lon_center": 108.5,
+      "p_fire": 0.31850001215934753,
+      "alert": 1,
+      "rank": 21,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1370_10760",
+      "lat_center": 13.7,
+      "lon_center": 107.6,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 135,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1370_10820",
+      "lat_center": 13.7,
+      "lon_center": 108.2,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 136,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1370_10830",
+      "lat_center": 13.7,
+      "lon_center": 108.3,
+      "p_fire": 0.33239999413490295,
+      "alert": 1,
+      "rank": 20,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1370_10840",
+      "lat_center": 13.7,
+      "lon_center": 108.4,
+      "p_fire": 0.41019999980926514,
+      "alert": 1,
+      "rank": 12,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1370_10850",
+      "lat_center": 13.7,
+      "lon_center": 108.5,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 28,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1370_10860",
+      "lat_center": 13.7,
+      "lon_center": 108.6,
+      "p_fire": 0.41019999980926514,
+      "alert": 1,
+      "rank": 13,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1380_10750",
+      "lat_center": 13.8,
+      "lon_center": 107.5,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 29,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1380_10820",
+      "lat_center": 13.8,
+      "lon_center": 108.2,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 64,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1380_10830",
+      "lat_center": 13.8,
+      "lon_center": 108.3,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 55,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1380_10840",
+      "lat_center": 13.8,
+      "lon_center": 108.4,
+      "p_fire": 0.2700999975204468,
+      "alert": 1,
+      "rank": 51,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1390_10750",
+      "lat_center": 13.9,
+      "lon_center": 107.5,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 56,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1390_10760",
+      "lat_center": 13.9,
+      "lon_center": 107.6,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 137,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1390_10840",
+      "lat_center": 13.9,
+      "lon_center": 108.4,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 65,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1390_10850",
+      "lat_center": 13.9,
+      "lon_center": 108.5,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 138,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1400_10740",
+      "lat_center": 14.0,
+      "lon_center": 107.4,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 41,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1410_10740",
+      "lat_center": 14.1,
+      "lon_center": 107.4,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 106,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1410_10760",
+      "lat_center": 14.1,
+      "lon_center": 107.6,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 66,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1410_10780",
+      "lat_center": 14.1,
+      "lon_center": 107.8,
+      "p_fire": 0.08669999986886978,
+      "alert": 0,
+      "rank": 358,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1410_10830",
+      "lat_center": 14.1,
+      "lon_center": 108.3,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 139,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1420_10780",
+      "lat_center": 14.2,
+      "lon_center": 107.8,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 30,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1420_10810",
+      "lat_center": 14.2,
+      "lon_center": 108.1,
+      "p_fire": 0.22859999537467957,
+      "alert": 1,
+      "rank": 75,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1420_10820",
+      "lat_center": 14.2,
+      "lon_center": 108.2,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 42,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1420_10830",
+      "lat_center": 14.2,
+      "lon_center": 108.3,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 107,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1430_10780",
+      "lat_center": 14.3,
+      "lon_center": 107.8,
+      "p_fire": 0.31850001215934753,
+      "alert": 1,
+      "rank": 22,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1430_10810",
+      "lat_center": 14.3,
+      "lon_center": 108.1,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 140,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1430_10820",
+      "lat_center": 14.3,
+      "lon_center": 108.2,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 108,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1440_10770",
+      "lat_center": 14.4,
+      "lon_center": 107.7,
+      "p_fire": 0.07119999825954437,
+      "alert": 0,
+      "rank": 418,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1440_10810",
+      "lat_center": 14.4,
+      "lon_center": 108.1,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 109,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1450_10810",
+      "lat_center": 14.5,
+      "lon_center": 108.1,
+      "p_fire": 0.41019999980926514,
+      "alert": 1,
+      "rank": 14,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1470_10760",
+      "lat_center": 14.7,
+      "lon_center": 107.6,
+      "p_fire": 0.14110000431537628,
+      "alert": 0,
+      "rank": 174,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1470_10790",
+      "lat_center": 14.7,
+      "lon_center": 107.9,
+      "p_fire": 0.41019999980926514,
+      "alert": 1,
+      "rank": 15,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1470_10800",
+      "lat_center": 14.7,
+      "lon_center": 108.0,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 31,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1480_10790",
+      "lat_center": 14.8,
+      "lon_center": 107.9,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 57,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1480_10800",
+      "lat_center": 14.8,
+      "lon_center": 108.0,
+      "p_fire": 0.14110000431537628,
+      "alert": 0,
+      "rank": 176,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1490_10790",
+      "lat_center": 14.9,
+      "lon_center": 107.9,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 110,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_1520_10760",
+      "lat_center": 15.2,
+      "lon_center": 107.6,
+      "p_fire": 0.04639999940991402,
+      "alert": 0,
+      "rank": 615,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_1670_10660",
+      "lat_center": 16.7,
+      "lon_center": 106.6,
+      "p_fire": 0.028699999675154686,
+      "alert": 0,
+      "rank": 877,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_2070_10370",
+      "lat_center": 20.7,
+      "lon_center": 103.7,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 111,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2080_10340",
+      "lat_center": 20.8,
+      "lon_center": 103.4,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 90,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2080_10350",
+      "lat_center": 20.8,
+      "lon_center": 103.5,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 91,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2080_10360",
+      "lat_center": 20.8,
+      "lon_center": 103.6,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 112,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2080_10480",
+      "lat_center": 20.8,
+      "lon_center": 104.8,
+      "p_fire": 0.01850000023841858,
+      "alert": 0,
+      "rank": 1235,
+      "observed_fire": 1
+    },
+    {
+      "grid_id": "VN_010_2090_10330",
+      "lat_center": 20.9,
+      "lon_center": 103.3,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 113,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2090_10340",
+      "lat_center": 20.9,
+      "lon_center": 103.4,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 114,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2090_10350",
+      "lat_center": 20.9,
+      "lon_center": 103.5,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 141,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2090_10370",
+      "lat_center": 20.9,
+      "lon_center": 103.7,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 142,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2100_10310",
+      "lat_center": 21.0,
+      "lon_center": 103.1,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 58,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2100_10320",
+      "lat_center": 21.0,
+      "lon_center": 103.2,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 67,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2100_10330",
+      "lat_center": 21.0,
+      "lon_center": 103.3,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 68,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2100_10340",
+      "lat_center": 21.0,
+      "lon_center": 103.4,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 92,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2110_10300",
+      "lat_center": 21.1,
+      "lon_center": 103.0,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 43,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2110_10310",
+      "lat_center": 21.1,
+      "lon_center": 103.1,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 32,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2110_10320",
+      "lat_center": 21.1,
+      "lon_center": 103.2,
+      "p_fire": 0.3050000071525574,
+      "alert": 1,
+      "rank": 33,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2110_10330",
+      "lat_center": 21.1,
+      "lon_center": 103.3,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 44,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2110_10340",
+      "lat_center": 21.1,
+      "lon_center": 103.4,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 69,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2110_10350",
+      "lat_center": 21.1,
+      "lon_center": 103.5,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 143,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2120_10300",
+      "lat_center": 21.2,
+      "lon_center": 103.0,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 70,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2120_10310",
+      "lat_center": 21.2,
+      "lon_center": 103.1,
+      "p_fire": 0.23399999737739563,
+      "alert": 1,
+      "rank": 71,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2120_10320",
+      "lat_center": 21.2,
+      "lon_center": 103.2,
+      "p_fire": 0.2655999958515167,
+      "alert": 1,
+      "rank": 59,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2120_10330",
+      "lat_center": 21.2,
+      "lon_center": 103.3,
+      "p_fire": 0.27630001306533813,
+      "alert": 1,
+      "rank": 45,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2130_10310",
+      "lat_center": 21.3,
+      "lon_center": 103.1,
+      "p_fire": 0.22859999537467957,
+      "alert": 1,
+      "rank": 76,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2130_10320",
+      "lat_center": 21.3,
+      "lon_center": 103.2,
+      "p_fire": 0.18279999494552612,
+      "alert": 1,
+      "rank": 93,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2130_10330",
+      "lat_center": 21.3,
+      "lon_center": 103.3,
+      "p_fire": 0.22859999537467957,
+      "alert": 1,
+      "rank": 77,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2130_10350",
+      "lat_center": 21.3,
+      "lon_center": 103.5,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 115,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2140_10320",
+      "lat_center": 21.4,
+      "lon_center": 103.2,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 116,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2140_10330",
+      "lat_center": 21.4,
+      "lon_center": 103.3,
+      "p_fire": 0.22859999537467957,
+      "alert": 1,
+      "rank": 78,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2140_10350",
+      "lat_center": 21.4,
+      "lon_center": 103.5,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 117,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2150_10300",
+      "lat_center": 21.5,
+      "lon_center": 103.0,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 144,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2150_10340",
+      "lat_center": 21.5,
+      "lon_center": 103.4,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 145,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2150_10350",
+      "lat_center": 21.5,
+      "lon_center": 103.5,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 146,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2160_10300",
+      "lat_center": 21.6,
+      "lon_center": 103.0,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 147,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2160_10320",
+      "lat_center": 21.6,
+      "lon_center": 103.2,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 148,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2160_10330",
+      "lat_center": 21.6,
+      "lon_center": 103.3,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 149,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2170_10270",
+      "lat_center": 21.7,
+      "lon_center": 102.7,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 118,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2170_10300",
+      "lat_center": 21.7,
+      "lon_center": 103.0,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 150,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2170_10310",
+      "lat_center": 21.7,
+      "lon_center": 103.1,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 151,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2170_10320",
+      "lat_center": 21.7,
+      "lon_center": 103.2,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 152,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2170_10330",
+      "lat_center": 21.7,
+      "lon_center": 103.3,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 153,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2180_10270",
+      "lat_center": 21.8,
+      "lon_center": 102.7,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 119,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2180_10280",
+      "lat_center": 21.8,
+      "lon_center": 102.8,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 120,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2190_10270",
+      "lat_center": 21.9,
+      "lon_center": 102.7,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 154,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2190_10280",
+      "lat_center": 21.9,
+      "lon_center": 102.8,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 121,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2200_10260",
+      "lat_center": 22.0,
+      "lon_center": 102.6,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 155,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2220_10250",
+      "lat_center": 22.2,
+      "lon_center": 102.5,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 156,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2220_10260",
+      "lat_center": 22.2,
+      "lon_center": 102.6,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 122,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2220_10330",
+      "lat_center": 22.2,
+      "lon_center": 103.3,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 123,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2230_10250",
+      "lat_center": 22.3,
+      "lon_center": 102.5,
+      "p_fire": 0.21150000393390656,
+      "alert": 1,
+      "rank": 85,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2230_10260",
+      "lat_center": 22.3,
+      "lon_center": 102.6,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 157,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2230_10320",
+      "lat_center": 22.3,
+      "lon_center": 103.2,
+      "p_fire": 0.1737000048160553,
+      "alert": 1,
+      "rank": 124,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2230_10330",
+      "lat_center": 22.3,
+      "lon_center": 103.3,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 158,
+      "observed_fire": 0
+    },
+    {
+      "grid_id": "VN_010_2240_10240",
+      "lat_center": 22.4,
+      "lon_center": 102.4,
+      "p_fire": 0.14569999277591705,
+      "alert": 1,
+      "rank": 159,
+      "observed_fire": 0
+    }
+  ]
+}

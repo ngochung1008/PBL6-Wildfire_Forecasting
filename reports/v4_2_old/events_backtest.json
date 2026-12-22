@@ -1,0 +1,116 @@
+{
+  "test": {
+    "1": {
+      "events": 24,
+      "v4_in_top5pct": 0.333,
+      "v4_3x3_in_top5pct": 0.333,
+      "nesterov_in_top5pct": 0.125,
+      "climatology_in_top5pct": 0.375,
+      "v4_alert_rate": 0.333,
+      "v4_alert_3x3_rate": 0.333,
+      "median_rank_pct_v4": 0.3226,
+      "median_rank_pct_nesterov": 0.3045
+    },
+    "3": {
+      "events": 24,
+      "v4_in_top5pct": 0.333,
+      "v4_3x3_in_top5pct": 0.333,
+      "nesterov_in_top5pct": 0.125,
+      "climatology_in_top5pct": 0.375,
+      "v4_alert_rate": 0.333,
+      "v4_alert_3x3_rate": 0.333,
+      "median_rank_pct_v4": 0.302,
+      "median_rank_pct_nesterov": 0.2722
+    },
+    "7": {
+      "events": 24,
+      "v4_in_top5pct": 0.333,
+      "v4_3x3_in_top5pct": 0.375,
+      "nesterov_in_top5pct": 0.125,
+      "climatology_in_top5pct": 0.375,
+      "v4_alert_rate": 0.333,
+      "v4_alert_3x3_rate": 0.333,
+      "median_rank_pct_v4": 0.2822,
+      "median_rank_pct_nesterov": 0.2619
+    },
+    "14": {
+      "events": 24,
+      "v4_in_top5pct": 0.333,
+      "v4_3x3_in_top5pct": 0.333,
+      "nesterov_in_top5pct": 0.125,
+      "climatology_in_top5pct": 0.375,
+      "v4_alert_rate": 0.25,
+      "v4_alert_3x3_rate": 0.333,
+      "median_rank_pct_v4": 0.3007,
+      "median_rank_pct_nesterov": 0.4617
+    },
+    "30": {
+      "events": 24,
+      "v4_in_top5pct": 0.375,
+      "v4_3x3_in_top5pct": 0.375,
+      "nesterov_in_top5pct": 0.125,
+      "climatology_in_top5pct": 0.375,
+      "v4_alert_rate": 0.333,
+      "v4_alert_3x3_rate": 0.375,
+      "median_rank_pct_v4": 0.3395,
+      "median_rank_pct_nesterov": 0.5534
+    }
+  },
+  "val_2024": {
+    "1": {
+      "events": 17,
+      "v4_in_top5pct": 0.059,
+      "v4_3x3_in_top5pct": 0.176,
+      "nesterov_in_top5pct": 0.059,
+      "climatology_in_top5pct": 0.118,
+      "v4_alert_rate": 0.176,
+      "v4_alert_3x3_rate": 0.235,
+      "median_rank_pct_v4": 0.304,
+      "median_rank_pct_nesterov": 0.3802
+    },
+    "3": {
+      "events": 17,
+      "v4_in_top5pct": 0.059,
+      "v4_3x3_in_top5pct": 0.176,
+      "nesterov_in_top5pct": 0.059,
+      "climatology_in_top5pct": 0.118,
+      "v4_alert_rate": 0.059,
+      "v4_alert_3x3_rate": 0.235,
+      "median_rank_pct_v4": 0.3222,
+      "median_rank_pct_nesterov": 0.4049
+    },
+    "7": {
+      "events": 17,
+      "v4_in_top5pct": 0.059,
+      "v4_3x3_in_top5pct": 0.176,
+      "nesterov_in_top5pct": 0.059,
+      "climatology_in_top5pct": 0.118,
+      "v4_alert_rate": 0.059,
+      "v4_alert_3x3_rate": 0.176,
+      "median_rank_pct_v4": 0.3212,
+      "median_rank_pct_nesterov": 0.4479
+    },
+    "14": {
+      "events": 17,
+      "v4_in_top5pct": 0.059,
+      "v4_3x3_in_top5pct": 0.118,
+      "nesterov_in_top5pct": 0.059,
+      "climatology_in_top5pct": 0.118,
+      "v4_alert_rate": 0.059,
+      "v4_alert_3x3_rate": 0.176,
+      "median_rank_pct_v4": 0.4311,
+      "median_rank_pct_nesterov": 0.4415
+    },
+    "30": {
+      "events": 17,
+      "v4_in_top5pct": 0.059,
+      "v4_3x3_in_top5pct": 0.294,
+      "nesterov_in_top5pct": 0.059,
+      "climatology_in_top5pct": 0.118,
+      "v4_alert_rate": 0.059,
+      "v4_alert_3x3_rate": 0.235,
+      "median_rank_pct_v4": 0.2864,
+      "median_rank_pct_nesterov": 0.5149
+    }
+  }
+}

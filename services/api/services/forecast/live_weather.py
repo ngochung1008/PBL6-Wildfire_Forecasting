@@ -290,7 +290,7 @@ def _compute_cluster_daily_variables(
             ffmc_v = float(FWIEngine.compute_ffmc(tmax[ti], rh[ti], wind[ti], rain[ti], ffmc_prev=ffmc_v))
             dmc_v = float(FWIEngine.compute_dmc(tmax[ti], rh[ti], rain[ti], dmc_prev=dmc_v, month=months[ti]))
             dc_v = float(FWIEngine.compute_dc(tmax[ti], rain[ti], dc_prev=dc_v, month=months[ti]))
-            isi_v = float(FWIEngine.compute_isi(wind[ti], ffmc_v))
+            isi_v = float(FWIEngine.compute_isi(ffmc_v, wind[ti]))
             bui_v = float(FWIEngine.compute_bui(dmc_v, dc_v))
             fwi_v = float(FWIEngine.compute_fwi(isi_v, bui_v))
 

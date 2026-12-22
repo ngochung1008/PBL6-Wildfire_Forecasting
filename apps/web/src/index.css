@@ -9,9 +9,9 @@
 
   html,
   body {
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-    background-color: #f5f6f2;
-    color: #1a241f;
+    font-family: 'Inter', 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    background-color: #F6F7F9;
+    color: #1F2937;
     line-height: 1.6;
   }
 
@@ -23,15 +23,15 @@
 
 /* Leaflet map refinements */
 .leaflet-container {
-  font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
-  background: #e5ece8;
+  font-family: 'Inter', system-ui, sans-serif !important;
+  background: #EEF1F4;
   z-index: 1;
 }
 
 .leaflet-popup-content-wrapper {
   border-radius: 14px !important;
   box-shadow: 0 10px 24px -6px rgba(22, 48, 38, 0.16) !important;
-  border: 1px solid #e2e6df;
+  border: 1px solid #E2E8F0;
 }
 
 .sovereignty-label {
@@ -41,7 +41,7 @@
   padding: 3px 10px;
   font-size: 12px;
   font-weight: 600;
-  color: #f4f7f5;
+  color: #F8FAFC;
   white-space: nowrap;
   box-shadow: 0 2px 6px rgba(22, 48, 38, 0.25);
 }
@@ -87,7 +87,7 @@
   height: 8px;
   border-radius: 9999px;
   background: #fde68a;
-  border: 2px solid #991b1b;
+  border: 2px solid #B91C1C;
   box-shadow: 0 0 8px rgba(185, 28, 28, 0.9);
 }
 
@@ -106,4 +106,48 @@
   body {
     background: #ffffff !important;
   }
+}
+
+/* Thanh cuộn mảnh trong khung (chỉ hiện khi màn hình thấp, nội dung không vừa) */
+.scroll-slim {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+.scroll-slim::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scroll-slim::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+/* Khung xương khi đang tải (skeleton) */
+@keyframes vnfShimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, #EEF1F4 0px, #F8FAFB 120px, #EEF1F4 240px);
+  background-size: 800px 100%;
+  animation: vnfShimmer 1.3s linear infinite;
+  border-radius: 8px;
+}
+
+/* Tooltip Leaflet sáng, bo tròn */
+.leaflet-tooltip {
+  border-radius: 10px !important;
+  border: 1px solid #E5E7EB !important;
+  box-shadow: 0 8px 24px -8px rgba(17, 24, 39, 0.18) !important;
+  color: #1F2937 !important;
+  font-size: 12px !important;
+}
+
+/* Điểm nhiệt lửa mạnh: quầng sáng cam */
+.fire-glow {
+  box-shadow: 0 0 6px 2px rgba(255, 107, 53, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
 }
