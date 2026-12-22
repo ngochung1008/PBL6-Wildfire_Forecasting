@@ -22,6 +22,7 @@ from services.api.routers.auth import router as auth_router
 from services.api.routers.forecast_routes import router as forecast_router
 from services.api.routers.iot_routes import router as iot_router
 from services.api.routers.system_routes import router as system_router
+from services.api.routers.lookup_routes import router as lookup_router
 from services.api.routers.v4_routes import router as v4_router
 from services.api.routers.verify_routes import router as verify_router
 from services.api.services.forecast.data_loader import get_dataset_date_bounds
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(iot_router)
     app.include_router(system_router)
     app.include_router(v4_router)
+    app.include_router(lookup_router)
     app.include_router(verify_router)
 
     if FRONTEND_DIR.is_dir() and (FRONTEND_DIR / "index.html").is_file():

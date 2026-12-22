@@ -1,0 +1,106 @@
+{
+ "profile": "ngocthaodn0109",
+ "stop_usd": 18.0,
+ "jobs": [
+  {
+   "name": "SMOKE_all",
+   "max_usd": 0.106,
+   "actual_usd": 0.01,
+   "sent_at": "2026-12-22 18:05:04",
+   "note": ""
+  },
+  {
+   "name": "X0_v5base",
+   "max_usd": 0.264,
+   "actual_usd": 0.019,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X0b_v42ref",
+   "max_usd": 0.264,
+   "actual_usd": 0.026,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X1_alpha025",
+   "max_usd": 0.264,
+   "actual_usd": 0.021,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X1b_alpha0",
+   "max_usd": 0.264,
+   "actual_usd": 0.02,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X2_regseason",
+   "max_usd": 0.264,
+   "actual_usd": 0.024,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X3_extreme",
+   "max_usd": 0.264,
+   "actual_usd": 0.028,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X4_newspec",
+   "max_usd": 0.264,
+   "actual_usd": 0.025,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X5_nwpregion",
+   "max_usd": 0.264,
+   "actual_usd": 0.03,
+   "sent_at": "2026-12-22 18:06:34",
+   "note": ""
+  },
+  {
+   "name": "X6_combo",
+   "max_usd": 0.264,
+   "actual_usd": 0.028,
+   "sent_at": "2026-12-22 18:14:17",
+   "note": ""
+  },
+  {
+   "name": "X0_seed7",
+   "max_usd": 0.264,
+   "actual_usd": 0.023,
+   "sent_at": "2026-12-22 18:2x",
+   "note": "bổ sung tay: mất do 2 tiến trình ghi sổ song song"
+  },
+  {
+   "name": "LOOKUP_try1_hung",
+   "max_usd": 1.266,
+   "actual_usd": 0.24,
+   "sent_at": "2026-12-22 18:29:50",
+   "note": "treo (libgomp sau fork); tự dừng 18:40 sau ~617 s; ghi 0,24 (tính ~680 s cho an toàn)"
+  },
+  {
+   "name": "LOOKUP_lookup_smoke",
+   "max_usd": 0.169,
+   "actual_usd": 0.02,
+   "sent_at": "2026-12-22 18:41:28",
+   "note": ""
+  },
+  {
+   "name": "LOOKUP",
+   "max_usd": 1.266,
+   "actual_usd": 0.119,
+   "sent_at": "2026-12-22 18:42:54",
+   "note": ""
+  }
+ ],
+ "spent_usd": 0.633,
+ "committed_max_usd": 0.633
+}

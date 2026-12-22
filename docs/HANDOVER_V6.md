@@ -1,7 +1,26 @@
 # Bàn giao sang phiên mới: VNFire v5.0 → v6 (ghi 22/12/2026)
 
-Repo: `d:\Project\ngochung04\PBL6-Wildfire_Forecasting`, nhánh `report-candidate`. **Chưa commit gì** (từ v4.2 tới nay).
+Repo: `d:\Project\ngochung04\PBL6-Wildfire_Forecasting`, nhánh `checkpoint/pre-v6-long-prompt` (cập nhật 23/12, xem mục 0).
 Windows + Git Bash: dùng `PYTHONIOENCODING=utf-8`, `python -X utf8`; lệnh `modal volume ls/get` cần `MSYS_NO_PATHCONV=1`.
+
+## 0. Trạng thái mới nhất (đã kiểm chứng 23/12/2026, đọc mục này trước)
+- **Mô hình: giữ `v5.0`.** Không phát hành v6, không rollback v4.2. Lý do và số liệu ở `reports/v6/RELEASE_V6.md`.
+  - Mọi ứng viên v6 trượt luật vùng trên val 2024: ĐB sông Hồng tụt 13–20 điểm (n = 74 ô-ngày), ĐBSCL tụt 7–13 điểm (n = 643).
+  - Test 2025–2026 đã mở một lần. Không dùng tập test này để chọn lại mô hình.
+  - Tây Nguyên (test, v5.0): **41,0 %** recall ở mức cảnh báo chính (~52 ô/ngày); **43,5 %** ở top 5 % (140 ô/ngày).
+- **Chi phí Modal `ngocthaodn0109`: $0,633 / $20** (tự dừng ở $18; $5,72 dự trữ còn nguyên). Sổ chi phí: `reports/v6/modal_cost_ledger.json`.
+- **Crawler báo chí đã xong** 1.680/1.680 truy vấn; `gnews_raw.jsonl` có 9.553 dòng. Supervisor PID 8276 đã dừng lúc 00:25 23/12.
+- **Danh mục `data/v4/interim/press_events_v6.parquet`** (chạy lại 23/12): 434 dòng, **392 vụ sau khử trùng**, gồm 206 vụ báo chí và 186 vụ vệ tinh GFA.
+  - Vụ báo chí theo tập: train 68, val 37, test 87, archive 14.
+  - Bộ lọc tiêu đề Google News đã siết thêm: loại bài phòng cháy/hành chính, cháy đô thị, tin thống kê, tin xét xử/giám định. Tên tỉnh đã có dấu cách.
+  - Vụ `G50_50` (Đắk Lắk, 25/08/2026) chỉ định vị được cấp tỉnh (±40 km): không xét vệ tinh thấy/bỏ sót, và nằm ngoài 18 vụ test dùng để chấm.
+  - 18 link catalog cũ lỗi HTTP và 1 link chung (`EV_2024_PHU_QUOC`) được gắn nhãn "link chưa kiểm" và ẩn URL.
+- **Trang "Tra cứu vụ cháy" đang chạy** tại https://phamngochung02122005--vnfire.us-east.modal.run (deploy 23/12 00:40).
+  - Dữ liệu trên volume `vnfire-v4`: `/data/v4/lookup/` (21 file, 494 MB; hindcast strict lead 1–3 của v4.2/v5.0 từ 01/03/2012 đến 10/12/2026, thời tiết, gazetteer) và `/data/v4/interim/press_events_v6.parquet`.
+  - Code: `vnfire/eval/lookup_v6.py`, `services/api/routers/lookup_routes.py`, `apps/web/src/v4/pagesLookup.tsx`. Tính lại hindcast: `modal run modal_apps/train_v6.py::lookup` (~$0,12, profile `ngocthaodn0109`).
+- **Không có trong Git (file nặng):** `data/v4/lookup/`, `reports/v6/exp/` (booster và dự đoán thí nghiệm, 122 MB), `data/v4/raw/press_news/gnews_raw.jsonl`, `data/v4/diag/`, `data/v4/raw/gadm/`.
+  - Đồng đội lấy dữ liệu tra cứu từ volume (tải từng file): `MSYS_NO_PATHCONV=1 modal volume get vnfire-v4 /data/v4/lookup/<file> data/v4/lookup/`. Các file còn lại xin copy riêng.
+- Commit checkpoint trên nhánh `checkpoint/pre-v6-long-prompt`, tag cục bộ `v5.0-lookup-live`. Chưa push.
 
 ## 1. Ràng buộc cứng
 - **Huấn luyện**: Modal profile `ngocthaodn0109` (gọi từng lệnh bằng `MODAL_PROFILE=ngocthaodn0109`, KHÔNG đổi profile mặc định).
@@ -53,7 +72,7 @@ Windows + Git Bash: dùng `PYTHONIOENCODING=utf-8`, `python -X utf8`; lệnh `mo
 - Đã build web, deploy cả 2 app, phát bản tin v5 (as-of 2026-12-21, phát 10:42), kiểm tra trang công khai trả `model_release = v5.0`.
   - Lưu ý: container web không tự đọc lại volume. Sau khi phát bản tin thủ công phải `modal container stop -y <id>` (`modal container list --json`).
 
-## 6. Tác vụ nền: quét báo chí (ĐANG CHẠY khi ghi file này)
+## 6. Tác vụ nền: quét báo chí (ĐÃ XONG 23/12, xem mục 0)
 - Lệnh: `PYTHONIOENCODING=utf-8 python -X utf8 scripts/crawl_press_fires.py --phase AB` (chạy từ gốc repo).
 - 1.680 truy vấn = A: toàn quốc × từng tháng 2012–2026 × 4 cách viết; B: từng tỉnh (63 cũ + tên mới) × từng năm. Giãn 2–4 giây/truy vấn.
 - Lúc ghi: **107/1.680 truy vấn xong, 217 bài** (đang ở các tháng 2014). Còn khoảng 1,5–2 giờ.

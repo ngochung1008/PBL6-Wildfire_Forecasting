@@ -84,7 +84,7 @@ image = (
     .add_local_dir(str(ROOT / "vnfire"), f"{APP_ROOT}/vnfire", ignore=_IGNORE, copy=True)
     .add_local_dir(str(ROOT / "ml_pipeline"), f"{APP_ROOT}/ml_pipeline", ignore=_IGNORE, copy=True)
     .add_local_dir(str(ROOT / "configs"), f"{APP_ROOT}/configs", copy=True)
-    .add_local_dir(str(ROOT / "reports"), f"{APP_ROOT}/reports", ignore=["**/*.png"], copy=True)
+    .add_local_dir(str(ROOT / "reports"), f"{APP_ROOT}/reports", ignore=["**/*.png", "v6/exp/**", "v6/lookup*/**"], copy=True)
 )
 for rel in BAKED_FILES:
     image = image.add_local_file(str(ROOT / rel), f"{APP_ROOT}/{rel}", copy=True)

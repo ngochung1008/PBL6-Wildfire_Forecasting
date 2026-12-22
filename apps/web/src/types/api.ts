@@ -6,6 +6,7 @@ export type TabId =
   | 'v4-kiemlam'
   | 'v4-verify'
   | 'v4-hindcast'
+  | 'v4-lookup'
   | 'v4-limits'
   | 'tactical-map'
   | 'topk-watchlist'

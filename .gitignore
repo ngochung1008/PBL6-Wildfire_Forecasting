@@ -236,3 +236,24 @@ hh/
 # VNFire v5: gói dữ liệu gửi đi và cache chẩn đoán (lớn, tạo lại được)
 export/
 data/v4/diag/
+
+# --- v6 (23/12/2026): file nặng/cache, lấy từ volume Modal `vnfire-v4` hoặc copy riêng (xem docs/HANDOVER_V6.md mục 0) ---
+data/v4/lookup/
+data/v4/diag/
+data/v4/raw/gadm/
+data/v4/raw/press_news/gnews_raw.jsonl
+data/v4/raw/press_news/done.txt
+reports/v6/exp/
+# Chỉ giữ các file danh mục vụ cháy nhẹ (< 300 KB) trong data/v4
+!data/v4/
+data/v4/*
+!data/v4/raw/
+data/v4/raw/*
+!data/v4/raw/press_news/
+data/v4/raw/press_news/*
+!data/v4/raw/press_news/manual_seed_events.csv
+!data/v4/raw/press_news/wildfires_vn_2000_2026.csv
+!data/v4/interim/
+data/v4/interim/*
+!data/v4/interim/press_events_v6.csv
+!data/v4/interim/press_events_v6.parquet

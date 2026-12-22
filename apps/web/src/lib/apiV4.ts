@@ -204,6 +204,51 @@ export interface V4SkillResponse {
   rain: Record<string, { brier_skill_vs_clim?: number; pr_auc?: number }>
 }
 
+
+// ───────── v6: Tra cứu vụ cháy (/api/v4/lookup/*) ─────────
+export interface LookupSource { status: 'link_ok' | 'auto' | 'unverified' | 'satellite'; label: string; url: string | null }
+export interface LookupEvent {
+  event_id: string; fire_date: string; kind: 'press' | 'satellite_gfa'; origin: string
+  province: string | null; district: string | null; commune: string | null; place_text: string | null; title: string | null
+  region: string | null; lat: number | null; lon: number | null; geo_level: string | null; geo_err_km: number | null
+  area_ha: number | null; split: string; sat_detected: boolean | null; date_precision: string; flags: string
+  source: LookupSource; grid_id: string | null; km?: number
+}
+export interface LookupMeta {
+  t_start: string; t_end: string; leads: number[]; model_kind: string
+  models: { key: string; label: string; release: string; trained_at_vn: string }[]
+  splits: { train: [string, string]; val: [string, string]; test_from: string }
+  n_events: number; n_press: number; note: string
+  baseline: { exact_median_pct: number; best3x3_median_pct: number; best3x3_p_top5: number }
+}
+export interface LookupLead {
+  lead: number; as_of: string; p: number; rank: number; pct: number; rank_prov: number; n_prov: number
+  threshold: number; n_alerts_day: number; tier: 'alert' | 'watch5' | 'watch10' | 'none'
+  best3x3_rank: number; best3x3_pct: number; best3x3_grid: string; n_3x3: number
+}
+export interface LookupSat {
+  n: number | null; covered: boolean; coverage: string; nearest_km: number | null
+  points: { lat: number; lon: number; date: string; km: number; fire_class: string }[]
+}
+export interface LookupResult {
+  date: string; split: 'train' | 'val' | 'test'; split_note: string; available: boolean; unavailable_reason?: string
+  baseline: LookupMeta['baseline']; model_kind: string
+  cell: { grid_id: string; lat: number; lon: number; province: string | null; province_old: string | null; region: string
+    snapped_km: number | null; query_lat: number; query_lon: number }
+  event: LookupEvent | null
+  tiers: { watch5: number; watch10: number; n_cells: number }
+  models?: { key: string; label: string; release: string; leads: LookupLead[] }[]
+  sub005?: { model: string; lead: number; n_sub: number; note: string; cells: { sub_id: string; lat: number; lon: number; p: number; rank: number; pct: number }[] }
+  weather_asof?: { as_of: string; fwi: number; fwi_pct_nat: number; nesterov: number; nesterov_class: number; dry_days: number
+    rh_min: number; wind_max: number; t_max: number; rain24: number; ff_7d: number; nb1_ff_7d: number; days_since_ff: number
+    clim_ff_T: number; clim_pct_nat: number } | null
+  reasons?: { dir: 'up' | 'down'; text: string }[]
+  satellite: { window: string; radius_km: number; viirs: LookupSat | null; modis: LookupSat | null; detected: boolean | null; note: string | null }
+  events_near: LookupEvent[]
+  press_note?: string
+}
+export interface LookupPlace { name: string; level: string; level_rank: number; label: string; lat: number; lon: number; r_km: number }
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url)
   if (!res.ok) {
@@ -246,6 +291,12 @@ export const apiV4 = {
   limits: () => getJson<V4LimitsResponse>('/api/v4/limits'),
   provinceMatrix: (asOf?: string) => getJson<V4ProvinceMatrix>(`/api/v4/province-matrix${q({ as_of: asOf })}`),
   report: <T,>(name: 'compare_kiemlam' | 'f1_explain' | 'fire_capture_check') => getJson<T>(`/api/v4/reports/${name}`),
+  lookupMeta: () => getJson<LookupMeta>('/api/v4/lookup/meta'),
+  lookupEvents: (qs: string, year?: number, kind: 'press' | 'satellite_gfa' | 'all' = 'press', limit = 80) =>
+    getJson<{ items: LookupEvent[]; total: number }>(`/api/v4/lookup/events${q({ q: qs, year, kind, limit })}`),
+  lookupPlaces: (qs: string) => getJson<{ items: LookupPlace[] }>(`/api/v4/lookup/places${q({ q: qs })}`),
+  lookup: (o: { date?: string; lat?: number; lon?: number; grid_id?: string; event_id?: string }) =>
+    getJson<LookupResult>(`/api/v4/lookup/query${q(o)}`),
   hotspots: (hours = 48, forestOnly = false) =>
     getJson<V4HotspotsResponse>(`/api/v4/hotspots${q({ hours, forest_only: forestOnly ? 'true' : undefined })}`),
 }

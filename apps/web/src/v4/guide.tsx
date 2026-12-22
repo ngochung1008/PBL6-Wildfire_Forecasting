@@ -122,6 +122,23 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
       'Lần chạy đầu trên máy chủ có thể mất tới 1 phút.',
     ],
   },
+  'v4-lookup': {
+    purpose: 'Tra một vụ cháy cụ thể (trong danh mục, hoặc bất kỳ nơi + ngày nào): mô hình đã xếp nơi đó ở đâu 1, 2, 3 ngày trước, so với mốc chọn ngẫu nhiên; vệ tinh có thấy không; có tin báo không.',
+    who: 'Hội đồng, khách hàng muốn tự kiểm tra một vụ mà họ biết.',
+    areas: [
+      { name: 'Danh mục / Nhập tự do', text: 'Chọn vụ trong danh mục (tin báo, vụ vệ tinh GFA), hoặc nhập xã/huyện/tỉnh, toạ độ, mã ô và một ngày.' },
+      { name: 'Mô hình đã nói gì', text: 'Xác suất, hạng cả nước (1 = rủi ro nhất trong 2.793 ô), hạng trong tỉnh, tầng hiển thị (cảnh báo chính / top 5 % / top 10 %), và ô tốt nhất trong 9 ô quanh đó, cho v4.2 và v5.0.' },
+      { name: 'Vì sao', text: 'Thời tiết, cấp Nesterov (cách Kiểm lâm) và lịch sử cháy của ô tại ngày as-of, kèm vài dòng lý do đơn giản.' },
+      { name: 'Vệ tinh và tin báo', text: 'Điểm VIIRS/MODIS trong 10 km ± 1 ngày; ghi rõ khi vệ tinh không thấy. Vụ khác trong danh mục gần đó.' },
+    ],
+    cautions: [
+      'Điểm là hindcast "che dữ liệu": chỉ dùng thông tin tới ngày as-of, không dùng dự báo thời tiết. Kết quả trùng với trang Che dữ liệu.',
+      'Ngày trong 2012–2023 là năm mô hình đã học (trong mẫu) nên điểm lạc quan; 2024 dùng để chọn mô hình; từ 2025 là ngoài mẫu.',
+      'Ô tốt nhất trong 9 ô luôn trông khá hơn ô chính xác: chọn bừa cũng được trung vị 7,4 % và 37 % khả năng lọt top 5 %.',
+      'Link báo của catalog cũ chưa kiểm chứng được ẩn đi; tin Google News là tự động, chưa duyệt tay.',
+      'Không có dữ liệu trước 01/03/2012 (vệ tinh VIIRS bắt đầu 20/01/2012).',
+    ],
+  },
   'v4-limits': {
     purpose: 'Nói thẳng mô hình yếu ở đâu, trên dữ liệu kiểm tra mà mô hình chưa từng thấy (2025 trở đi), và bản v5.0 đã sửa được gì, chưa sửa được gì.',
     who: 'Hội đồng, khách hàng muốn biết khi nào không nên dựa vào cảnh báo.',

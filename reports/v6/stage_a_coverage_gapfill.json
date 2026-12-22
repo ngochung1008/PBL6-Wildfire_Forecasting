@@ -1,0 +1,540 @@
+{
+ "generated_at": "2026-12-22T17:56:25",
+ "crawler_done_queries": {
+  "A": 197,
+  "B": 724,
+  "total": 921,
+  "of": 1680
+ },
+ "gnews": {
+  "articles": 3610,
+  "relevant": 158,
+  "with_province": 72,
+  "events": 51
+ },
+ "press_by_origin": {
+  "catalog": 25,
+  "gnews_A": 4,
+  "gnews_B": 40,
+  "manual_seed": 73
+ },
+ "gfa_satellite_events": 186,
+ "by_split_region": [
+  {
+   "split": "archive_2000_2011",
+   "region": "Bắc Trung Bộ",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 0,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "archive_2000_2011",
+   "region": "Nam Trung Bộ",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 0,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "archive_2000_2011",
+   "region": "Tây Bắc",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "archive_2000_2011",
+   "region": "Tây Nguyên",
+   "press_events": 3,
+   "geo_le_district": 3,
+   "sat_detected": 2,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "archive_2000_2011",
+   "region": "ĐBSCL",
+   "press_events": 6,
+   "geo_le_district": 6,
+   "sat_detected": 3,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "archive_2000_2011",
+   "region": "Đông Bắc",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 1,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "test_2025plus",
+   "region": "Bắc Trung Bộ",
+   "press_events": 8,
+   "geo_le_district": 8,
+   "sat_detected": 3,
+   "sat_missed": 5,
+   "train_candidates": 0
+  },
+  {
+   "split": "test_2025plus",
+   "region": "Nam Trung Bộ",
+   "press_events": 2,
+   "geo_le_district": 1,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "test_2025plus",
+   "region": "Tây Bắc",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 0,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "test_2025plus",
+   "region": "Tây Nguyên",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "test_2025plus",
+   "region": "ĐB sông Hồng",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 1,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "test_2025plus",
+   "region": "ĐBSCL",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "test_2025plus",
+   "region": "Đông Bắc",
+   "press_events": 10,
+   "geo_le_district": 10,
+   "sat_detected": 5,
+   "sat_missed": 5,
+   "train_candidates": 0
+  },
+  {
+   "split": "train_le2023",
+   "region": "Bắc Trung Bộ",
+   "press_events": 15,
+   "geo_le_district": 8,
+   "sat_detected": 4,
+   "sat_missed": 4,
+   "train_candidates": 7
+  },
+  {
+   "split": "train_le2023",
+   "region": "Nam Trung Bộ",
+   "press_events": 14,
+   "geo_le_district": 9,
+   "sat_detected": 5,
+   "sat_missed": 4,
+   "train_candidates": 4
+  },
+  {
+   "split": "train_le2023",
+   "region": "Tây Bắc",
+   "press_events": 4,
+   "geo_le_district": 3,
+   "sat_detected": 1,
+   "sat_missed": 1,
+   "train_candidates": 2
+  },
+  {
+   "split": "train_le2023",
+   "region": "Tây Nguyên",
+   "press_events": 8,
+   "geo_le_district": 7,
+   "sat_detected": 6,
+   "sat_missed": 1,
+   "train_candidates": 4
+  },
+  {
+   "split": "train_le2023",
+   "region": "ĐB sông Hồng",
+   "press_events": 17,
+   "geo_le_district": 14,
+   "sat_detected": 5,
+   "sat_missed": 9,
+   "train_candidates": 4
+  },
+  {
+   "split": "train_le2023",
+   "region": "ĐBSCL",
+   "press_events": 10,
+   "geo_le_district": 6,
+   "sat_detected": 3,
+   "sat_missed": 3,
+   "train_candidates": 2
+  },
+  {
+   "split": "train_le2023",
+   "region": "Đông Bắc",
+   "press_events": 7,
+   "geo_le_district": 7,
+   "sat_detected": 6,
+   "sat_missed": 1,
+   "train_candidates": 5
+  },
+  {
+   "split": "train_le2023",
+   "region": "Đông Nam Bộ",
+   "press_events": 7,
+   "geo_le_district": 7,
+   "sat_detected": 1,
+   "sat_missed": 5,
+   "train_candidates": 0
+  },
+  {
+   "split": "val_2024",
+   "region": "Bắc Trung Bộ",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "val_2024",
+   "region": "Nam Trung Bộ",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 2,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "val_2024",
+   "region": "Tây Bắc",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 2,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "val_2024",
+   "region": "Tây Nguyên",
+   "press_events": 3,
+   "geo_le_district": 3,
+   "sat_detected": 2,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "val_2024",
+   "region": "ĐB sông Hồng",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "split": "val_2024",
+   "region": "ĐBSCL",
+   "press_events": 3,
+   "geo_le_district": 3,
+   "sat_detected": 2,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "split": "val_2024",
+   "region": "Đông Bắc",
+   "press_events": 9,
+   "geo_le_district": 9,
+   "sat_detected": 6,
+   "sat_missed": 3,
+   "train_candidates": 0
+  }
+ ],
+ "by_year": [
+  {
+   "year": "2002",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 0,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "year": "2005",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 2,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "year": "2007",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 0,
+   "sat_missed": 1,
+   "train_candidates": 0
+  },
+  {
+   "year": "2010",
+   "press_events": 7,
+   "geo_le_district": 7,
+   "sat_detected": 4,
+   "sat_missed": 2,
+   "train_candidates": 0
+  },
+  {
+   "year": "2011",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "year": "2012",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 1,
+   "sat_missed": 1,
+   "train_candidates": 1
+  },
+  {
+   "year": "2013",
+   "press_events": 1,
+   "geo_le_district": 1,
+   "sat_detected": 1,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "year": "2014",
+   "press_events": 2,
+   "geo_le_district": 2,
+   "sat_detected": 2,
+   "sat_missed": 0,
+   "train_candidates": 1
+  },
+  {
+   "year": "2015",
+   "press_events": 4,
+   "geo_le_district": 3,
+   "sat_detected": 3,
+   "sat_missed": 0,
+   "train_candidates": 0
+  },
+  {
+   "year": "2016",
+   "press_events": 11,
+   "geo_le_district": 11,
+   "sat_detected": 3,
+   "sat_missed": 6,
+   "train_candidates": 3
+  },
+  {
+   "year": "2017",
+   "press_events": 4,
+   "geo_le_district": 3,
+   "sat_detected": 1,
+   "sat_missed": 2,
+   "train_candidates": 2
+  },
+  {
+   "year": "2018",
+   "press_events": 4,
+   "geo_le_district": 3,
+   "sat_detected": 3,
+   "sat_missed": 0,
+   "train_candidates": 2
+  },
+  {
+   "year": "2019",
+   "press_events": 12,
+   "geo_le_district": 6,
+   "sat_detected": 3,
+   "sat_missed": 3,
+   "train_candidates": 6
+  },
+  {
+   "year": "2020",
+   "press_events": 10,
+   "geo_le_district": 6,
+   "sat_detected": 4,
+   "sat_missed": 2,
+   "train_candidates": 3
+  },
+  {
+   "year": "2021",
+   "press_events": 12,
+   "geo_le_district": 9,
+   "sat_detected": 5,
+   "sat_missed": 4,
+   "train_candidates": 4
+  },
+  {
+   "year": "2022",
+   "press_events": 11,
+   "geo_le_district": 8,
+   "sat_detected": 3,
+   "sat_missed": 5,
+   "train_candidates": 3
+  },
+  {
+   "year": "2023",
+   "press_events": 9,
+   "geo_le_district": 7,
+   "sat_detected": 2,
+   "sat_missed": 5,
+   "train_candidates": 3
+  },
+  {
+   "year": "2024",
+   "press_events": 21,
+   "geo_le_district": 21,
+   "sat_detected": 16,
+   "sat_missed": 5,
+   "train_candidates": 0
+  },
+  {
+   "year": "2025",
+   "press_events": 17,
+   "geo_le_district": 17,
+   "sat_detected": 8,
+   "sat_missed": 9,
+   "train_candidates": 0
+  },
+  {
+   "year": "2026",
+   "press_events": 8,
+   "geo_le_district": 7,
+   "sat_detected": 4,
+   "sat_missed": 3,
+   "train_candidates": 0
+  }
+ ],
+ "press_by_month": {
+  "01": 8,
+  "02": 13,
+  "03": 26,
+  "04": 26,
+  "05": 12,
+  "06": 17,
+  "07": 15,
+  "08": 9,
+  "09": 2,
+  "10": 3,
+  "11": 2,
+  "12": 9
+ },
+ "seed_http": {
+  "200.0": 73
+ },
+ "catalog_press_http": {
+  "200.0": 25,
+  "404.0": 7,
+  "403.0": 4,
+  "NaN": 4,
+  "429.0": 2,
+  "202.0": 1
+ },
+ "hindcast_note": [
+  {
+   "event_id": "WEB_2025_DA_LAT_PRENN",
+   "fire_date": "2025-03-15",
+   "place": "Cháy rừng thông khu vực Đèo Prenn / Lâm Viên - Đà Lạt",
+   "file": "hindcast_2025-03-14_2025-03-15.csv",
+   "as_of": "2025-03-14",
+   "target": "2025-03-15",
+   "target_minus_fire_days": 0,
+   "cell_rank": 399,
+   "cell_top_pct": 14.3,
+   "best_rank_3x3": 246,
+   "best_top_pct_3x3": 8.8,
+   "cell_p_fire": 0.08805202,
+   "n_cells": 2793
+  },
+  {
+   "event_id": "G50_46",
+   "fire_date": "2026-06-21",
+   "place": "Xóm 3, xã Thiên Nhẫn (nguy cơ lan sang xã Vạn An)",
+   "file": "hindcast_2026-06-21_2026-06-22.csv",
+   "as_of": "2026-06-21",
+   "target": "2026-06-22",
+   "target_minus_fire_days": 1,
+   "cell_rank": 223,
+   "cell_top_pct": 8.0,
+   "best_rank_3x3": 155,
+   "best_top_pct_3x3": 5.5,
+   "cell_p_fire": 0.028674541,
+   "n_cells": 2793
+  },
+  {
+   "event_id": "G50_47",
+   "fire_date": "2026-06-24",
+   "place": "Đồi 174, tổ dân phố Hữu Lại/Hữu Nhân, phường Hải Bình (TX. Nghi Sơn cũ)",
+   "file": "hindcast_2026-06-21_2026-06-22.csv",
+   "as_of": "2026-06-21",
+   "target": "2026-06-22",
+   "target_minus_fire_days": -2,
+   "cell_rank": null,
+   "cell_top_pct": null,
+   "best_rank_3x3": 1066,
+   "best_top_pct_3x3": 38.2,
+   "cell_p_fire": null,
+   "n_cells": 2793
+  },
+  {
+   "event_id": "G50_46",
+   "fire_date": "2026-06-21",
+   "place": "Xóm 3, xã Thiên Nhẫn (nguy cơ lan sang xã Vạn An)",
+   "file": "hindcast_2026-06-21_2026-06-23.csv",
+   "as_of": "2026-06-21",
+   "target": "2026-06-23",
+   "target_minus_fire_days": 2,
+   "cell_rank": 235,
+   "cell_top_pct": 8.4,
+   "best_rank_3x3": 172,
+   "best_top_pct_3x3": 6.2,
+   "cell_p_fire": 0.030083967,
+   "n_cells": 2793
+  },
+  {
+   "event_id": "G50_47",
+   "fire_date": "2026-06-24",
+   "place": "Đồi 174, tổ dân phố Hữu Lại/Hữu Nhân, phường Hải Bình (TX. Nghi Sơn cũ)",
+   "file": "hindcast_2026-06-21_2026-06-23.csv",
+   "as_of": "2026-06-21",
+   "target": "2026-06-23",
+   "target_minus_fire_days": -1,
+   "cell_rank": null,
+   "cell_top_pct": null,
+   "best_rank_3x3": 1000,
+   "best_top_pct_3x3": 35.8,
+   "cell_p_fire": null,
+   "n_cells": 2793
+  }
+ ]
+}
