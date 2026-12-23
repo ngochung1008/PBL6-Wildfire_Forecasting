@@ -8,6 +8,7 @@ import { apiV4, type V4StatusResponse } from './lib/apiV4'
 import { ForecastPage, HotspotsPage, OverviewPage, ProvincesPage } from './v4/pagesMain'
 import { HindcastPage, KiemLamPage, LimitsPage, VerifyPage } from './v4/pagesEval'
 import { LookupPage } from './v4/pagesLookup'
+import { EvalMapPage, EvaluationPage } from './v4/pagesEvaluation'
 import { GlossaryTab } from './tabs/GlossaryTab'
 import { MetricsBenchmarkTab } from './tabs/MetricsBenchmarkTab'
 import { RealFireBacktestTab } from './tabs/RealFireBacktestTab'
@@ -280,6 +281,8 @@ export default function App() {
           {shownTab === 'v4-verify' && <VerifyPage />}
           {shownTab === 'v4-hindcast' && <HindcastPage />}
           {shownTab === 'v4-lookup' && <LookupPage />}
+          {shownTab === 'v4-evaluation' && <EvaluationPage />}
+          {shownTab === 'v4-evalmap' && <EvalMapPage />}
           {shownTab === 'v4-limits' && <LimitsPage onGo={(id) => setActiveTab(id as TabId)} />}
           {shownTab === 'tactical-map' && (
             <TacticalMapTab

@@ -249,6 +249,51 @@ export interface LookupResult {
 }
 export interface LookupPlace { name: string; level: string; level_rank: number; label: string; lat: number; lon: number; r_km: number }
 
+
+// ───────── Giai đoạn 3: Đánh giá mô hình (/api/v4/eval/*) — một nguồn số liệu chuẩn ─────────
+export interface EvalPRF { thr?: number; P: number; R: number; F1: number; F2?: number; cells_day: number }
+export interface EvalThrRow { t: number; P: number; R: number; F1: number; F2: number; cells_day: number }
+export interface EvalTopkRow { K: number; P: number; R: number; F1: number }
+export interface EvalOp { id: 'f1' | 'f2' | 'kl_recall' | 'kl_area'; label: string; mode: 'threshold' | 'topk'; value: number; desc: string; val: EvalPRF; test: EvalPRF }
+export interface EvalHeadline {
+  pr_auc_v50: number; roc_v50: number; pr_auc_clim: number; roc_clim: number; base_rate: number; n_days: number; n_pos: number
+  brier_v50: number; op_F1: EvalPRF; op_F2: EvalPRF
+}
+export interface EvalKLRow { level: string; kl_cells_day: number; kl_R: number; kl_P: number; v50_R: number; v50_P: number; v50_need: number; core_v42_R?: number; core_v42_need?: number }
+export interface EvalCandidate { key: string; label: string; pr_val: number; pr_test: number; roc_test: number; f1_test: number; cells_day_test: number; top5_test: number; weights: number[] | null; note?: string }
+export interface EvalPressRow {
+  event_id: string; grid_id: string; split: string; fire_date: string; origin: string; sat: boolean | null; province: string | null
+  place: string | null; title: string | null; lat: number | null; lon: number | null; v50_cell: number; v50_3x3: number; prob3_3x3: number; v42_3x3: number
+}
+type PressStat = { median: number; top5: number; top10: number }
+export interface EvalTolRow { a_P_celld: number; a_R_celld: number; a_F1: number; b_R_event_tol: number; b_P_alert_tol: number; b_F1_tol: number; alerts_day: number; [k: string]: number }
+export interface EvalPreset { date: string; kind: 'press' | 'peak'; n_press: number; v50_best_3x3_pct: number | null; label: string; note: string; n_fire_cells: number; n_viirs: number }
+export interface EvalSummary {
+  schema: string; generated_by: string; sources: string[]
+  model: Record<string, string | number | Record<string, string[]>> & { release: string; splits: { train: string[]; val: string[]; test: string[] } }
+  protocol: { selection_on: string; test_note: string; why_pr_auc: string }
+  headline: { val: EvalHeadline; test: EvalHeadline }
+  headline_tiebreak: Record<'val' | 'test', { pr_auc_v50_tiebreak: number; ci90_delta: [number, number] }>
+  operating_points: EvalOp[]
+  kiemlam: { val: EvalKLRow[]; test: EvalKLRow[] }
+  candidates: EvalCandidate[]
+  region: Record<'val' | 'test', { n_pos: Record<string, number>; v50: Record<string, number>; delta: Record<string, Record<string, number>>; ci90: Record<string, Record<string, [number, number]>> }>
+  press: { rows: EvalPressRow[]; random_baseline: Record<string, number>; summary: Record<'val_2024' | 'test_2025plus', Record<string, PressStat | number> & { n: number }> }
+  tolerant: Record<'val' | 'test', { events: Record<string, number>; rows: Record<'v50_f1' | 'v50_140' | 'persistence' | 'random52' | 'random140', EvalTolRow> }>
+  curves: Record<'val' | 'test', { pr: [number, number][]; roc_v50: [number, number][]; roc_clim: [number, number][]; calibration: { lo: number; hi: number; n: number; p_mean: number; obs: number }[] }>
+  sweeps: Record<'val' | 'test', { threshold: EvalThrRow[]; topk: EvalTopkRow[] }>
+  presets: EvalPreset[]
+  notes: Record<'recall_750' | 'prf_test' | 'kiemlam_sim' | 'pcccr' | 'tolerant' | 'tiebreak', string>
+}
+export interface EvalDay {
+  date: string; as_of: string; lead: number; model: string
+  p: number[]; fire: number[]
+  /** [lat, lon, frp, fire_class, cell_idx] */
+  viirs: Array<[number, number, number | null, string, number]>
+  press: EvalPressRow[]
+  cells: { grid_id: string; lat: number; lon: number; province: string | null; region: string }[]
+}
+
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url)
   if (!res.ok) {
@@ -297,6 +342,8 @@ export const apiV4 = {
   lookupPlaces: (qs: string) => getJson<{ items: LookupPlace[] }>(`/api/v4/lookup/places${q({ q: qs })}`),
   lookup: (o: { date?: string; lat?: number; lon?: number; grid_id?: string; event_id?: string }) =>
     getJson<LookupResult>(`/api/v4/lookup/query${q(o)}`),
+  evalSummary: () => getJson<EvalSummary>('/api/v4/eval/summary'),
+  evalDay: (date: string) => getJson<EvalDay>(`/api/v4/eval/day${q({ date })}`),
   hotspots: (hours = 48, forestOnly = false) =>
     getJson<V4HotspotsResponse>(`/api/v4/hotspots${q({ hours, forest_only: forestOnly ? 'true' : undefined })}`),
 }

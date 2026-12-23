@@ -8,6 +8,8 @@ export type TabId =
   | 'v4-hindcast'
   | 'v4-lookup'
   | 'v4-limits'
+  | 'v4-evaluation'
+  | 'v4-evalmap'
   | 'tactical-map'
   | 'topk-watchlist'
   | 'smoke-verify'

@@ -122,6 +122,36 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
       'Lần chạy đầu trên máy chủ có thể mất tới 1 phút.',
     ],
   },
+  'v4-evaluation': {
+    purpose: 'Trình bày bằng chứng đánh giá mô hình v5.0 + NWP cho hội đồng: kiến trúc thật, đường PR/ROC/hiệu chuẩn, so sánh công bằng với Kiểm lâm, vì sao không đổi sang bản trộn, và cách chấm có dung sai.',
+    who: 'Hội đồng, người phản biện; bấm lần lượt 5 mục như các trang chiếu.',
+    areas: [
+      { name: '1. Mô hình & quy trình', text: 'Một LightGBM cho mỗi tầm dự báo + hiệu chuẩn isotonic, không phải ensemble. Cách chia dữ liệu, ghi chú tập test đã từng mở ở v6, các chỉ số chính và mốc so sánh.' },
+      { name: '2. Đường cong', text: 'Precision–Recall có đánh dấu 4 điểm vận hành và Kiểm lâm; ROC so với khí hậu cháy; hiệu chuẩn xác suất. Nút Test/Val đổi tập.' },
+      { name: '3. So với Kiểm lâm', text: 'Cùng lưới, cùng ngày, cùng nhãn, cùng số ô cảnh báo mỗi ngày với phương pháp Nesterov mô phỏng.' },
+      { name: '4. Vì sao giữ v5.0', text: 'Các bản trộn tăng PR-AUC toàn quốc nhưng làm tụt ĐB sông Hồng, ĐBSCL, Đông Nam Bộ; vụ cháy báo chí có mốc ngẫu nhiên đặt cạnh.' },
+      { name: '5. Chấm có dung sai', text: 'Tỷ lệ cảnh báo rơi gần đám cháy thật, luôn đặt cạnh mốc ngẫu nhiên và mốc lặp lại ô cháy hôm qua.' },
+    ],
+    cautions: [
+      'Mọi số đọc từ một file chuẩn (reports/v6/stage2/eval_summary_canonical.json), trùng với báo cáo STAGE2_D0_D2.md.',
+      'Kiểm lâm ở đây là mô phỏng phương pháp Nesterov, không phải bản tin chính thức của Cục Kiểm lâm.',
+      'Thời tiết dự báo trong đánh giá là mô phỏng (ERA5 + sai số Open-Meteo), vì không lưu được bản dự báo của quá khứ.',
+    ],
+  },
+  'v4-evalmap': {
+    purpose: 'Cho xem trên một ngày thật trong test: VNFire đã cảnh báo ô nào trước 1 ngày, vệ tinh thấy cháy ở đâu, báo chí đưa tin vụ nào — và kéo ngưỡng để thấy đánh đổi giữa bắt nhiều và bắt đúng.',
+    who: 'Người trình bày trước hội đồng; bấm một ngày minh hoạ là hiện ngay.',
+    areas: [
+      { name: 'Bản đồ', text: 'Đỏ viền đen = cảnh báo trúng; cam = cảnh báo nhưng vệ tinh không thấy cháy; viền xanh = bỏ sót; vàng nhạt = dưới ngưỡng. Chấm đen/xám = điểm VIIRS; chấm tím = vụ báo chí. Ba hộp chọn phía trên bật/tắt từng lớp.' },
+      { name: 'Ngày minh hoạ', text: 'Mọi ngày test có vụ báo chí đã định vị và ngày nhiều cháy nhất mỗi năm (chọn theo quy tắc, không theo kết quả).' },
+      { name: 'Ngưỡng cảnh báo', text: 'Kéo theo xác suất hoặc theo số ô/ngày; 4 nút là các điểm vận hành. Precision/Recall/F1 tính trên toàn tập đã chọn (test hoặc val), không chỉ một ngày.' },
+      { name: 'Ngày đang xem', text: 'Số ô trúng / không thấy cháy / bỏ sót của riêng ngày đó, và vụ báo chí có nằm trong vùng cảnh báo không.' },
+    ],
+    cautions: [
+      'Một ngày không đại diện cho cả năm: xem số trên toàn tập ở khung Ngưỡng cảnh báo.',
+      '"Không thấy cháy" chưa chắc là báo nhầm: mây che, cháy nhỏ dưới tầm VIIRS, hoặc cháy ngoài lớp rừng.',
+    ],
+  },
   'v4-lookup': {
     purpose: 'Tra một vụ cháy cụ thể (trong danh mục, hoặc bất kỳ nơi + ngày nào): mô hình đã xếp nơi đó ở đâu 1, 2, 3 ngày trước, so với mốc chọn ngẫu nhiên; vệ tinh có thấy không; có tin báo không.',
     who: 'Hội đồng, khách hàng muốn tự kiểm tra một vụ mà họ biết.',

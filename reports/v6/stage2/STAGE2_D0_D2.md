@@ -154,6 +154,25 @@ Trên các vụ báo chí ở test, v5.0 xếp hạng tốt nhất: trung vị 8
 theo vùng: vụ báo chí tập trung ở miền Bắc, đúng nơi các bản trộn tụt điểm. Chi tiết từng vụ:
 `reports/v6/stage2/press_ranks_d2.csv`.
 
+## 4b. Đối chiếu số liệu (chốt ngày 23/12/2026, nguồn chuẩn `eval_summary_canonical.json`)
+
+**Recall 81,9 % hay 81,3 % ở mức "750 ô/ngày".** Cả hai đều chọn K ô điểm cao nhất theo từng ngày, không dùng
+ngưỡng toàn cục. Khác nhau ở cách đặt K:
+
+- **81,9 %:** mỗi ngày, K bằng đúng số ô Kiểm lâm (mô phỏng) xếp cấp ≥ III **ngày đó**. Trung bình là 750 ô/ngày;
+  mùa khô nhiều ô hơn, mùa mưa ít hơn. Đây là số dùng khi so với Kiểm lâm, vì cùng diện tích cảnh báo từng ngày.
+- **81,3 %:** K = 750 ô cố định mọi ngày. Đây là số dùng khi nói đến ngân sách cố định, gồm nút "Cùng diện tích
+  Kiểm lâm" trên web.
+
+**P/R/F1 ở ngưỡng Max F1 trên test: Stage 1 ghi 27,0 / 27,6 / 27,3, Stage 2 ghi 26,6 / 28,3 / 27,4.**
+
+- Stage 1 so xác suất float32 với ngưỡng float64 0,1545253863134658. Ép sang float32, ngưỡng thành
+  0,15452538430690765, nên có một bậc isotonic nằm đúng bằng ngưỡng.
+- Phép so ở Stage 1 bỏ bậc đó ra: 1.336 ô-ngày, khoảng 2,1 ô/ngày. Kết quả 27,03 / 27,59 / 27,31 với 50,2 ô/ngày.
+- Hệ thống phục vụ (`vnfire/ops/daily.py`, hàm `thresholds_for`) ép ngưỡng về float32 rồi so `p >= ngưỡng`. Bậc đó
+  vì vậy được cảnh báo, cho 26,62 / 28,29 / 27,43 với 52,2 ô/ngày.
+- **Số chính thức là 26,6 / 28,3 / 27,4, khoảng 52 ô/ngày**, vì nó khớp đúng cảnh báo hệ thống phát ra.
+
 ## 5. Đề xuất: có nên tốn Modal cho D3–D6 không?
 
 **Đề xuất: KHÔNG chạy D3–D6. Đóng băng v5.0 + NWP làm mô hình cuối và chuyển sang Giai đoạn 3.** Lý do:

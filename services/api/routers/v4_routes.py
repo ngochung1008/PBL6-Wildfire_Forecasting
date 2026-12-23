@@ -377,3 +377,54 @@ def report(name: str) -> dict[str, Any]:
     if r is None:
         raise HTTPException(404, f"Chưa chạy scripts/{name}.py")
     return r
+
+
+# ───────── Giai đoạn 3: trang "Đánh giá mô hình" + "Bản đồ đánh giá" (chỉ đọc một nguồn số liệu chuẩn) ─────────
+EVAL_DIR = REPORTS_V4.parent / "v6" / "stage2"  # reports/v6/stage2 (scripts/stage3_build_eval_json.py)
+
+
+@lru_cache(maxsize=2)
+def _eval_json(path: str, mtime: float) -> dict:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _eval_summary() -> dict:
+    p = EVAL_DIR / "eval_summary_canonical.json"
+    if not p.is_file():
+        raise HTTPException(404, "Chưa có reports/v6/stage2/eval_summary_canonical.json (chạy scripts/stage3_build_eval_json.py)")
+    return _eval_json(str(p), p.stat().st_mtime)
+
+
+@lru_cache(maxsize=1)
+def _eval_grid() -> list[dict]:
+    from vnfire.admin2025 import province_table
+    from vnfire.grid import load_grid
+    from vnfire.regions import region_names_of
+
+    g = load_grid()
+    pt = province_table()
+    prov = g["grid_id"].astype(str).map(pt.set_index("grid_id")["province"]) if pt is not None else pd.Series([None] * len(g))
+    reg = region_names_of(g)
+    return [{"grid_id": str(gid), "lat": round(float(la), 4), "lon": round(float(lo), 4),
+             "province": pv if isinstance(pv, str) else None, "region": str(rg)}
+            for gid, la, lo, pv, rg in zip(g["grid_id"], g["lat_center"], g["lon_center"], prov, reg)]
+
+
+@router.get("/eval/summary", summary="Số liệu đánh giá chuẩn (v5.0 + NWP, lead 1): điểm vận hành, PR/ROC/hiệu chuẩn, Kiểm lâm, vì sao giữ v5.0")
+def eval_summary() -> dict[str, Any]:
+    return _eval_summary()
+
+
+@router.get("/eval/day", summary="Một ngày minh hoạ trong test: xác suất v5.0 + NWP từng ô, ô cháy VIIRS, điểm VIIRS, vụ báo chí")
+def eval_day(date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$")) -> dict[str, Any]:
+    if date not in {p["date"] for p in _eval_summary().get("presets", [])}:
+        raise HTTPException(404, f"{date} không nằm trong danh sách ngày minh hoạ")
+    p = EVAL_DIR / "eval_days" / f"{date}.json"
+    if not p.is_file():
+        raise HTTPException(404, f"Thiếu {p.name} (chạy scripts/stage3_build_eval_json.py)")
+    d = dict(_eval_json(str(p), p.stat().st_mtime))
+    grid = _eval_grid()
+    if len(grid) != len(d["p"]):
+        raise HTTPException(500, "Lưới ô không khớp số ô của ngày minh hoạ")
+    d["cells"] = grid
+    return d

@@ -14,6 +14,11 @@ export interface MapCell {
   p?: number
   tip?: string
   ring?: boolean // viền đậm (danh sách tuần tra / top hindcast)
+  /** Tuỳ chọn (trang Bản đồ đánh giá): ghi đè màu nền / viền / độ dày / độ đậm. Không truyền = như cũ theo mức. */
+  fill?: string
+  stroke?: string
+  weight?: number
+  fillOpacity?: number
 }
 
 export interface MapPoint {
@@ -24,6 +29,9 @@ export interface MapPoint {
   tip?: string
   /** Lửa mạnh: chấm cam viền trắng có quầng sáng. */
   strong?: boolean
+  /** Tuỳ chọn: màu / độ dày viền (mặc định viền trắng). */
+  stroke?: string
+  weight?: number
 }
 
 /** Màu điểm nhiệt theo thời gian kể từ lúc phát hiện. Trung tính (đen/xám) để không lẫn với thang màu DỰ BÁO. */
@@ -124,14 +132,16 @@ export function MapCanvas({ cells = [], points = [], focus, height = '100%', leg
     lg.clearLayers()
     cells.forEach((c) => {
       L.rectangle([[c.lat - c.half, c.lon - c.half], [c.lat + c.half, c.lon + c.half]], {
-        color: c.ring ? '#111827' : RISK_COLORS[c.level],
-        weight: c.ring ? 1.6 : 0.4,
-        fillColor: RISK_COLORS[c.level],
-        fillOpacity: c.level >= 4 ? 0.7 : c.level === 3 ? 0.55 : 0.3,
+        color: c.stroke ?? (c.ring ? '#111827' : RISK_COLORS[c.level]),
+        weight: c.weight ?? (c.ring ? 1.6 : 0.4),
+        fillColor: c.fill ?? RISK_COLORS[c.level],
+        fillOpacity: c.fillOpacity ?? (c.level >= 4 ? 0.7 : c.level === 3 ? 0.55 : 0.3),
       })
         .bindTooltip(c.tip ?? `${c.id}<br/>P ${pct(c.p, 1)} · ${RISK_LABELS[c.level]}`)
         .addTo(lg)
     })
+    // Canvas vẽ theo thứ tự thêm: ô vẽ lại (vd. kéo thanh ngưỡng) không được đè lên điểm đã có.
+    pointLayer.current?.eachLayer((l) => (l as L.Path).bringToFront?.())
   }, [cells])
 
   useEffect(() => {
@@ -146,8 +156,8 @@ export function MapCanvas({ cells = [], points = [], focus, height = '100%', leg
       }
       L.circleMarker([p.lat, p.lon], {
         radius: p.radius ?? 3,
-        color: '#FFFFFF',
-        weight: p.strong ? 2 : 1,
+        color: p.stroke ?? '#FFFFFF',
+        weight: p.weight ?? (p.strong ? 2 : 1),
         fillColor: p.color,
         fillOpacity: 1,
       })
