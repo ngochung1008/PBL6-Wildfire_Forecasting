@@ -325,6 +325,17 @@ class Events:
 
 
 # ─────────────────────────── vụ báo chí ───────────────────────────
+def _frozen_ok(e: pd.DataFrame) -> pd.Series:
+    """25/12/2026: vụ thêm sau khi chốt bộ đánh giá (curated_after_freeze) hoặc bị loại khi sửa tay (excluded_reason)
+    không bao giờ được chọn vào bộ vụ đánh giá; bộ 16 vụ test đã chốt giữ nguyên."""
+    ok = pd.Series(True, index=e.index)
+    if "curated_after_freeze" in e:
+        ok &= ~e["curated_after_freeze"].fillna(False).astype(bool)
+    if "excluded_reason" in e:
+        ok &= e["excluded_reason"].isna()
+    return ok
+
+
 def press_events(g):
     """vụ báo chí val/test có ngày chính xác, trong lưới rừng, không trùng, không cờ xấu. Cột `geo_ok` = định vị tới
     xã / toạ độ / huyện sai số ≤ 12 km (nhóm chính); vụ chỉ định vị tới tỉnh giữ lại làm nhóm tham khảo."""
@@ -332,7 +343,7 @@ def press_events(g):
     bad = ("non_forest", "multi_site", "month_only", "approx_date")
     m = ((e["kind"] == "press") & e["dup_of_event_id"].isna() & e["split"].isin(["val_2024", "test_2025plus"])
          & e["in_forest_grid"].fillna(False).astype(bool) & (e["date_precision"] == "day")
-         & ~e["flags"].fillna("").str.contains("|".join(bad)))
+         & ~e["flags"].fillna("").str.contains("|".join(bad)) & _frozen_ok(e))
     e = e[m].copy()
     e["geo_ok"] = (e["geo_level"].isin(["commune", "catalog_coords", "given_coords"])
                    | ((e["geo_level"] == "district") & (e["geo_err_km"] <= 12))).to_numpy()

@@ -144,7 +144,9 @@ def press(store, df: pd.DataFrame, pcts: dict[str, np.ndarray]) -> tuple[pd.Data
     e = e[(e["kind"] == "press") & e["dup_of_event_id"].isna() & (e["split"] == "test_2025plus")
           & e["in_forest_grid"].astype(bool) & (e["date_precision"] == "day")
           & ~e["flags"].fillna("").str.contains("non_forest|approx_date")
-          & e["geo_level"].isin(["commune", "district", "given_coords", "catalog_coords"])]
+          & e["geo_level"].isin(["commune", "district", "given_coords", "catalog_coords"])
+          & ~e.get("curated_after_freeze", pd.Series(False, index=e.index)).fillna(False).astype(bool)
+          & e.get("excluded_reason", pd.Series(None, index=e.index, dtype=object)).isna()]  # 25/12: vụ thêm sau khi chốt
     gid = {g: i for i, g in enumerate(store.grid["grid_id"])}
     la = np.round(store.grid["lat_center"].to_numpy() * 10).astype(int)
     lo = np.round(store.grid["lon_center"].to_numpy() * 10).astype(int)

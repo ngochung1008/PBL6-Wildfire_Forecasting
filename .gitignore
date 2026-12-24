@@ -253,6 +253,8 @@ data/v4/raw/*
 data/v4/raw/press_news/*
 !data/v4/raw/press_news/manual_seed_events.csv
 !data/v4/raw/press_news/wildfires_vn_2000_2026.csv
+!data/v4/raw/press_news/curation_v6.json
+!data/v4/raw/press_news/review_log.csv
 !data/v4/interim/
 data/v4/interim/*
 !data/v4/interim/press_events_v6.csv

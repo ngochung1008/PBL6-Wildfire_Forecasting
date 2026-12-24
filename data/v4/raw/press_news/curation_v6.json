@@ -1,0 +1,28 @@
+{
+ "_doc": "Sửa tay danh mục tin báo (scripts/press_events_extract.py → apply_curation; scripts/press_catalog_curate.py). Mỗi mục có lý do. 'added_after_eval_freeze': vụ thêm sau khi chốt eval_summary_canonical.json (23/12/2026) — không bao giờ được chọn vào bộ vụ đánh giá.",
+ "curated_at": "2026-12-25",
+ "duplicates": {
+  "GN_8c37a0f04e": "gap_24"
+ },
+ "exclude": {
+  "GN_cc982a37a9": "ceremony_not_fire",
+  "GN_16be67534e": "aggregate_legal",
+  "GN_dee614bbfd": "aggregate_legal"
+ },
+ "flags": {
+  "GN_cdfd687593": [
+   "followup_article"
+  ]
+ },
+ "added_after_eval_freeze": [
+  "gap_24",
+  "gap_25"
+ ],
+ "notes": {
+  "GN_8c37a0f04e": "Tin tự động 'Một trong 3 nạn nhân bỏng nặng… đã tử vong' (đăng 04/04/2026) là bài hậu quả của vụ cháy xã Na Sang 03/04/2026 → gộp vào gap_24.",
+  "GN_cc982a37a9": "'Tổ quốc ghi công' (02/12/2026): lễ truy tặng, không phải một vụ cháy.",
+  "GN_16be67534e": "Lai Châu 2015: 'khởi tố 5 vụ…' — tin tố tụng gộp nhiều vụ, không có ngày/vị trí một vụ.",
+  "GN_dee614bbfd": "Nghệ An 2020: 'Khởi tố hình sự… 8 vụ' — tin tố tụng gộp nhiều vụ.",
+  "GN_cdfd687593": "Hà Tĩnh 20/06/2026: bài thương vong ('Hai vợ chồng… tử vong khi chữa cháy rừng'); giữ ở nhóm C, ngày là ngày đăng của bài hậu quả."
+ }
+}

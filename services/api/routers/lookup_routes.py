@@ -9,6 +9,10 @@ Trung thực:
   * 2012-03 → 2023: năm HUẤN LUYỆN (điểm trong mẫu, lạc quan); 2024: val (chọn mô hình); 2025+: test (ngoài mẫu)
   * hạng kèm mốc ngẫu nhiên (ô chính xác: trung vị 50 %; ô tốt nhất 3×3: trung vị 7,4 %)
   * link báo của catalog cũ chưa kiểm chứng (HTTP ≠ 200) bị ẩn và ghi rõ
+  * danh mục chia nhóm độ tin cậy (25/12/2026, `tier`): A = ngày + vị trí nhập tay/catalog, link mở được; B = nhập
+    tay/catalog còn thiếu (link lỗi, vị trí thô, ngày ước lượng, cờ); C = tin Google News tự động chưa duyệt (ngày là
+    ngày ĐĂNG BÁO, nhiều vụ chỉ định vị tới tâm tỉnh); GFA = vệ tinh. Chưa vụ nào được đánh dấu "đã duyệt tay".
+  * tin bị loại khi sửa tay (`excluded_reason`, data/v4/raw/press_news/curation_v6.json) và tin trùng không hiển thị
 """
 
 from __future__ import annotations
@@ -35,6 +39,12 @@ N_WATCH5, N_WATCH10 = 140, 279  # 5 % / 10 % của 2.793 ô (STAGE_B_PLAN.md m�
 BASELINE = {"exact_median_pct": 50.0, "best3x3_median_pct": 7.4, "best3x3_p_top5": 0.37}
 MODEL_LABEL = {"v42": "v4.2", "v50": "v5.0", "v6": "v6"}
 BAD_LINK_IDS = {"EV_2024_PHU_QUOC": "link trỏ tới bài phòng cháy chung, không phải bài về vụ này"}
+TIERS = ("A", "B", "C", "GFA")
+TIER_LABEL = {"A": "Ngày và vị trí nhập tay/catalog, link mở được",
+              "B": "Nhập tay/catalog còn thiếu: link lỗi, vị trí thô, ngày ước lượng hoặc có cờ",
+              "C": "Tin tự động chưa duyệt", "GFA": "Vệ tinh GFA"}
+TIER_BAD_FLAGS = ("non_forest", "multi_site", "month_only", "approx_date", "estimated_date")
+ALT_DAYS = 3  # nhóm C: ngày đăng báo có thể muộn hơn ngày cháy 1–3 ngày
 
 
 def fold(s: Any) -> str:
@@ -83,12 +93,44 @@ def _cells() -> pd.DataFrame:
     return g
 
 
+def _tier(e: pd.DataFrame) -> pd.Series:
+    """Nhóm độ tin cậy, tính từ chính các cột của danh mục (không tay chọn từng vụ)."""
+    geo_ok = (e["geo_level"].isin(["commune", "catalog_coords", "given_coords"])
+              | ((e["geo_level"] == "district") & (e["geo_err_km"] <= 12)))
+    manual = e["origin"].isin(["manual_seed", "catalog"]) & (e["kind"] == "press")
+    a = (manual & (e["date_precision"] == "day") & ~e["approx_date"].fillna(False).astype(bool) & geo_ok
+         & (e["http_status"] == 200) & ~e["flags"].fillna("").str.contains("|".join(TIER_BAD_FLAGS))
+         & ~e["event_id"].isin(list(BAD_LINK_IDS)))
+    t = np.where(e["kind"] != "press", "GFA", np.where(e["origin"].fillna("").str.startswith("gnews"), "C",
+                                                         np.where(a, "A", "B")))
+    return pd.Series(t, index=e.index)
+
+
 @lru_cache(maxsize=1)
-def _events() -> pd.DataFrame:
+def _all_events() -> pd.DataFrame:
+    """Mọi dòng (kể cả tin trùng / bị loại) — chỉ để tra một mã cũ và chuyển sang vụ gốc."""
     if not EVENTS.is_file():
         return pd.DataFrame()
     e = pd.read_parquet(EVENTS)
-    return e[e["dup_of_event_id"].isna()].reset_index(drop=True)
+    for c in ("excluded_reason", "date_ref", "fire_date_source", "curated_after_freeze", "note", "review_status"):
+        if c not in e:
+            e[c] = None
+    e["date_ref"] = e["date_ref"].fillna(e["fire_date"])
+    e["tier"] = _tier(e)
+    return e
+
+
+@lru_cache(maxsize=1)
+def _events() -> pd.DataFrame:
+    e = _all_events()
+    if not len(e):
+        return e
+    return e[e["dup_of_event_id"].isna() & e["excluded_reason"].isna()].reset_index(drop=True)
+
+
+def _tier_counts(e: pd.DataFrame) -> dict[str, int]:
+    vc = e["tier"].value_counts() if len(e) else {}
+    return {t: int(vc.get(t, 0)) for t in TIERS}
 
 
 @lru_cache(maxsize=1)
@@ -161,13 +203,30 @@ def _event_brief(e: pd.Series) -> dict:
     def s(v):
         return None if v is None or (isinstance(v, float) and np.isnan(v)) else v
 
+    tier = e.get("tier")
+    flags = s(e.get("flags")) or ""
+    legacy_pub = tier == "C" and e.get("fire_date_source") in ("pub_date_legacy", "pub_date", None) \
+        and e.get("date_method") == "pub_date"
+    if legacy_pub:
+        date_note = "Ngày đăng báo — ngày cháy thật có thể sớm hơn 1–3 ngày"
+    elif "estimated_date" in flags or e.get("approx_date"):
+        date_note = "Ngày ước lượng — các nguồn chưa thống nhất ngày cháy"
+    else:
+        date_note = None
+    geo_note = (f"Vị trí: tâm tỉnh, ±{e['geo_err_km']:.0f} km" if e.get("geo_level") == "province" and s(e.get("geo_err_km"))
+                else None)
     return {"event_id": e["event_id"], "fire_date": e["fire_date"], "kind": e["kind"], "origin": e["origin"],
+            "tier": tier, "tier_label": TIER_LABEL.get(tier), "date_basis": "pub_date" if legacy_pub else
+            ("estimated" if date_note else "fire_date"), "date_note": date_note, "geo_note": geo_note,
+            "review_status": s(e.get("review_status")),
+            "added_after_freeze": bool(e.get("curated_after_freeze")) if s(e.get("curated_after_freeze")) is not None else False,
+            "note": s(e.get("note")) if e.get("origin") == "manual_seed" else None,
             "province": s(e.get("province")) or s(e.get("province_old_effective")), "district": s(e.get("district")),
             "commune": s(e.get("commune")), "place_text": s(e.get("place_text")), "title": s(e.get("title")) or s(e.get("page_title")),
             "region": s(e.get("region")), "lat": s(e.get("lat")), "lon": s(e.get("lon")), "geo_level": s(e.get("geo_level")),
             "geo_err_km": s(e.get("geo_err_km")), "area_ha": s(e.get("area_ha")), "split": e.get("split"),
             "sat_detected": None if pd.isna(e.get("sat_detected")) else bool(e.get("sat_detected")),
-            "date_precision": e.get("date_precision"), "flags": s(e.get("flags")) or "", "source": _source(e),
+            "date_precision": e.get("date_precision"), "flags": flags, "source": _source(e),
             "grid_id": s(e.get("grid_id_010"))}
 
 
@@ -181,18 +240,23 @@ def meta() -> dict[str, Any]:
                        for k, v in m["models"].items()],
             "splits": m["splits"], "n_events": int(len(e)),
             "n_press": int((e["kind"] == "press").sum()) if len(e) else 0, "baseline": BASELINE,
+            "tier_counts": _tier_counts(e), "tier_labels": TIER_LABEL,
             "no_data_before": m["t_start"],
             "note": f"Không có hindcast trước năm {m['t_start'][:4]} (bắt đầu {pd.Timestamp(m['t_start']):%d/%m/%Y}): "
                     "vệ tinh VIIRS (nhãn) bắt đầu 20/01/2012, mô hình cần ~40 ngày lịch sử cháy."}
 
 
-@router.get("/events", summary="Tìm vụ cháy trong danh mục hợp nhất (báo chí + GFA vệ tinh)")
+@router.get("/events", summary="Tìm vụ cháy trong danh mục hợp nhất (báo chí + GFA vệ tinh), lọc theo nhóm tin cậy")
 def events(q: str = "", year: int | None = None, kind: str = Query("press", pattern="^(press|satellite_gfa|all)$"),
+           tier: str | None = Query(None, pattern="^(A|B|C|GFA|all)$",
+                                    description="A/B/C/GFA/all. Bỏ trống: kind=press → A, satellite_gfa → GFA, all → mọi nhóm"),
            limit: int = Query(60, ge=1, le=400)) -> dict[str, Any]:
     e = _events()
+    if tier is None:
+        tier = {"press": "A", "satellite_gfa": "GFA"}.get(kind, "all")
     if not len(e):
-        return {"items": [], "total": 0}
-    if kind != "all":
+        return {"items": [], "total": 0, "tier": tier, "tier_counts": {t: 0 for t in TIERS}}
+    if kind != "all" and tier == "all":
         e = e[e["kind"] == kind]
     if year:
         e = e[e["fire_date"].str[:4] == str(year)]
@@ -202,8 +266,12 @@ def events(q: str = "", year: int | None = None, kind: str = Query("press", patt
                + " " + e["district"].fillna("") + " " + e["commune"].fillna("") + " " + e["place_text"].fillna("")
                + " " + e["title"].fillna("")).map(fold)
         e = e[txt.str.contains(k, regex=False)]
-    e = e.sort_values("fire_date", ascending=False)
-    return {"items": [_event_brief(r) for _, r in e.head(limit).iterrows()], "total": int(len(e))}
+    counts = _tier_counts(e)  # theo từ khoá / năm, trước khi lọc nhóm: để biết nhóm khác có kết quả
+    if tier != "all":
+        e = e[e["tier"] == tier]
+    e = e.sort_values("date_ref", ascending=False)
+    return {"items": [_event_brief(r) for _, r in e.head(limit).iterrows()], "total": int(len(e)),
+            "tier": tier, "tier_label": TIER_LABEL.get(tier), "tier_counts": counts}
 
 
 @router.get("/places", summary="Gợi ý địa danh (tỉnh/huyện/xã, ranh giới trước 7/2025) → toạ độ")
@@ -223,13 +291,20 @@ def query(date: str | None = None, lat: float | None = None, lon: float | None =
           event_id: str | None = None) -> dict[str, Any]:
     m = _meta()
     cells = _cells()
-    ev = None
+    ev, redirected = None, None
     if event_id:
         e = _events()
         hit = e[e["event_id"] == event_id]
-        if not len(hit):
-            raise HTTPException(404, f"Không có vụ {event_id} trong danh mục")
+        if not len(hit):  # mã cũ của một tin đã gộp vào vụ khác → trả vụ gốc
+            a = _all_events()
+            old = a[a["event_id"] == event_id]
+            canon = old.iloc[0]["dup_of_event_id"] if len(old) and isinstance(old.iloc[0]["dup_of_event_id"], str) else None
+            hit = e[e["event_id"] == canon] if canon else hit
+            if not len(hit):
+                raise HTTPException(404, f"Không có vụ {event_id} trong danh mục")
+            redirected = event_id
         ev = hit.iloc[0]
+        event_id = ev["event_id"]
         date = date or ev["fire_date"]
         if grid_id is None and lat is None:
             grid_id = ev.get("grid_id_010") if isinstance(ev.get("grid_id_010"), str) else None
@@ -262,7 +337,7 @@ def query(date: str | None = None, lat: float | None = None, lon: float | None =
         "cell": {"grid_id": cell["grid_id"], "lat": float(cell["lat_center"]), "lon": float(cell["lon_center"]),
                  "province": cell["province"], "province_old": cell["province_old"], "region": cell["region"],
                  "snapped_km": snapped, "query_lat": q_lat, "query_lon": q_lon},
-        "event": _event_brief(ev) if ev is not None else None,
+        "event": _event_brief(ev) if ev is not None else None, "redirected_from": redirected,
         "model_kind": m["model"], "tiers": {"watch5": N_WATCH5, "watch10": N_WATCH10, "n_cells": m["n_cells"]},
     }
     t0d, t1d = pd.Timestamp(m["t_start"]), pd.Timestamp(m["t_end"])
@@ -277,6 +352,8 @@ def query(date: str | None = None, lat: float | None = None, lon: float | None =
         out["available"] = True
         out.update(_scores(m, cells, c, T))
         out.update(_weather(m, c, T))
+        if ev is not None and ev.get("tier") == "C":
+            out["alt_dates"] = _alt_dates(m, cells, c, T)
     out["satellite"] = _satellite(q_lat, q_lon, T)
     out["events_near"] = _events_near(q_lat, q_lon, T, exclude=event_id)
     if ev is None and not out["events_near"]:
@@ -322,6 +399,36 @@ def _scores(m: dict, cells: pd.DataFrame, c: int, T: pd.Timestamp) -> dict:
                                     "p": round(float(p_sub[j]), 4), "rank": _rank(p_sub, int(j)),
                                     "pct": round(100 * _rank(p_sub, int(j)) / len(sub), 1)} for j in mine]}
     return out
+
+
+def _alt_dates(m: dict, cells: pd.DataFrame, c: int, T: pd.Timestamp) -> dict:
+    """Nhóm C: ngày trong danh mục là ngày ĐĂNG BÁO; ngày cháy thật có thể sớm hơn 1–3 ngày. Trả điểm mô hình chính,
+    dự báo trước 1 ngày, cho ngày đăng − 3 … ngày đăng, ở ô của vụ, ô tốt nhất 3×3 và ô tốt nhất trong tỉnh."""
+    key = "v50" if "v50" in m["models"] else list(m["models"])[-1]
+    t0, t1, n = pd.Timestamp(m["t_start"]), pd.Timestamp(m["t_end"]), m["n_cells"]
+    prov = cells["province"].to_numpy()
+    in_prov = np.nonzero(prov == prov[c])[0]
+    nb = np.nonzero((np.abs(cells["la"] - cells.at[c, "la"]) <= 1) & (np.abs(cells["lo"] - cells.at[c, "lo"]) <= 1))[0]
+    thr = np.asarray(m["models"][key]["thresholds"]["1"], dtype=np.float32)
+    rows = []
+    for k in range(ALT_DAYS, -1, -1):
+        d = T - pd.Timedelta(days=k)
+        if d < t0 or d > t1:
+            continue
+        v = np.asarray(_arr(f"p_{key}_l1")[int((d - t0).days)], dtype=np.float32)
+        order = (-v).argsort(kind="stable")
+        rank = np.empty(n, dtype=np.int64)
+        rank[order] = np.arange(1, n + 1)
+        r = _rank(v, c)
+        best_nb = min(rank[nb])
+        best_prov = min(rank[in_prov])
+        rows.append({"date": str(d.date()), "offset": -k, "p": round(float(v[c]), 4), "pct": round(100 * r / n, 1),
+                     "best3x3_pct": round(100 * float(best_nb) / n, 1), "best_prov_pct": round(100 * float(best_prov) / n, 1),
+                     "alert": bool(v[c] >= thr[c])})
+    return {"model": MODEL_LABEL.get(key, key), "lead": 1, "n_prov": int(len(in_prov)), "rows": rows,
+            "note": "Ngày trong danh mục là ngày đăng báo. Bảng cho điểm dự báo trước 1 ngày của từng ngày từ "
+                    f"{ALT_DAYS} ngày trước ngày đăng tới ngày đăng; hạng % càng nhỏ càng rủi ro (mốc ngẫu nhiên ô tốt nhất "
+                    "3×3: 7,4 %). Không chọn ngày đẹp nhất làm kết quả."}
 
 
 def _weather(m: dict, c: int, T: pd.Timestamp) -> dict:
@@ -398,7 +505,7 @@ def _events_near(lat: float, lon: float, T: pd.Timestamp, exclude: str | None, k
     e = _events()
     if not len(e):
         return []
-    d = pd.to_datetime(e["fire_date"])
+    d = pd.to_datetime(e["date_ref"])
     s = e[(abs((d - T).dt.days) <= days) & e["lat"].notna()]
     if not len(s):
         return []

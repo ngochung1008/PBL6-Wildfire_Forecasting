@@ -1232,6 +1232,43 @@
      "top10": 1
     }
    }
+  },
+  "link_check": {
+   "split": "test_2025plus",
+   "n": 16,
+   "origins": {
+    "manual_seed": 8,
+    "catalog": 8
+   },
+   "n_link_ok": 13,
+   "median_v50_3x3_link_ok": 7.6,
+   "broken": [
+    {
+     "event_id": "WEB_2025_DA_LAT_PRENN",
+     "fire_date": "2025-03-15",
+     "province": "Lâm Đồng",
+     "origin": "catalog",
+     "http_status": 404,
+     "v50_3x3": 10.1
+    },
+    {
+     "event_id": "EV_2025_YEN_THUY",
+     "fire_date": "2025-04-16",
+     "province": "Hòa Bình",
+     "origin": "catalog",
+     "http_status": 403,
+     "v50_3x3": 23.8
+    },
+    {
+     "event_id": "EV_2026_PHU_BAI",
+     "fire_date": "2026-07-19",
+     "province": "Huế",
+     "origin": "catalog",
+     "http_status": 403,
+     "v50_3x3": 3.7
+    }
+   ],
+   "random_best3x3_median_pct": 7.4
   }
  },
  "tolerant": {
@@ -19138,6 +19175,7 @@
   "kiemlam_sim": "Mô phỏng phương pháp Nesterov (cấp I–V theo số ngày khô hanh), không phải bản tin chính thức của Cục Kiểm lâm.",
   "pcccr": "v2.pcccr.vn hiển thị cấp nguy cơ III–V theo xã tính từ số ngày khô hanh và đếm điểm cháy; trang không công bố F1/AUC trên cùng lưới, cùng nhãn, cùng ngày. Vì vậy không so thô F1/AUC với con số nhớ từ trang đó; so công bằng phải cùng lưới, cùng nhãn, cùng ngày và cùng diện tích cảnh báo như bảng ở đây.",
   "tolerant": "Chấm dung sai: vụ cháy = các ô-ngày cháy liền nhau trong 3×3 ô và ±1 ngày; cảnh báo 'gần đám cháy thật' nếu nằm trong 3×3 ô quanh một ô-ngày cháy, từ 1 ngày trước đến ngày cuối của vụ. Chỉ là số bổ sung; số chính vẫn chấm đúng ô, đúng ngày.",
-  "tiebreak": "Xác suất phục vụ chỉ có vài trăm mức (bậc isotonic) nên nhiều ô đồng hạng. Xếp theo điểm thô của chính mô hình (không khớp tham số nào) cho PR-AUC 0,210 thay vì 0,205; cảnh báo tại ngưỡng không đổi."
+  "tiebreak": "Xác suất phục vụ chỉ có vài trăm mức (bậc isotonic) nên nhiều ô đồng hạng. Xếp theo điểm thô của chính mô hình (không khớp tham số nào) cho PR-AUC 0,210 thay vì 0,205; cảnh báo tại ngưỡng không đổi.",
+  "press_links": "Nguồn 16 vụ: 8 vụ nhập tay + 8 vụ catalog, chưa duyệt tay nội dung. 3 vụ có link không mở được khi kiểm: Lâm Đồng 15/03/2025 (404, không còn bài); Hòa Bình 16/04/2025 (403, trang chặn truy cập tự động); Huế 19/07/2026 (403, trang chặn truy cập tự động). Bỏ 3 vụ này, trung vị tốt nhất 3×3 của v5.0 là 7,6 % trên 13 vụ, vẫn ngang mốc ngẫu nhiên 7,4 %. Số chính vẫn tính trên đủ 16 vụ."
  }
 }

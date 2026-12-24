@@ -13,11 +13,22 @@ Ghi ra:
   * data/v4/interim/url_check_cache.json                — kết quả kiểm tra link (chạy lại không gọi mạng lần nữa)
   * reports/v6/stage_a_coverage.json, stage_a_tables.md — độ phủ theo split × vùng, năm, tháng
 
+Sửa tay và duyệt tay (25/12/2026):
+  * data/v4/raw/press_news/curation_v6.json  — gộp trùng, loại tin không phải một vụ cháy, thêm cờ, đánh dấu vụ thêm
+    sau khi chốt bộ đánh giá (`curated_after_freeze`: không bao giờ vào bộ vụ báo chí của eval_summary_canonical.json)
+  * data/v4/raw/press_news/review_log.csv    — nhật ký duyệt tay: needs_review → accepted / rejected
+
+Ngày (25/12/2026): `published_at` = thời điểm đăng (RSS, giờ VN; `pub_time_known` = False khi RSS chỉ có ngày, giờ tròn
+00 phút 00 giây). `fire_date` = ngày cháy CHỈ khi tìm được từ tiêu đề / thân bài / từ tương đối / nhập tay / catalog
+(`fire_date_source`); KHÔNG bao giờ chép ngày đăng sang ngày cháy. Không biết thì để trống và ghi `fire_date_window`
+= [ngày đăng − 3, ngày đăng] (bài hậu quả không tìm được vụ gốc: [ngày đăng − 30, ngày đăng]). `date_ref` = ngày cháy,
+hoặc ngày đăng nếu không biết; chỉ dùng để chia split, khử trùng và đối chiếu vệ tinh.
+
 Quy tắc chống rò rỉ: split theo ngày cháy — archive_2000_2011 / train_le2023 / val_2024 / test_2025plus.
 Chỉ vụ báo chí split=train_le2023, ngày chính xác tới ngày, không non_forest/multi_site, geocode tới xã (hoặc huyện nhỏ)
 mới được đánh dấu train_label_candidate; vẫn phải duyệt (review_status=accepted) trước khi dùng thật.
 
-Chạy:  PYTHONIOENCODING=utf-8 python -X utf8 scripts/press_events_extract.py [--no-urls] [--recheck-urls]
+Chạy:  PYTHONIOENCODING=utf-8 python -X utf8 scripts/press_events_extract.py [--no-urls] [--recheck-urls] [--fetch-bodies]
 """
 
 from __future__ import annotations
@@ -53,6 +64,8 @@ VIIRS, MODIS = ROOT / "data" / "v4" / "interim" / "firms_points.parquet", ROOT /
 GADM = ROOT / "data" / "v4" / "raw" / "gadm"
 OUT = ROOT / "data" / "v4" / "interim" / "press_events_v6.parquet"
 URL_CACHE = ROOT / "data" / "v4" / "interim" / "url_check_cache.json"
+CURATION, REVIEW_LOG = PRESS / "curation_v6.json", PRESS / "review_log.csv"
+REVIEW_STATES = ("needs_review", "accepted", "rejected")
 REP = ROOT / "reports" / "v6"
 HINDCAST = ROOT / "reports" / "v4" / "hindcast"
 
@@ -78,9 +91,10 @@ WARNING_ONLY = ["cảnh báo", "nguy cơ", "cấp cực kỳ nguy hiểm", "cấ
 EVENT_WORDS = ["dập tắt", "khống chế", "thiêu rụi", "bùng phát", "cháy lớn", "cháy dữ dội", "ngùn ngụt", "xuyên đêm",
                "vụ cháy", "đám cháy", "cứu hỏa", "chữa cháy", "cháy lan", "cháy rụi", "trắng đêm", "khởi tố"]
 # 23/12 (sau Phase A): "chữa cháy"/"cứu hỏa" hay nằm trong cụm "phòng cháy, chữa cháy" → chỉ coi là từ YẾU.
-STRONG_EVENT = [w for w in EVENT_WORDS if w not in ("chữa cháy", "cứu hỏa")] + [
-    "xảy ra cháy", "xảy ra vụ", "bốc cháy", "đang cháy", "liên tiếp cháy", "liên tiếp xảy ra",
-    "nạn nhân", "tử vong", "bỏng"]
+# 25/12: bỏ "nạn nhân", "tử vong", "bỏng", "khởi tố" khỏi từ MẠNH: đó là dấu hiệu bài HẬU QUẢ (classify_article), từng
+# làm bài "nạn nhân tử vong" thắng bài báo cháy gốc (vụ Na Sang, Điện Biên 03/04/2026).
+STRONG_EVENT = [w for w in EVENT_WORDS if w not in ("chữa cháy", "cứu hỏa", "khởi tố")] + [
+    "xảy ra cháy", "xảy ra vụ", "bốc cháy", "đang cháy", "liên tiếp cháy", "liên tiếp xảy ra"]
 ADMIN_ONLY = ["kiểm tra", "công điện", "quy định", "đôn đốc", "chỉ đạo", "tăng cường", "chủ động", "triển khai", "dự báo",
               "el niño", "el nino", "mùa khô", "hanh khô", "phương án", "chỉ thị", "yêu cầu", "chuyên trách", "biểu dương",
               "khen thưởng", "an toàn", "giải pháp", "nâng cao", "ứng dụng", "công nghệ", "camera", "flycam", "thiết bị",
@@ -92,6 +106,27 @@ URBAN = ["cháy nhà", "cháy xe", "địa chỉ", "chung cư", "nhà dân", "nh
 ADMIN_ONLY += ["năng lực", "hiểm họa", "thói quen", "dễ cháy", "ngưỡng", "lo ngại", "thực tập", "ứng phó", "củng cố",
                "toàn tỉnh"]
 RETRO_RE = re.compile(r"giám định|xử phạt|\btù\b|lãnh án|xét xử|tác phẩm|thắm xanh|động viên|giảm mạnh|số vụ cháy")
+# Loại bài (25/12): "report" = bài báo cháy; "followup" = cập nhật hậu quả (thương vong, tố tụng, lễ ghi công) — không
+# bao giờ làm bài chính, không cho ngày cháy; "admin" = hành chính / phòng ngừa.
+REPORT_RE = re.compile(r"^(cháy|đám cháy|vụ cháy|xảy ra cháy|liên tiếp)|\b(xảy ra (vụ )?cháy|bùng phát|bốc cháy|đang cháy|"
+                       r"khống chế|dập tắt|thiêu rụi|cháy lớn|cháy dữ dội|ngùn ngụt|xuyên đêm|trắng đêm|cháy lan|cháy rụi)\b")
+FOLLOWUP_RE = re.compile(r"tử vong|nạn nhân|bỏng|cấp cứu|nguy kịch|bị thương|thiệt mạng|hy sinh|khởi tố|truy tố|xét xử|"
+                         r"xử phạt|lãnh án|\btù\b|bắt giữ|ghi công|liệt sĩ|truy điệu|thăm hỏi|động viên|hỗ trợ gia đình|"
+                         r"khen thưởng|tri ân")
+ADMIN_FLAGS = {"admin_or_prevention", "drill_or_meeting", "warning_only", "prevention_only", "risk_only"}
+
+
+def classify_article(title: str, flags=()) -> str:
+    t = (title or "").lower().strip()
+    if REPORT_RE.search(t):
+        return "report"
+    if FOLLOWUP_RE.search(t):
+        return "followup"
+    if ADMIN_FLAGS & set(flags):
+        return "admin"
+    return "report"
+
+
 AGGREGATE = ["cả nước", "tháng đầu năm", "từ đầu năm", "toàn quốc", "các tỉnh", "bắc bộ", "nam bộ", "miền bắc", "miền trung",
              "tây nguyên"]
 
@@ -160,7 +195,11 @@ def load_gazetteer() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     return prov, dist, comm
 
 
-COMMUNE_RE = re.compile(r"(?:xã|phường|thị\s*trấn|tt\.)\s+((?:(?!\s+(?:lan|và|giáp|sang|nguy)\b)[^,;()/])+)", re.I)
+# 25/12: "sang" từng là từ dừng (để cắt "cháy lan sang xã B") nên "xã Na Sang" chỉ còn "Na". Nay chỉ dừng ở "sang" khi
+# theo sau là đơn vị hành chính / địa danh, và dừng trước số ("xã Na Sang 4 người bị thương").
+COMMUNE_RE = re.compile(r"(?:xã|phường|thị\s*trấn|tt\.)\s+((?:(?!\s+(?:lan|và|giáp|nguy)\b)"
+                        r"(?!\s+sang\s+(?:xã|phường|huyện|tỉnh|thị|khu|địa|bản|thôn|rừng|tiểu|vùng)\b)(?!\s+\d)[^,;()/])+)",
+                        re.I)
 DIST_RE = re.compile(r"(?:TX\.|TP\.|huyện|thị xã|thành phố)\s*([^,;()/]+)", re.I)
 OLD_DIST_RE = re.compile(r"huyện\s+([^,;()]+?)\s+cũ", re.I)
 OLD_PROV_RE = re.compile(r"tỉnh\s+([^,;()]+?)\s+cũ", re.I)
@@ -176,6 +215,8 @@ class Geocoder:
         self.prov_keys = set(self.prov["prov"])
         d = self.dist[(self.dist["dist"].str.len() >= 4) & ~self.dist["dist"].isin(self.prov_keys)]
         self.dist_unique = d[~d["dist"].duplicated(keep=False)]
+        c = self.comm[self.comm["comm"].str.len() >= 4]
+        self.comm_unique = c[~c["comm"].duplicated(keep=False)]
 
     def resolve_prov(self, names: list[str]) -> list[str]:
         out = []
@@ -255,6 +296,13 @@ class Geocoder:
             hit = self.dist_unique[self.dist_unique["dist"].map(lambda k: k in t)]
             hit = hit.loc[hit["dist"].str.len().sort_values(ascending=False).index]  # "U Minh Thượng" thắng "U Minh"
             provs = hit["prov_name"].tolist()[:1]
+        inferred = []
+        if not provs:  # 25/12: tiêu đề chỉ có tên xã ("Cháy rừng tại xã Na Sang…") → tỉnh + huyện nếu tên xã duy nhất cả nước
+            for c in COMMUNE_RE.findall(text):
+                hit = self.comm_unique[self.comm_unique["comm"] == norm(strip_admin(c))]
+                if len(hit) == 1:
+                    provs, inferred = [hit.iloc[0]["prov_name"]], [hit.iloc[0]["dist_name"]]
+                    break
         pk = self.resolve_prov(provs)
         d = self.dist[self.dist["prov"].isin(pk) & (self.dist["dist"].str.len() >= 4) & ~self.dist["dist"].isin(pk)]
         d = d.loc[d["dist"].str.len().sort_values(ascending=False).index]
@@ -262,7 +310,7 @@ class Geocoder:
         for r in d.itertuples():  # bỏ tên huyện là chuỗi con của tên dài hơn đã khớp
             if r.dist in t and not any(r.dist in norm(x) for x in dists):
                 dists.append(r.dist_name)
-        return provs, list(dict.fromkeys(dists))
+        return provs, list(dict.fromkeys(dists + inferred))
 
 
 # ───────────────────────── nguồn 1: seed (50 vụ + manual) ─────────────────────────
@@ -335,19 +383,32 @@ def seed_events(geo: Geocoder) -> list[dict]:
         if (key in MULTI_SITE or r["seed_id"] in MULTI_SITE_IDS or ";" in str(r["district"] or "")
                 or ";" in str(r["province"] or "") or ";" in str(r["commune"] or "")):
             flags.append("multi_site")
+        if str(r["date_precision"] or "").strip() == "approx":  # 25/12: ngày ước lượng (vd. Nà Tấu "khoảng 05/04")
+            r["date_precision"], r["approx_date"] = "day", True
+            flags.append("estimated_date")
         if r["date_precision"] == "month":
             fd = pd.Timestamp(r["fire_date"] + "-01")
+            win = (fd, fd + pd.offsets.MonthEnd(0))
         else:
             fd = pd.Timestamp(r["fire_date"])
+            win = (fd - timedelta(days=7), fd + timedelta(days=7)) if r.get("approx_date") else (fd, fd)
         ev.append({**r, "event_id": r["seed_id"], "origin": "manual_seed", "kind": "press",
                    "province_old_effective": provs[0] if provs else None,
-                   "fire_date": fd, "date_method": "manual", "article_url": r["source_url"], "n_articles": 1,
-                   "relevance_score": None, "review_status": "needs_review" if r["found_via"] == "gemini" or r.get("approx_date") else "auto",
+                   "fire_date": fd, "date_method": "manual", "fire_date_source": "manual", "date_ref": fd,
+                   "fire_date_window": f"{win[0].date()}/{win[1].date()}", "published_at": r.get("pub_date"),
+                   "pub_time_known": False, "article_type": "report", "article_url": r["source_url"], "n_articles": 1,
+                   "relevance_score": None, "review_status": "needs_review",
                    **{k: v for k, v in g.items() if k != "geo_flags"}, "flags": flags + g.get("geo_flags", [])})
     return ev
 
 
 # ───────────────────────── nguồn 2: catalog cũ ─────────────────────────
+def _win(a, b=None) -> str:
+    a = pd.Timestamp(a)
+    b = pd.Timestamp(b) if b is not None and not pd.isna(b) and str(b).strip() not in ("", "None", "nan") else a
+    return f"{a.date()}/{max(a, b).date()}"
+
+
 def catalog_events(grid_prov: dict) -> list[dict]:
     c = pd.read_parquet(CATALOG)
     ev = []
@@ -357,7 +418,10 @@ def catalog_events(grid_prov: dict) -> list[dict]:
         prov = r["province"] if not sat else grid_prov.get(gid)
         ev.append({"event_id": r["event_id"], "origin": "catalog", "kind": "satellite_gfa" if sat else "press",
                    "fire_date": pd.Timestamp(r["start_date"]), "end_date": r["end_date"], "date_precision": "day",
-                   "approx_date": False, "date_method": "catalog", "province": prov, "province_old_effective": prov,
+                   "approx_date": False, "date_method": "catalog", "fire_date_source": "catalog",
+                   "date_ref": pd.Timestamp(r["start_date"]),
+                   "fire_date_window": _win(r["start_date"], r["end_date"]),
+                   "article_type": "report" if not sat else None, "province": prov, "province_old_effective": prov,
                    "district": r["district_or_park"], "place_text": r["event_name"], "lat": r["lat"], "lon": r["lon"],
                    "geo_level": "catalog_coords", "geo_err_km": 5.0 if not sat else 10.0, "geo_method": "catalog",
                    "area_ha": r["burned_area_ha"], "title": r["event_name"], "source_url": r["source_url"],
@@ -437,8 +501,52 @@ def relevance(title: str) -> tuple[int, list[str]]:
     return s, flags
 
 
-def gnews_events(geo: Geocoder) -> tuple[list[dict], dict]:
-    arts, stats = [], {"articles": 0, "relevant": 0, "with_province": 0}
+BODY_DATE_RE = re.compile(r"\b(?:ngày|sáng|trưa|chiều|tối|đêm|hôm)\s+(\d{1,2})\s*[/-]\s*(\d{1,2})(?:[/-](\d{4}))?(?![/-]?\d)", re.I)
+FIRE_CTX_RE = re.compile(r"cháy|bùng phát|ngọn lửa|khói", re.I)
+
+
+def date_from_text(text: str | None, pub_d: pd.Timestamp, max_lag: int = 10) -> tuple[pd.Timestamp, str] | None:
+    """Ngày cháy trong THÂN bài: mốc đầu tiên dạng "ngày/chiều/… D/M[/YYYY]" có chữ "cháy/lửa/khói" trong ±120 ký tự và
+    nằm trong [ngày đăng − max_lag, ngày đăng]. Bài thường nêu ngày xảy ra ngay đoạn đầu. Trả (ngày, đoạn trích) hoặc None."""
+    for m in BODY_DATE_RE.finditer(text or ""):
+        d, mo = int(m.group(1)), int(m.group(2))
+        y = int(m.group(3)) if m.group(3) else pub_d.year
+        try:
+            cand = pd.Timestamp(date(y, mo, d))
+            if not m.group(3) and cand > pub_d + timedelta(days=1):
+                cand = pd.Timestamp(date(y - 1, mo, d))
+        except ValueError:
+            continue
+        if not timedelta(0) <= pub_d - cand <= timedelta(days=max_lag):
+            continue
+        ctx = text[max(0, m.start() - 120): m.end() + 120]
+        if FIRE_CTX_RE.search(ctx):
+            return cand, re.sub(r"\s+", " ", ctx).strip()
+    return None
+
+
+def _geo_detail(a: dict) -> int:
+    return 2 * bool(a["comms"]) + bool(a["dists"])
+
+
+def _places(a: dict) -> set[str]:
+    return {fold(strip_admin(x)) for x in a["dists"] + a["comms"] if len(fold(strip_admin(x))) >= 3}
+
+
+def _compatible(c: list[dict], a: dict) -> bool:
+    """Cùng vụ được khi chưa biết xã/huyện ở một bên, hoặc trùng ít nhất một tên (Na Sang 03/04 ≠ Nà Tấu 05/04)."""
+    pa, pc = _places(a), set().union(*(_places(x) for x in c))
+    return not (pa and pc) or bool(pa & pc)
+
+
+def gnews_events(geo: Geocoder, body_fetcher=None) -> tuple[list[dict], dict]:
+    """Bài Google News → vụ cháy. Có tiêu đề, và thân bài nếu `body_fetcher(url) -> text | None` lấy được.
+
+    Ngày cháy: tiêu đề ("chiều 3/4") → thân bài → từ tương đối ("hôm qua", "sáng nay") → KHÔNG BIẾT (để trống, không lấy
+    ngày đăng). Gộp: bài báo cháy cùng tỉnh, ngày tham chiếu cách nhau ≤ 3 ngày, không mâu thuẫn xã/huyện. Bài hậu quả
+    (tử vong, khởi tố, ghi công…) chỉ gắn vào vụ gốc cùng tỉnh đăng trước đó 0–30 ngày; không bao giờ làm bài chính."""
+    arts = []
+    stats = {"articles": 0, "relevant": 0, "with_province": 0, "followup": 0, "body_dates": 0}
     for r in read_gnews():
         stats["articles"] += 1
         title = re.sub(r"\s+-\s+[^-]+$", "", r["title"] or "")  # bỏ " - Tên báo"
@@ -450,11 +558,14 @@ def gnews_events(geo: Geocoder) -> tuple[list[dict], dict]:
         if not provs:
             continue
         stats["with_province"] += 1
-        pub = email.utils.parsedate_to_datetime(r["pub_date"]) + timedelta(hours=7)
+        pub_utc = email.utils.parsedate_to_datetime(r["pub_date"])
+        pub = pub_utc + timedelta(hours=7)
         pub_d = pd.Timestamp(pub.date())
-        fd, how = pub_d, "pub_date"
+        kind = classify_article(title, flags)
+        stats["followup"] += kind == "followup"
+        fd, how, snippet = None, "none", None
         m = DATE_IN_TITLE.search(title)
-        if m:
+        if m and kind != "followup":
             d, mo = int(m.group(1)), int(m.group(2))
             try:
                 cand = pd.Timestamp(date(pub_d.year, mo, d))
@@ -464,48 +575,86 @@ def gnews_events(geo: Geocoder) -> tuple[list[dict], dict]:
                     fd, how = cand, "title_date"
             except ValueError:
                 pass
-        if how == "pub_date":
+        if fd is None and body_fetcher is not None and kind == "report":
+            hit = date_from_text(body_fetcher(r["link"]), pub_d)
+            if hit:
+                fd, how, snippet = hit[0], "body_date", hit[1][:300]
+                stats["body_dates"] += 1
+        if fd is None and kind == "report":
             tl = title.lower()
             if any(w in tl for w in ("đêm qua", "hôm qua", "tối qua", "chiều qua")):
                 fd, how = pub_d - timedelta(days=1), "relative_word"
             elif any(w in tl for w in ("sáng nay", "trưa nay", "chiều nay", "tối nay", "đang cháy")):
-                how = "relative_word"
+                fd, how = pub_d, "relative_word"
         w = r.get("window") or ["", ""]
         try:
             span = (date.fromisoformat(w[1]) - date.fromisoformat(w[0])).days
         except ValueError:
             span = 0
         arts.append({"title": title, "article_url": r["link"], "source_url": r.get("source_url"),
-                     "source_name": r.get("source"), "pub_date": pub_d, "fire_date": fd, "date_method": how,
-                     "provs": provs, "dists": dists, "score": score, "flags": flags,
-                     "origin": "gnews_B" if span > 40 else "gnews_A"})
-    # gộp bài → vụ: cùng tỉnh chính, ngày cháy cách nhau ≤ 3 ngày
-    arts.sort(key=lambda a: (prov_key(a["provs"][0]), a["fire_date"]))
+                     "source_name": r.get("source"), "pub_date": pub_d, "published_at": pub.isoformat(timespec="minutes"),
+                     "pub_time_known": not (pub_utc.minute == 0 and pub_utc.second == 0),
+                     "fire_date": fd, "fire_date_source": how, "date_snippet": snippet,
+                     "ref": fd if fd is not None else pub_d, "article_type": kind,
+                     "provs": provs, "dists": dists, "comms": [strip_admin(x) for x in COMMUNE_RE.findall(title)],
+                     "score": score, "flags": flags, "origin": "gnews_B" if span > 40 else "gnews_A"})
+    pk = lambda a: prov_key(a["provs"][0])  # noqa: E731
+    # 1) gộp bài báo cháy → vụ
     clusters: list[list[dict]] = []
-    for a in arts:
-        c = clusters[-1] if clusters else None
-        if c and prov_key(c[0]["provs"][0]) == prov_key(a["provs"][0]) and (a["fire_date"] - c[-1]["fire_date"]).days <= 3:
-            c.append(a)
+    for a in sorted((a for a in arts if a["article_type"] != "followup"), key=lambda a: (pk(a), a["ref"])):
+        target = None
+        for c in reversed(clusters):
+            if pk(c[0]) != pk(a):
+                break
+            if (a["ref"] - max(x["ref"] for x in c)).days <= 3 and _compatible(c, a):
+                target = c
+                break
+        (target.append(a) if target is not None else clusters.append([a]))
+    # 2) bài hậu quả: gắn vào vụ gốc gần nhất đăng trước đó 0–30 ngày; không có thì gộp riêng, đánh dấu followup_only
+    orphans = []
+    for a in sorted((a for a in arts if a["article_type"] == "followup"), key=lambda a: a["pub_date"]):
+        cand = [c for c in clusters if pk(c[0]) == pk(a) and _compatible(c, a)
+                and 0 <= (a["pub_date"] - min(x["ref"] for x in c)).days <= 30]
+        if cand:
+            max(cand, key=lambda c: min(x["ref"] for x in c)).append(a)
         else:
-            clusters.append([a])
+            orphans.append(a)
+    oc: list[list[dict]] = []
+    for a in sorted(orphans, key=lambda a: (pk(a), a["pub_date"])):
+        if oc and pk(oc[-1][0]) == pk(a) and (a["pub_date"] - oc[-1][-1]["pub_date"]).days <= 3 and _compatible(oc[-1], a):
+            oc[-1].append(a)
+        else:
+            oc.append([a])
     ev = []
-    for c in clusters:
-        best = max(c, key=lambda a: (a["date_method"] != "pub_date", len(a["dists"]), a["score"]))
-        provs = list(dict.fromkeys(p for a in c for p in a["provs"]))
+    for c in clusters + oc:
+        reps = [a for a in c if a["article_type"] != "followup"]
+        pool = reps or c
+        # bài chính: bài báo cháy, đăng sớm nhất, định vị chi tiết nhất, có ngày cháy, điểm liên quan cao
+        best = min(pool, key=lambda a: (a["pub_date"], -_geo_detail(a), a["fire_date"] is None, -a["score"]))
+        provs = list(dict.fromkeys(p for a in pool for p in a["provs"]))
         dists = list(dict.fromkeys(d for a in c for d in a["dists"]))
-        comms = [strip_admin(x) for a in c for x in COMMUNE_RE.findall(a["title"])]
+        comms = list(dict.fromkeys(x for a in pool for x in a["comms"]))
         g = geo.geocode(provs[:1], dists, comms)
-        fd = min(a["fire_date"] for a in c if a["date_method"] != "pub_date") if any(
-            a["date_method"] != "pub_date" for a in c) else min(a["fire_date"] for a in c)
+        known = [a for a in reps if a["fire_date"] is not None]
+        src = min(known, key=lambda a: a["fire_date"]) if known else None
+        fd = src["fire_date"] if src else None
+        pub0 = min(a["pub_date"] for a in pool)
+        win = (fd, fd) if fd is not None else (pub0 - timedelta(days=3 if reps else 30), pub0)
         flags = sorted({f for a in c for f in a["flags"]}) + g.get("geo_flags", [])
         if len(provs) > 1:
             flags.append("multi_site")
-        approx = all(a["date_method"] == "pub_date" for a in c)
+        if not reps:
+            flags.append("followup_only")
         eid = "GN_" + hashlib.md5((best["article_url"] or best["title"]).encode()).hexdigest()[:10]
         ev.append({"event_id": eid, "origin": best["origin"], "kind": "press", "fire_date": fd, "date_precision": "day",
-                   "approx_date": approx, "date_method": best["date_method"], "pub_date": min(a["pub_date"] for a in c),
+                   "approx_date": fd is None, "date_method": src["fire_date_source"] if src else "unknown",
+                   "fire_date_source": src["fire_date_source"] if src else "none", "date_ref": fd if fd is not None else pub0,
+                   "fire_date_window": f"{win[0].date()}/{win[1].date()}", "date_snippet": src["date_snippet"] if src else None,
+                   "pub_date": pub0, "published_at": best["published_at"], "pub_time_known": best["pub_time_known"],
+                   "article_type": "report" if reps else "followup_only", "n_followups": len(c) - len(reps),
                    "province": pretty_name(provs[0]), "province_old_effective": pretty_name(provs[0]),
                    "district": "; ".join(pretty_name(d) for d in dists) or None,
+                   "commune": "; ".join(comms) or None,
                    "title": best["title"], "article_url": best["article_url"], "source_url": best["source_url"],
                    "source_name": best["source_name"], "n_articles": len(c), "relevance_score": best["score"],
                    "review_status": "needs_review", **{k: v for k, v in g.items() if k != "geo_flags"}, "flags": flags})
@@ -526,15 +675,28 @@ def _place_keys(e: dict) -> list[str]:
     return sorted({k for k in out if len(k) >= 4})
 
 
-def _fetch_body(url: str) -> str | None:
+def _fetch_text(url: str, skip_hosts: tuple[str, ...] = ()) -> str | None:
+    """Chữ của trang (bỏ thẻ HTML, giữ dấu và dấu cách) để dò địa danh / ngày cháy trong thân bài. Trả None nếu lỗi
+    hoặc trang cuối thuộc `skip_hosts` (link Google News chưa giải được về bài gốc)."""
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "vi"})
         with urllib.request.urlopen(req, timeout=10) as r:
+            if any(h in r.geturl() for h in skip_hosts):
+                return None
             body = r.read(1_500_000).decode("utf-8", "replace")
     except Exception:
         return None
     body = re.sub(r"<script.*?</script>|<style.*?</style>", " ", body, flags=re.S | re.I)
-    return fold(html.unescape(re.sub(r"<[^>]+>", " ", body)))
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", body))).strip()
+
+
+def _fetch_article_text(url: str) -> str | None:
+    return _fetch_text(url, skip_hosts=("news.google.com",))
+
+
+def _fetch_body(url: str) -> str | None:
+    t = _fetch_text(url)
+    return None if t is None else fold(t)
 
 
 def _fetch(url: str) -> dict:
@@ -567,20 +729,28 @@ def check_urls(events: list[dict], recheck: bool, offline: bool) -> None:
         URL_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
     # thân bài: chỉ cho manual_seed, cache theo URL (khoá body_hits); địa danh nào xuất hiện trong thân bài
     seeds = [e for e in want if e["origin"] == "manual_seed" and e["source_url"]]
-    todo_b = [] if offline else [e for e in seeds if recheck or "body_hits" not in cache.get(e["source_url"], {})]
+    todo_b = [] if offline else [e for e in seeds if recheck or "body_date" not in cache.get(e["source_url"], {})]
     if todo_b:
         print(f"  dò địa danh trong thân bài {len(todo_b)} link…", flush=True)
         with cf.ThreadPoolExecutor(6) as ex:
-            for e, body in zip(todo_b, ex.map(_fetch_body, [e["source_url"] for e in todo_b])):
+            for e, text in zip(todo_b, ex.map(_fetch_text, [e["source_url"] for e in todo_b])):
                 ent = cache.setdefault(e["source_url"], {})
+                body = None if text is None else fold(text)
                 ent["body_hits"] = None if body is None else [k for k in _place_keys(e) if k in body]
                 ent["body_keys"] = _place_keys(e)
+                pub = pd.Timestamp(e.get("pub_date") or e["fire_date"])
+                hit = date_from_text(text, pub) if text else None
+                ent["body_date"] = None if hit is None else str(hit[0].date())
+                ent["body_date_snippet"] = None if hit is None else hit[1][:300]
         URL_CACHE.write_text(json.dumps(cache, ensure_ascii=False, indent=1), encoding="utf-8")
     for e in want:
         res = cache.get(e["source_url"], {})
         if e["origin"] == "manual_seed":
             bh = res.get("body_hits")
             e["body_place_match"] = None if bh is None else ";".join(bh) or "none"
+            e["body_fire_date"] = res.get("body_date")
+            if res.get("body_date") and e.get("date_precision") == "day" and res["body_date"] != str(pd.Timestamp(e["fire_date"]).date()):
+                e["flags"].append("body_date_mismatch")  # để người duyệt xem lại, không tự sửa ngày
         e["http_status"] = res.get("http_status")
         e["page_title"] = res.get("page_title")
         a, b = set(map(fold, re.findall(r"\w+", e.get("title") or ""))), set(map(fold, re.findall(r"\w+", res.get("page_title") or "")))
@@ -616,8 +786,10 @@ def sat_match(events: list[dict]) -> None:
             e[f"{s.name}_n_10km_pm1d"] = e[f"{s.name}_wide_n"] = e[f"{s.name}_nearest_km"] = None
             if not ok_geo or pd.isna(e.get("lat")):
                 continue
-            fd = e["fire_date"]
-            if e["date_precision"] == "month":
+            fd = e["date_ref"]
+            if e.get("fire_date") is None or pd.isna(e.get("fire_date")):  # không biết ngày cháy: chỉ đếm trong cửa sổ
+                w0, w1 = (pd.Timestamp(x) for x in e["fire_date_window"].split("/"))
+            elif e["date_precision"] == "month":
                 w0, w1 = fd, fd + pd.offsets.MonthEnd(0)
             else:
                 n, near = s.query(e["lat"], e["lon"], fd - timedelta(days=1), fd + timedelta(days=1))
@@ -651,13 +823,13 @@ def dedup(events: list[dict]) -> None:
     hoặc ±3 ngày (gnews), hoặc ≤ 30 km & ±7 ngày nếu cả hai có toạ độ tốt."""
     pri = {"manual_seed": 0, "catalog": 1, "gnews_B": 2, "gnews_A": 2}
     order = sorted(range(len(events)), key=lambda i: (pri[events[i]["origin"]] + (2 if events[i]["kind"] == "satellite_gfa" else 0),
-                                                      events[i]["fire_date"]))
+                                                      events[i]["date_ref"]))
     kept: list[dict] = []
     for i in order:
         e = events[i]
         e["dup_of_event_id"] = None
         for k in kept:
-            dd = abs((e["fire_date"] - k["fire_date"]).days)
+            dd = abs((e["date_ref"] - k["date_ref"]).days)
             win = 3 if e["origin"].startswith("gnews") else 7
             same_prov = prov_key(e.get("province_old_effective") or "") == prov_key(k.get("province_old_effective") or "")
             fine = ("commune", "catalog_coords", "given_coords")
@@ -682,6 +854,68 @@ def dedup(events: list[dict]) -> None:
             kept.append(e)
 
 
+def load_curation() -> dict:
+    return json.loads(CURATION.read_text(encoding="utf-8")) if CURATION.exists() else {}
+
+
+def apply_curation(events: list[dict], cur: dict | None = None) -> list[str]:
+    """Sửa tay có lý do (curation_v6.json): "duplicates" {mã: mã vụ gốc}, "exclude" {mã: lý do}, "flags" {mã: [cờ]},
+    "added_after_eval_freeze" [mã]. `flags`, `merged_ids` là list. Trả về cảnh báo (mã không có trong danh mục)."""
+    cur = load_curation() if cur is None else cur
+    by = {e["event_id"]: e for e in events}
+    warn = []
+    for e in events:
+        e.setdefault("excluded_reason", None)
+        e.setdefault("curated_after_freeze", False)
+    for eid, canon in cur.get("duplicates", {}).items():
+        if eid not in by or canon not in by:
+            warn.append(f"curation.duplicates: không thấy {eid} hoặc {canon}")
+            continue
+        e, old = by[eid], by[eid].get("dup_of_event_id")
+        if old and old != canon and old in by:
+            by[old]["merged_ids"] = [x for x in by[old].get("merged_ids", []) if x != eid]
+        e["dup_of_event_id"] = canon
+        k = by[canon]
+        k["merged_ids"] = list(dict.fromkeys(list(k.get("merged_ids") or []) + [eid] + list(e.get("merged_ids") or [])))
+    for key in ("exclude", "flags"):
+        for eid, v in cur.get(key, {}).items():
+            if eid not in by:
+                warn.append(f"curation.{key}: không thấy {eid}")
+            elif key == "exclude":
+                by[eid]["excluded_reason"] = v
+            else:
+                by[eid]["flags"] = list(dict.fromkeys(list(by[eid].get("flags") or []) + list(v)))
+    for eid in cur.get("added_after_eval_freeze", []):
+        if eid in by:
+            by[eid]["curated_after_freeze"] = True
+        else:
+            warn.append(f"curation.added_after_eval_freeze: không thấy {eid}")
+    return warn
+
+
+def apply_review(df: pd.DataFrame, log_path: Path = REVIEW_LOG) -> pd.DataFrame:
+    """Nhật ký duyệt tay (CSV: event_id, review_status, reviewer, reviewed_at, note). Chỉ nhận needs_review / accepted /
+    rejected; dòng sau ghi đè dòng trước. rejected → excluded_reason = "rejected_in_review" (ẩn khỏi danh mục)."""
+    for c in ("reviewed_by", "reviewed_at", "review_note", "excluded_reason"):
+        if c not in df:
+            df[c] = None
+    if not log_path.exists():
+        return df
+    log = pd.read_csv(log_path, dtype=str, encoding="utf-8-sig").fillna("")
+    bad = log[~log["review_status"].isin(REVIEW_STATES)]
+    if len(bad):
+        raise ValueError(f"review_log: trạng thái không hợp lệ {bad['review_status'].unique().tolist()}")
+    for r in log.itertuples():
+        m = df["event_id"] == r.event_id
+        if not m.any():
+            print(f"  ! review_log: không thấy {r.event_id}")
+            continue
+        df.loc[m, ["review_status", "reviewed_by", "reviewed_at", "review_note"]] = [r.review_status, r.reviewer, r.reviewed_at, r.note]
+        if r.review_status == "rejected":
+            df.loc[m, "excluded_reason"] = "rejected_in_review"
+    return df
+
+
 def split_of(d: pd.Timestamp) -> str:
     return ("archive_2000_2011" if d.year <= 2011 else "train_le2023" if d.year <= 2023
             else "val_2024" if d.year == 2024 else "test_2025plus")
@@ -691,7 +925,7 @@ def finalize(events: list[dict], grid: pd.DataFrame) -> pd.DataFrame:
     in_grid = set(grid["grid_id"])
     gprov = dict(zip(grid["grid_id"], grid["province_name"]))
     for e in events:
-        e["split"] = split_of(e["fire_date"])
+        e["split"] = split_of(e["date_ref"])
         if not pd.isna(e.get("lat")) and e.get("lat") is not None:
             gid = str(grid_id_010(np.array([e["lat"]]), np.array([e["lon"]]))[0])
             e["grid_id_010"], e["in_forest_grid"] = gid, gid in in_grid
@@ -722,14 +956,17 @@ def finalize(events: list[dict], grid: pd.DataFrame) -> pd.DataFrame:
             "article_url", "source_url", "source_name", "found_via", "http_status", "page_title", "title_match",
             "relevance_score", "body_place_match", "flags", "dup_of_event_id", "merged_ids", "viirs_n_10km_pm1d", "modis_n_10km_pm1d",
             "viirs_wide_n", "modis_wide_n", "nearest_sat_km", "sat_detected", "train_label_candidate",
-            "review_status", "note"]
+            "review_status", "note", "date_ref", "fire_date_source", "fire_date_window", "date_snippet", "published_at",
+            "pub_time_known", "article_type", "n_followups", "body_fire_date", "excluded_reason", "curated_after_freeze",
+            "reviewed_by", "reviewed_at", "review_note"]
     for c in cols:
         if c not in df:
             df[c] = None
-    df = df[cols].sort_values(["fire_date", "event_id"]).reset_index(drop=True)
+    df = df[cols].sort_values(["date_ref", "event_id"]).reset_index(drop=True)
     df["area_ha"] = pd.to_numeric(df["area_ha"], errors="coerce")
-    for c in ("fire_date", "pub_date"):
+    for c in ("fire_date", "pub_date", "date_ref"):
         df[c] = pd.to_datetime(df[c]).dt.date.astype(str).replace("NaT", None)
+    df["curated_after_freeze"] = df["curated_after_freeze"].fillna(False).astype(bool)
     df["end_date"] = df["end_date"].astype(str).replace({"None": None, "nan": None})
     return df
 
@@ -744,8 +981,8 @@ def coverage(df: pd.DataFrame, gstats: dict) -> dict:
                                "sat_detected": int(g["sat_hit"].sum()), "sat_missed": int(g["sat_miss"].sum()),
                                "train_candidates": int(g["train_label_candidate"].sum())})
     by_sr = p.groupby(["split", "region"], dropna=False).apply(agg, include_groups=False).reset_index()
-    by_y = p.assign(year=p["fire_date"].str[:4]).groupby("year").apply(agg, include_groups=False).reset_index()
-    by_m = p.assign(month=p["fire_date"].str[5:7]).groupby("month").size().to_dict()
+    by_y = p.assign(year=p["date_ref"].str[:4]).groupby("year").apply(agg, include_groups=False).reset_index()
+    by_m = p.assign(month=p["date_ref"].str[5:7]).groupby("month").size().to_dict()
     by_origin = p.groupby("origin").size().to_dict()
     sat = df[(df["kind"] == "satellite_gfa") & df["dup_of_event_id"].isna()]
     done = DONE.read_text(encoding="utf-8").splitlines() if DONE.exists() else []
@@ -776,7 +1013,7 @@ def hindcast_note(df: pd.DataFrame) -> list[dict]:
         h = pd.read_csv(f, encoding="utf-8-sig")
         n = len(h)
         for e in df[df["dup_of_event_id"].isna() & df["grid_id_010"].notna()].itertuples():
-            dd = (pd.Timestamp(e.fire_date) - pd.Timestamp(target)).days
+            dd = (pd.Timestamp(e.date_ref) - pd.Timestamp(target)).days
             if abs(dd) > 2 or e.kind != "press":
                 continue
             la, lo = e.lat, e.lon
@@ -809,6 +1046,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-urls", action="store_true", help="không kiểm tra link (dùng cache nếu có)")
     ap.add_argument("--recheck-urls", action="store_true")
+    ap.add_argument("--fetch-bodies", action="store_true",
+                    help="tải thân bài Google News để tìm ngày cháy (chỉ khi link giải được về bài gốc)")
     args = ap.parse_args()
     grid = load_grid()
     gprov = dict(zip(grid["grid_id"], grid["province_name"]))
@@ -817,13 +1056,15 @@ def main() -> None:
     ev = seed_events(geo)
     print(f"  seed: {len(ev)}", flush=True)
     cat = catalog_events(gprov)
-    gn, gstats = gnews_events(geo)
+    gn, gstats = gnews_events(geo, body_fetcher=_fetch_article_text if args.fetch_bodies else None)
     print(f"  catalog: {len(cat)} · gnews: {gstats}", flush=True)
     events = ev + cat + gn
     check_urls(events, recheck=args.recheck_urls, offline=args.no_urls)
     dedup(events)
+    for w in apply_curation(events):
+        print("  !", w)
     sat_match(events)
-    df = finalize(events, grid)
+    df = apply_review(finalize(events, grid))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_parquet(OUT, index=False)
     df.to_csv(OUT.with_suffix(".csv"), index=False, encoding="utf-8-sig")

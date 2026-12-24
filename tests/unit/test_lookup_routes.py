@@ -34,13 +34,45 @@ def test_meta(client: TestClient) -> None:
 
 
 def test_events_and_hidden_links(client: TestClient) -> None:
-    r = client.get("/api/v4/lookup/events", params={"kind": "press", "limit": 400})
+    r = client.get("/api/v4/lookup/events", params={"kind": "press", "tier": "all", "limit": 400})
     assert r.status_code == 200, r.text
     ev = r.json()["items"]
     assert len(ev) > 100
     bad = [e for e in ev if e.get("event_id") == "EV_2024_PHU_QUOC"]
-    for e in bad:  # link chung bị ẩn, có ghi chú
-        assert not (e.get("source") or {}).get("url")
+    for e in bad:  # link chung bị ẩn, có ghi chú, không thuộc nhóm A
+        assert not (e.get("source") or {}).get("url") and e["tier"] == "B"
+
+
+def test_tiers(client: TestClient) -> None:
+    """25/12/2026: mặc định (không truyền tier) chỉ trả nhóm A; nhóm C có cảnh báo ngày đăng báo / tâm tỉnh."""
+    d = client.get("/api/v4/lookup/events", params={"limit": 400}).json()
+    assert d["tier"] == "A" and d["total"] == d["tier_counts"]["A"] and {e["tier"] for e in d["items"]} == {"A"}
+    for e in d["items"]:
+        assert e["source"]["status"] == "link_ok" and e["date_precision"] == "day"
+    g = client.get("/api/v4/lookup/events", params={"kind": "satellite_gfa", "limit": 5}).json()
+    assert g["tier"] == "GFA" and all(e["kind"] == "satellite_gfa" for e in g["items"])
+    c = client.get("/api/v4/lookup/events", params={"tier": "C", "limit": 400}).json()["items"]
+    assert c and all(e["origin"].startswith("gnews") for e in c)
+    assert any(e["date_basis"] == "pub_date" and "Ngày đăng báo" in e["date_note"] for e in c)
+    assert any((e["geo_note"] or "").startswith("Vị trí: tâm tỉnh") for e in c if e["geo_level"] == "province")
+    ids = {e["event_id"] for e in c}
+    assert not ids & {"GN_8c37a0f04e", "GN_cc982a37a9", "GN_16be67534e", "GN_dee614bbfd"}  # trùng / bị loại khi sửa tay
+    assert all(e["review_status"] != "accepted" for e in d["items"] + c)  # chưa vụ nào duyệt tay
+
+
+def test_curated_records(client: TestClient) -> None:
+    ns = client.get("/api/v4/lookup/query", params={"event_id": "gap_24"}).json()
+    assert ns["event"]["tier"] == "A" and ns["event"]["fire_date"] == "2026-04-03" and ns["event"]["added_after_freeze"]
+    assert ns["event"]["geo_level"] == "commune" and "alt_dates" not in ns
+    old = client.get("/api/v4/lookup/query", params={"event_id": "GN_8c37a0f04e"}).json()  # tin trùng → vụ gốc
+    assert old["event"]["event_id"] == "gap_24" and old["redirected_from"] == "GN_8c37a0f04e"
+    nt = client.get("/api/v4/lookup/query", params={"event_id": "gap_25"}).json()["event"]
+    assert nt["tier"] == "B" and "estimated_date" in nt["flags"] and nt["date_basis"] == "estimated"
+    assert client.get("/api/v4/lookup/query", params={"event_id": "GN_cc982a37a9"}).status_code == 404
+    c = client.get("/api/v4/lookup/events", params={"tier": "C", "q": "ha tinh"}).json()["items"]
+    q = client.get("/api/v4/lookup/query", params={"event_id": c[0]["event_id"]}).json()
+    rows = q["alt_dates"]["rows"]
+    assert [r["offset"] for r in rows] == [-3, -2, -1, 0] and rows[-1]["date"] == q["date"]
 
 
 def test_query_event_and_free_point(client: TestClient) -> None:

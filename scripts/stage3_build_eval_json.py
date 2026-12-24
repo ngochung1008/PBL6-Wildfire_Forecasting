@@ -211,6 +211,9 @@ press = {"rows": press_rows,
          "summary": {s: {k: R["press"][s]["geo_ok (chính)"][k] for k in
                                              ("n", "v50_3", "prob3_3", "v42_3", "S2_3", "v50", "prob3", "v42")}
                                          for s in ("val_2024", "test_2025plus")}}
+from eval_press_links import link_check  # noqa: E402  (25/12/2026: ghi chú link nguồn, không đổi bộ vụ)
+
+press["link_check"], _press_links_note = link_check(press_rows, ev.reset_index(), press["random_baseline"]["best3x3_median_pct"])
 
 # ─────────────────────────────── chấm có dung sai ───────────────────────────────
 tol = {}
@@ -294,6 +297,7 @@ summary = {
     "sweeps": sweeps,
     "presets": presets,
     "notes": {
+        "press_links": _press_links_note,
         "recall_750": ("81,9 % = mỗi ngày VNFire cảnh báo đúng bằng số ô Kiểm lâm (mô phỏng) xếp cấp ≥ III NGÀY ĐÓ (trung bình 750 ô/ngày, "
                        "nhiều vào mùa khô, ít vào mùa mưa) — so sánh cùng diện tích từng ngày. 81,3 % = cố định 750 ô MỖI ngày. "
                        "Cả hai đều là top-K theo từng ngày, không phải ngưỡng toàn cục. So với Kiểm lâm dùng 81,9 %; ngân sách cố định dùng 81,3 %."),

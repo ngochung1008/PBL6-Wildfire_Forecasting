@@ -207,18 +207,27 @@ export interface V4SkillResponse {
 
 // ───────── v6: Tra cứu vụ cháy (/api/v4/lookup/*) ─────────
 export interface LookupSource { status: 'link_ok' | 'auto' | 'unverified' | 'satellite'; label: string; url: string | null }
+/** Nhóm độ tin cậy của danh mục: A nhập tay/catalog đủ ngày + vị trí + link mở được; B nhập tay/catalog còn thiếu;
+ *  C tin Google News tự động chưa duyệt; GFA vệ tinh. */
+export type LookupTier = 'A' | 'B' | 'C' | 'GFA'
+export type LookupTierCounts = Record<LookupTier, number>
 export interface LookupEvent {
   event_id: string; fire_date: string; kind: 'press' | 'satellite_gfa'; origin: string
   province: string | null; district: string | null; commune: string | null; place_text: string | null; title: string | null
   region: string | null; lat: number | null; lon: number | null; geo_level: string | null; geo_err_km: number | null
   area_ha: number | null; split: string; sat_detected: boolean | null; date_precision: string; flags: string
   source: LookupSource; grid_id: string | null; km?: number
+  tier: LookupTier; tier_label: string | null
+  /** pub_date = ngày trong danh mục là ngày đăng báo (nhóm C); estimated = ngày ước lượng */
+  date_basis: 'fire_date' | 'pub_date' | 'estimated'; date_note: string | null; geo_note: string | null
+  review_status: string | null; added_after_freeze: boolean; note: string | null
 }
 export interface LookupMeta {
   t_start: string; t_end: string; leads: number[]; model_kind: string
   models: { key: string; label: string; release: string; trained_at_vn: string }[]
   splits: { train: [string, string]; val: [string, string]; test_from: string }
   n_events: number; n_press: number; note: string
+  tier_counts?: LookupTierCounts; tier_labels?: Record<LookupTier, string>
   baseline: { exact_median_pct: number; best3x3_median_pct: number; best3x3_p_top5: number }
 }
 export interface LookupLead {
@@ -236,6 +245,10 @@ export interface LookupResult {
   cell: { grid_id: string; lat: number; lon: number; province: string | null; province_old: string | null; region: string
     snapped_km: number | null; query_lat: number; query_lon: number }
   event: LookupEvent | null
+  redirected_from?: string | null
+  /** chỉ nhóm C: điểm v5.0 trước 1 ngày cho ngày đăng − 3 … ngày đăng */
+  alt_dates?: { model: string; lead: number; n_prov: number; note: string
+    rows: { date: string; offset: number; p: number; pct: number; best3x3_pct: number; best_prov_pct: number; alert: boolean }[] }
   tiers: { watch5: number; watch10: number; n_cells: number }
   models?: { key: string; label: string; release: string; leads: LookupLead[] }[]
   sub005?: { model: string; lead: number; n_sub: number; note: string; cells: { sub_id: string; lat: number; lon: number; p: number; rank: number; pct: number }[] }
@@ -278,12 +291,17 @@ export interface EvalSummary {
   kiemlam: { val: EvalKLRow[]; test: EvalKLRow[] }
   candidates: EvalCandidate[]
   region: Record<'val' | 'test', { n_pos: Record<string, number>; v50: Record<string, number>; delta: Record<string, Record<string, number>>; ci90: Record<string, Record<string, [number, number]>> }>
-  press: { rows: EvalPressRow[]; random_baseline: Record<string, number>; summary: Record<'val_2024' | 'test_2025plus', Record<string, PressStat | number> & { n: number }> }
+  press: { rows: EvalPressRow[]; random_baseline: Record<string, number>; summary: Record<'val_2024' | 'test_2025plus', Record<string, PressStat | number> & { n: number }>
+    /** 25/12/2026: link nguồn của các vụ test (chỉ để minh bạch; bộ vụ và số chính không đổi) */
+    link_check?: { split: string; n: number; origins: Record<string, number>; n_link_ok: number; median_v50_3x3_link_ok: number | null
+      random_best3x3_median_pct: number
+      broken: { event_id: string; fire_date: string; province: string; origin: string; http_status: number | null; v50_3x3: number }[] } }
   tolerant: Record<'val' | 'test', { events: Record<string, number>; rows: Record<'v50_f1' | 'v50_140' | 'persistence' | 'random52' | 'random140', EvalTolRow> }>
   curves: Record<'val' | 'test', { pr: [number, number][]; roc_v50: [number, number][]; roc_clim: [number, number][]; calibration: { lo: number; hi: number; n: number; p_mean: number; obs: number }[] }>
   sweeps: Record<'val' | 'test', { threshold: EvalThrRow[]; topk: EvalTopkRow[] }>
   presets: EvalPreset[]
   notes: Record<'recall_750' | 'prf_test' | 'kiemlam_sim' | 'pcccr' | 'tolerant' | 'tiebreak', string>
+    & { press_links?: string }
 }
 export interface EvalDay {
   date: string; as_of: string; lead: number; model: string
@@ -337,8 +355,9 @@ export const apiV4 = {
   provinceMatrix: (asOf?: string) => getJson<V4ProvinceMatrix>(`/api/v4/province-matrix${q({ as_of: asOf })}`),
   report: <T,>(name: 'compare_kiemlam' | 'f1_explain' | 'fire_capture_check') => getJson<T>(`/api/v4/reports/${name}`),
   lookupMeta: () => getJson<LookupMeta>('/api/v4/lookup/meta'),
-  lookupEvents: (qs: string, year?: number, kind: 'press' | 'satellite_gfa' | 'all' = 'press', limit = 80) =>
-    getJson<{ items: LookupEvent[]; total: number }>(`/api/v4/lookup/events${q({ q: qs, year, kind, limit })}`),
+  lookupEvents: (qs: string, year?: number, kind: 'press' | 'satellite_gfa' | 'all' = 'press', limit = 80, tier?: LookupTier | 'all') =>
+    getJson<{ items: LookupEvent[]; total: number; tier?: string; tier_counts?: LookupTierCounts }>(
+      `/api/v4/lookup/events${q({ q: qs, year, kind, limit, tier })}`),
   lookupPlaces: (qs: string) => getJson<{ items: LookupPlace[] }>(`/api/v4/lookup/places${q({ q: qs })}`),
   lookup: (o: { date?: string; lat?: number; lon?: number; grid_id?: string; event_id?: string }) =>
     getJson<LookupResult>(`/api/v4/lookup/query${q(o)}`),

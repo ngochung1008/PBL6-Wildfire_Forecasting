@@ -688,6 +688,7 @@ function WhyView({ sum, split }: { sum: EvalSummary; split: Split }) {
   const ps = sum.press.summary.test_2025plus
   const rb = sum.press.random_baseline
   const st = (k: string) => ps[k] as { median: number; top5: number; top10: number }
+  const lc = sum.press.link_check
   const pressRows: Array<[string, string, string]> = [
     ['v5.0 + NWP (phục vụ)', 'v50_3', 'v50'],
     [lab('prob3'), 'prob3_3', 'prob3'],
@@ -723,7 +724,7 @@ function WhyView({ sum, split }: { sum: EvalSummary; split: Split }) {
           </p>
         </Card>
         <Card title={<span className="text-[14px]">{ps.n} vụ báo chí test: phân vị hạng trung vị (0 % = rủi ro nhất)</span>}>
-          <table className="w-full whitespace-nowrap text-[13px] [&_td]:py-1 [&_td+td]:pl-2.5 [&_th+th]:pl-2.5">
+          <table className="w-full whitespace-nowrap text-[13px] [&_td]:py-[3px] [&_td+td]:pl-2.5 [&_th+th]:pl-2.5">
             <thead>
               <tr className="text-left text-[12px] text-[#4B5563]">
                 <th className="pb-1 font-semibold">Mô hình</th><th className="pb-1 text-right font-semibold">Đúng ô</th>
@@ -748,9 +749,15 @@ function WhyView({ sum, split }: { sum: EvalSummary; split: Split }) {
             </tbody>
           </table>
           <p className="pt-1 text-[12px] leading-snug text-[#374151]">
-            v5.0 tốt hơn các bản trộn và v4.2. Đúng ô: hơn hẳn ngẫu nhiên ({fx(st('v50').median, 1)} % so với {fx(rb.exact_median_pct, 0)} %);
-            tốt nhất 3×3: chỉ ngang ngẫu nhiên. Vụ báo chí (vệ tinh hay bỏ sót, nhiều vụ miền Bắc) là điểm yếu của mô hình.
+            Đúng ô hơn hẳn ngẫu nhiên ({fx(st('v50').median, 1)} % so với {fx(rb.exact_median_pct, 0)} %); tốt nhất 3×3 chỉ ngang ngẫu nhiên: vụ báo chí là điểm yếu của mô hình.
           </p>
+          {lc && lc.broken.length > 0 && (
+            <p className="mt-1 rounded-lg bg-[#FFFBEB] px-2 py-0.5 text-[11.5px] leading-snug text-[#78350F] ring-1 ring-[#FDE68A]" title={sum.notes.press_links}>
+              Nguồn: {lc.origins.manual_seed ?? 0} vụ nhập tay + {lc.origins.catalog ?? 0} catalog, chưa duyệt tay. {lc.broken.length} link không mở được:{' '}
+              {lc.broken.map((b) => `${b.province} ${b.fire_date.slice(8, 10)}/${b.fire_date.slice(5, 7)}/${b.fire_date.slice(0, 4)} (${b.http_status ?? 'lỗi mạng'})`).join('; ')}.
+              Bỏ {lc.broken.length} vụ này: 3×3 còn {fx(lc.median_v50_3x3_link_ok ?? 0, 1)} % / {lc.n_link_ok} vụ, vẫn ngang ngẫu nhiên {fx(lc.random_best3x3_median_pct, 1)} %.
+            </p>
+          )}
         </Card>
       </div>
       <Card title={<span className="text-[14px]">Thay đổi top 5 % theo vùng so với v5.0 ({SPLIT_LABEL[split]}, điểm %)</span>} bodyClass="flex flex-col !overflow-hidden">
