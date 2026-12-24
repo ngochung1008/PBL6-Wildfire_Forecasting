@@ -417,6 +417,9 @@ function EvalMapInner({ sum }: { sum: EvalSummary }) {
           <div className="pt-1 text-[11.5px] leading-snug text-[#4B5563]">
             Tính trên toàn bộ <b>{SPLIT_LABEL[split]}</b> ({fn(sum.headline[split].n_days)} ngày). Ngưỡng Max F1 / Max F2 chọn trên val 2024.
             {activeOp ? ` ${activeOp.desc}` : ''}
+            {activeOp?.id === 'f2' && cur.P + cur.R > 0
+              ? ` Ô trên là P / R / F1; điểm F2 ở mức này là ${fp((5 * cur.P * cur.R) / (4 * cur.P + cur.R), 1)}.`
+              : ''}
           </div>
         </Card>
 
