@@ -1,0 +1,190 @@
+{
+ "v4.2/lead1": {
+  "all": {
+   "recall": 0.282,
+   "precision": 0.266,
+   "alerts_per_day": 52.0
+  },
+  "ĐBSCL": {
+   "recall": 0.001,
+   "alerts_per_day": 0.02,
+   "precision": 0.067
+  },
+  "Đông Nam Bộ": {
+   "recall": 0.002,
+   "alerts_per_day": 0.03,
+   "precision": 0.167
+  },
+  "Nam Trung Bộ": {
+   "recall": 0.264,
+   "alerts_per_day": 11.2,
+   "precision": 0.267
+  },
+  "Tây Nguyên": {
+   "recall": 0.45,
+   "alerts_per_day": 20.13,
+   "precision": 0.258
+  },
+  "Bắc Trung Bộ": {
+   "recall": 0.143,
+   "alerts_per_day": 4.84,
+   "precision": 0.242
+  },
+  "ĐB sông Hồng": {
+   "recall": 0.0,
+   "alerts_per_day": 0.0,
+   "precision": 0.0
+  },
+  "Tây Bắc": {
+   "recall": 0.518,
+   "alerts_per_day": 13.42,
+   "precision": 0.277
+  },
+  "Đông Bắc": {
+   "recall": 0.107,
+   "alerts_per_day": 2.32,
+   "precision": 0.33
+  }
+ },
+ "v4.2/lead3": {
+  "all": {
+   "recall": 0.25,
+   "precision": 0.235,
+   "alerts_per_day": 52.4
+  },
+  "ĐBSCL": {
+   "recall": 0.0,
+   "alerts_per_day": 0.01,
+   "precision": 0.0
+  },
+  "Đông Nam Bộ": {
+   "recall": 0.001,
+   "alerts_per_day": 0.02,
+   "precision": 0.091
+  },
+  "Nam Trung Bộ": {
+   "recall": 0.208,
+   "alerts_per_day": 10.3,
+   "precision": 0.229
+  },
+  "Tây Nguyên": {
+   "recall": 0.455,
+   "alerts_per_day": 22.44,
+   "precision": 0.233
+  },
+  "Bắc Trung Bộ": {
+   "recall": 0.1,
+   "alerts_per_day": 3.96,
+   "precision": 0.206
+  },
+  "ĐB sông Hồng": {
+   "recall": 0.0,
+   "alerts_per_day": 0.0,
+   "precision": null
+  },
+  "Tây Bắc": {
+   "recall": 0.503,
+   "alerts_per_day": 14.64,
+   "precision": 0.246
+  },
+  "Đông Bắc": {
+   "recall": 0.038,
+   "alerts_per_day": 1.01,
+   "precision": 0.267
+  }
+ },
+ "v5.0/lead1": {
+  "all": {
+   "recall": 0.284,
+   "precision": 0.266,
+   "alerts_per_day": 52.6
+  },
+  "ĐBSCL": {
+   "recall": 0.105,
+   "alerts_per_day": 1.07,
+   "precision": 0.124
+  },
+  "Đông Nam Bộ": {
+   "recall": 0.008,
+   "alerts_per_day": 0.19,
+   "precision": 0.099
+  },
+  "Nam Trung Bộ": {
+   "recall": 0.231,
+   "alerts_per_day": 9.11,
+   "precision": 0.286
+  },
+  "Tây Nguyên": {
+   "recall": 0.409,
+   "alerts_per_day": 16.93,
+   "precision": 0.278
+  },
+  "Bắc Trung Bộ": {
+   "recall": 0.199,
+   "alerts_per_day": 7.56,
+   "precision": 0.215
+  },
+  "ĐB sông Hồng": {
+   "recall": 0.042,
+   "alerts_per_day": 0.22,
+   "precision": 0.049
+  },
+  "Tây Bắc": {
+   "recall": 0.493,
+   "alerts_per_day": 12.29,
+   "precision": 0.288
+  },
+  "Đông Bắc": {
+   "recall": 0.187,
+   "alerts_per_day": 5.19,
+   "precision": 0.256
+  }
+ },
+ "v5.0/lead3": {
+  "all": {
+   "recall": 0.251,
+   "precision": 0.232,
+   "alerts_per_day": 53.2
+  },
+  "ĐBSCL": {
+   "recall": 0.07,
+   "alerts_per_day": 0.95,
+   "precision": 0.093
+  },
+  "Đông Nam Bộ": {
+   "recall": 0.007,
+   "alerts_per_day": 0.24,
+   "precision": 0.07
+  },
+  "Nam Trung Bộ": {
+   "recall": 0.173,
+   "alerts_per_day": 8.42,
+   "precision": 0.232
+  },
+  "Tây Nguyên": {
+   "recall": 0.419,
+   "alerts_per_day": 19.43,
+   "precision": 0.248
+  },
+  "Bắc Trung Bộ": {
+   "recall": 0.153,
+   "alerts_per_day": 6.69,
+   "precision": 0.188
+  },
+  "ĐB sông Hồng": {
+   "recall": 0.054,
+   "alerts_per_day": 0.21,
+   "precision": 0.067
+  },
+  "Tây Bắc": {
+   "recall": 0.476,
+   "alerts_per_day": 13.38,
+   "precision": 0.255
+  },
+  "Đông Bắc": {
+   "recall": 0.107,
+   "alerts_per_day": 3.88,
+   "precision": 0.196
+  }
+ }
+}

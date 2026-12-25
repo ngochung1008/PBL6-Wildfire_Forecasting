@@ -1,0 +1,95 @@
+{
+ "chosen_model": "E5_v5_regw",
+ "chosen_policy": "national",
+ "selection_rule": "(chỉ dùng số val 2024; test chỉ để báo cáo). Mục tiêu v5 là bắt thêm cháy ở miền Bắc mà KHÔNG làm\ncảnh báo kém tin cậy hơn, nên xét mọi cặp (mô hình, cách phát cảnh báo):\n  - loại nếu precision val < 98% precision val của E0 (v4.2 tái lập, ngưỡng toàn quốc);\n  - loại nếu F1 val thấp hơn F1 val của E0 quá 0,002;\n  - loại mô hình trộn (stacking) nếu PR-AUC val không hơn thành phần chính quá 0,002 (phải phục vụ 2 mô hình mà không đáng);\n  - trong số còn lại, chọn recall val trung bình của Đông Bắc và Bắc Trung Bộ cao nhất.\nQuy tắc này được đặt SAU khi xem kết quả thí nghiệm (số test được in cùng lúc), nhưng chỉ áp trên số val.",
+ "val": {
+  "ranking": {
+   "pr_auc": 0.2321,
+   "pr_auc_new_only": 0.1434,
+   "recall_top5": 0.369,
+   "recall_top5_new": 0.247,
+   "pr_auc_by_region": {
+    "Tây Bắc": 0.3947,
+    "Đông Bắc": 0.1264,
+    "ĐB sông Hồng": 0.0304,
+    "Bắc Trung Bộ": 0.1332,
+    "Nam Trung Bộ": 0.161,
+    "Tây Nguyên": 0.2908,
+    "Đông Nam Bộ": 0.045,
+    "ĐBSCL": 0.0918
+   }
+  },
+  "national": {
+   "alerts_per_day": 70.1,
+   "precision": 0.269,
+   "recall": 0.344,
+   "f1": 0.302,
+   "recall_new": 0.199,
+   "recall_by_region": {
+    "Tây Bắc": 0.6,
+    "Đông Bắc": 0.171,
+    "ĐB sông Hồng": 0.014,
+    "Bắc Trung Bộ": 0.177,
+    "Nam Trung Bộ": 0.225,
+    "Tây Nguyên": 0.488,
+    "Đông Nam Bộ": 0.019,
+    "ĐBSCL": 0.213
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 18.9,
+    "Đông Bắc": 5.0,
+    "ĐB sông Hồng": 0.1,
+    "Bắc Trung Bộ": 6.5,
+    "Nam Trung Bộ": 11.6,
+    "Tây Nguyên": 24.8,
+    "Đông Nam Bộ": 0.4,
+    "ĐBSCL": 2.7
+   }
+  }
+ },
+ "test": {
+  "ranking": {
+   "pr_auc": 0.1929,
+   "pr_auc_new_only": 0.1153,
+   "recall_top5": 0.372,
+   "recall_top5_new": 0.259,
+   "pr_auc_by_region": {
+    "Tây Bắc": 0.3109,
+    "Đông Bắc": 0.1398,
+    "ĐB sông Hồng": 0.0341,
+    "Bắc Trung Bộ": 0.1281,
+    "Nam Trung Bộ": 0.1825,
+    "Tây Nguyên": 0.2486,
+    "Đông Nam Bộ": 0.0387,
+    "ĐBSCL": 0.0636
+   }
+  },
+  "national": {
+   "alerts_per_day": 47.6,
+   "precision": 0.263,
+   "recall": 0.255,
+   "f1": 0.259,
+   "recall_new": 0.135,
+   "recall_by_region": {
+    "Tây Bắc": 0.474,
+    "Đông Bắc": 0.159,
+    "ĐB sông Hồng": 0.048,
+    "Bắc Trung Bộ": 0.158,
+    "Nam Trung Bộ": 0.178,
+    "Tây Nguyên": 0.395,
+    "Đông Nam Bộ": 0.005,
+    "ĐBSCL": 0.077
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 11.8,
+    "Đông Bắc": 4.6,
+    "ĐB sông Hồng": 0.1,
+    "Bắc Trung Bộ": 6.1,
+    "Nam Trung Bộ": 7.5,
+    "Tây Nguyên": 16.6,
+    "Đông Nam Bộ": 0.1,
+    "ĐBSCL": 0.8
+   }
+  }
+ }
+}

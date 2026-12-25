@@ -1,0 +1,63 @@
+{
+ "test": [
+  "2025-01-01",
+  "2026-12-10"
+ ],
+ "model": "fire_core (v4.2, không NWP)",
+ "rows": {
+  "A. 0,1° · đúng 1 ngày": {
+   "cells": 2793,
+   "positive_rate": 0.0176,
+   "threshold_from_val": 0.1495,
+   "precision": 0.249,
+   "recall": 0.241,
+   "f1": 0.245,
+   "pr_auc": 0.178,
+   "f1_random_all_alert": 0.035
+  },
+  "B. 0,1° · trong 3 ngày": {
+   "cells": 2793,
+   "positive_rate": 0.0455,
+   "threshold_from_val": 0.2065,
+   "precision": 0.333,
+   "recall": 0.356,
+   "f1": 0.344,
+   "pr_auc": 0.3,
+   "f1_random_all_alert": 0.087
+  },
+  "C. 0,25° · đúng 1 ngày (≈ 24h bản cũ)": {
+   "cells": 535,
+   "positive_rate": 0.0661,
+   "threshold_from_val": 0.2747,
+   "precision": 0.394,
+   "recall": 0.415,
+   "f1": 0.404,
+   "pr_auc": 0.383,
+   "f1_random_all_alert": 0.124
+  },
+  "D. 0,25° · trong 3 ngày (≈ 72h bản cũ)": {
+   "cells": 535,
+   "positive_rate": 0.1468,
+   "threshold_from_val": 0.3363,
+   "precision": 0.465,
+   "recall": 0.616,
+   "f1": 0.53,
+   "pr_auc": 0.54,
+   "f1_random_all_alert": 0.256
+  }
+ },
+ "old_reference": {
+  "source": "reports/all_models_evaluation_summary.json (04_weather_risk, lưới 0,25°, 460 ô, test year>=2025)",
+  "24h": {
+   "positive_rate": 0.0684,
+   "f1": 0.442
+  },
+  "48h": {
+   "f1": 0.494
+  },
+  "72h": {
+   "f1": 0.526
+  },
+  "v3_0.1deg_same_task": "models/weather_risk/metrics_weather_010_prod.json: 24h F1 0.279, 72h F1 0.338"
+ }
+}

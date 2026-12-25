@@ -228,3 +228,32 @@ Data2/
 PBL6-Wildfire_Data_Share/
 apps/
 experiments/
+data3/
+# shared bundle (data/models ~11 GB): keep only the README in git
+/shared/*
+!/shared/README.md
+/shared2/*
+!/shared2/README.md
+# archives of the shared bundle
+*.zip
+*.7z
+*.tar
+*.tar.gz
+
+# heavy arrays & model checkpoints (0.1° cube, U-Net/GNN runs)
+*.npy
+*.h5
+*.hdf5
+*.ckpt
+*.onnx
+*.safetensors
+*.zarr/
+*.grib
+*.grib2
+
+# training side-products & editor config
+catboost_info/
+lightning_logs/
+mlruns/
+wandb/
+.obsidian/

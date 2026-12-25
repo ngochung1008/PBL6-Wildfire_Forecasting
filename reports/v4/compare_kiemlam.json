@@ -1,0 +1,255 @@
+{
+ "test": [
+  "2025-01-01",
+  "2026-12-10"
+ ],
+ "lead": 1,
+ "o_ngay_chay": 31838,
+ "so_ngay": 648,
+ "rows": {
+  "≥ cấp III": {
+   "kiem_lam_nesterov": {
+    "o_canh_bao_moi_ngay": 750.2,
+    "ty_le_dien_tich": 0.2686,
+    "bat_duoc": 17134,
+    "recall": 0.538,
+    "precision": 0.035,
+    "f1": 0.066
+   },
+   "v4_cung_dien_tich": {
+    "o_canh_bao_moi_ngay": 750.2,
+    "ty_le_dien_tich": 0.2686,
+    "bat_duoc": 25684,
+    "recall": 0.807,
+    "precision": 0.053,
+    "f1": 0.099
+   },
+   "v4_bat_them": "1.50×",
+   "v4_bat_bang_chi_can_o_moi_ngay": 291,
+   "v4_bat_bang_dien_tich_bang": 0.388
+  },
+  "≥ cấp IV": {
+   "kiem_lam_nesterov": {
+    "o_canh_bao_moi_ngay": 479.7,
+    "ty_le_dien_tich": 0.1718,
+    "bat_duoc": 12784,
+    "recall": 0.402,
+    "precision": 0.041,
+    "f1": 0.075
+   },
+   "v4_cung_dien_tich": {
+    "o_canh_bao_moi_ngay": 479.7,
+    "ty_le_dien_tich": 0.1718,
+    "bat_duoc": 21696,
+    "recall": 0.681,
+    "precision": 0.07,
+    "f1": 0.127
+   },
+   "v4_bat_them": "1.70×",
+   "v4_bat_bang_chi_can_o_moi_ngay": 167,
+   "v4_bat_bang_dien_tich_bang": 0.348
+  },
+  "cấp V": {
+   "kiem_lam_nesterov": {
+    "o_canh_bao_moi_ngay": 279.2,
+    "ty_le_dien_tich": 0.1,
+    "bat_duoc": 9119,
+    "recall": 0.286,
+    "precision": 0.05,
+    "f1": 0.086
+   },
+   "v4_cung_dien_tich": {
+    "o_canh_bao_moi_ngay": 279.2,
+    "ty_le_dien_tich": 0.1,
+    "bat_duoc": 16620,
+    "recall": 0.522,
+    "precision": 0.092,
+    "f1": 0.156
+   },
+   "v4_bat_them": "1.82×",
+   "v4_bat_bang_chi_can_o_moi_ngay": 95,
+   "v4_bat_bang_dien_tich_bang": 0.34
+  }
+ },
+ "v4_nguong_F1": {
+  "threshold": 0.1495,
+  "o_canh_bao_moi_ngay": 47.7,
+  "ty_le_dien_tich": 0.0171,
+  "bat_duoc": 7688,
+  "recall": 0.241,
+  "precision": 0.249,
+  "f1": 0.245
+ },
+ "theo_thang_cap3": {
+  "1": {
+   "kl_o_canh_bao_ngay": 1457.2,
+   "kl_precision": 0.031,
+   "o_chay_ngay": 72.9,
+   "v4_o_canh_bao_ngay": 35.3,
+   "v4_precision": 0.279
+  },
+  "2": {
+   "kl_o_canh_bao_ngay": 1144.9,
+   "kl_precision": 0.034,
+   "o_chay_ngay": 54.8,
+   "v4_o_canh_bao_ngay": 81.8,
+   "v4_precision": 0.245
+  },
+  "3": {
+   "kl_o_canh_bao_ngay": 1243.9,
+   "kl_precision": 0.058,
+   "o_chay_ngay": 117.6,
+   "v4_o_canh_bao_ngay": 185.8,
+   "v4_precision": 0.253
+  },
+  "4": {
+   "kl_o_canh_bao_ngay": 1385.8,
+   "kl_precision": 0.054,
+   "o_chay_ngay": 102.7,
+   "v4_o_canh_bao_ngay": 149.1,
+   "v4_precision": 0.239
+  },
+  "5": {
+   "kl_o_canh_bao_ngay": 451.7,
+   "kl_precision": 0.033,
+   "o_chay_ngay": 41.8,
+   "v4_o_canh_bao_ngay": 26.5,
+   "v4_precision": 0.195
+  },
+  "6": {
+   "kl_o_canh_bao_ngay": 364.1,
+   "kl_precision": 0.017,
+   "o_chay_ngay": 23.3,
+   "v4_o_canh_bao_ngay": 9.4,
+   "v4_precision": 0.233
+  },
+  "7": {
+   "kl_o_canh_bao_ngay": 225.9,
+   "kl_precision": 0.016,
+   "o_chay_ngay": 12.8,
+   "v4_o_canh_bao_ngay": 1.7,
+   "v4_precision": 0.173
+  },
+  "8": {
+   "kl_o_canh_bao_ngay": 318.8,
+   "kl_precision": 0.028,
+   "o_chay_ngay": 20.6,
+   "v4_o_canh_bao_ngay": 5.6,
+   "v4_precision": 0.214
+  },
+  "9": {
+   "kl_o_canh_bao_ngay": 187.5,
+   "kl_precision": 0.009,
+   "o_chay_ngay": 25.6,
+   "v4_o_canh_bao_ngay": 8.8,
+   "v4_precision": 0.309
+  },
+  "10": {
+   "kl_o_canh_bao_ngay": 587.1,
+   "kl_precision": 0.016,
+   "o_chay_ngay": 29.3,
+   "v4_o_canh_bao_ngay": 8.4,
+   "v4_precision": 0.428
+  },
+  "11": {
+   "kl_o_canh_bao_ngay": 303.3,
+   "kl_precision": 0.009,
+   "o_chay_ngay": 26.3,
+   "v4_o_canh_bao_ngay": 4.7,
+   "v4_precision": 0.281
+  },
+  "12": {
+   "kl_o_canh_bao_ngay": 940.5,
+   "kl_precision": 0.015,
+   "o_chay_ngay": 29.5,
+   "v4_o_canh_bao_ngay": 2.0,
+   "v4_precision": 0.107
+  }
+ },
+ "theo_thang_cap4": {
+  "1": {
+   "kl_o_canh_bao_ngay": 1046.5,
+   "kl_precision": 0.033,
+   "o_chay_ngay": 72.9,
+   "v4_o_canh_bao_ngay": 35.3,
+   "v4_precision": 0.279
+  },
+  "2": {
+   "kl_o_canh_bao_ngay": 981.1,
+   "kl_precision": 0.038,
+   "o_chay_ngay": 54.8,
+   "v4_o_canh_bao_ngay": 81.8,
+   "v4_precision": 0.245
+  },
+  "3": {
+   "kl_o_canh_bao_ngay": 811.7,
+   "kl_precision": 0.065,
+   "o_chay_ngay": 117.6,
+   "v4_o_canh_bao_ngay": 185.8,
+   "v4_precision": 0.253
+  },
+  "4": {
+   "kl_o_canh_bao_ngay": 1127.5,
+   "kl_precision": 0.058,
+   "o_chay_ngay": 102.7,
+   "v4_o_canh_bao_ngay": 149.1,
+   "v4_precision": 0.239
+  },
+  "5": {
+   "kl_o_canh_bao_ngay": 214.6,
+   "kl_precision": 0.032,
+   "o_chay_ngay": 41.8,
+   "v4_o_canh_bao_ngay": 26.5,
+   "v4_precision": 0.195
+  },
+  "6": {
+   "kl_o_canh_bao_ngay": 205.8,
+   "kl_precision": 0.02,
+   "o_chay_ngay": 23.3,
+   "v4_o_canh_bao_ngay": 9.4,
+   "v4_precision": 0.233
+  },
+  "7": {
+   "kl_o_canh_bao_ngay": 86.3,
+   "kl_precision": 0.019,
+   "o_chay_ngay": 12.8,
+   "v4_o_canh_bao_ngay": 1.7,
+   "v4_precision": 0.173
+  },
+  "8": {
+   "kl_o_canh_bao_ngay": 165.3,
+   "kl_precision": 0.038,
+   "o_chay_ngay": 20.6,
+   "v4_o_canh_bao_ngay": 5.6,
+   "v4_precision": 0.214
+  },
+  "9": {
+   "kl_o_canh_bao_ngay": 20.3,
+   "kl_precision": 0.015,
+   "o_chay_ngay": 25.6,
+   "v4_o_canh_bao_ngay": 8.8,
+   "v4_precision": 0.309
+  },
+  "10": {
+   "kl_o_canh_bao_ngay": 276.9,
+   "kl_precision": 0.009,
+   "o_chay_ngay": 29.3,
+   "v4_o_canh_bao_ngay": 8.4,
+   "v4_precision": 0.428
+  },
+  "11": {
+   "kl_o_canh_bao_ngay": 140.0,
+   "kl_precision": 0.004,
+   "o_chay_ngay": 26.3,
+   "v4_o_canh_bao_ngay": 4.7,
+   "v4_precision": 0.281
+  },
+  "12": {
+   "kl_o_canh_bao_ngay": 286.0,
+   "kl_precision": 0.013,
+   "o_chay_ngay": 29.5,
+   "v4_o_canh_bao_ngay": 2.0,
+   "v4_precision": 0.107
+  }
+ }
+}

@@ -1,0 +1,325 @@
+{
+ "name": "E1_regw",
+ "config": {
+  "features": "v4",
+  "weights": "region",
+  "label": "y"
+ },
+ "leads_trained": [
+  1,
+  2,
+  3
+ ],
+ "eval_lead": 1,
+ "n_features": 143,
+ "best_iteration": 1546,
+ "policies": {
+  "national": {
+   "kind": "national",
+   "thr": 0.1538461595773697
+  },
+  "regional": {
+   "kind": "regional",
+   "thr_by_region": [
+    0.21875,
+    0.12825420498847961,
+    0.1538461595773697,
+    0.11635049432516098,
+    0.10902591794729233,
+    0.16640378534793854,
+    0.05978628620505333,
+    0.1409921646118164
+   ]
+  },
+  "quota": {
+   "kind": "quota",
+   "thr": 0.1538461595773697
+  }
+ },
+ "val": {
+  "ranking": {
+   "pr_auc": 0.2323,
+   "pr_auc_new_only": 0.1424,
+   "recall_top5": 0.37,
+   "recall_top5_new": 0.249,
+   "pr_auc_by_region": {
+    "Tây Bắc": 0.3938,
+    "Đông Bắc": 0.1245,
+    "ĐB sông Hồng": 0.0301,
+    "Bắc Trung Bộ": 0.1322,
+    "Nam Trung Bộ": 0.1616,
+    "Tây Nguyên": 0.2921,
+    "Đông Nam Bộ": 0.0458,
+    "ĐBSCL": 0.0943
+   }
+  },
+  "national": {
+   "alerts_per_day": 72.1,
+   "precision": 0.265,
+   "recall": 0.348,
+   "f1": 0.301,
+   "recall_new": 0.204,
+   "recall_by_region": {
+    "Tây Bắc": 0.614,
+    "Đông Bắc": 0.173,
+    "ĐB sông Hồng": 0.014,
+    "Bắc Trung Bộ": 0.175,
+    "Nam Trung Bộ": 0.229,
+    "Tây Nguyên": 0.491,
+    "Đông Nam Bộ": 0.016,
+    "ĐBSCL": 0.236
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 20.0,
+    "Đông Bắc": 5.2,
+    "ĐB sông Hồng": 0.1,
+    "Bắc Trung Bộ": 6.6,
+    "Nam Trung Bộ": 11.9,
+    "Tây Nguyên": 25.1,
+    "Đông Nam Bộ": 0.3,
+    "ĐBSCL": 3.0
+   }
+  },
+  "regional": {
+   "alerts_per_day": 88.3,
+   "precision": 0.231,
+   "recall": 0.371,
+   "f1": 0.285,
+   "recall_new": 0.23,
+   "recall_by_region": {
+    "Tây Bắc": 0.507,
+    "Đông Bắc": 0.227,
+    "ĐB sông Hồng": 0.014,
+    "Bắc Trung Bộ": 0.252,
+    "Nam Trung Bộ": 0.374,
+    "Tây Nguyên": 0.452,
+    "Đông Nam Bộ": 0.167,
+    "ĐBSCL": 0.258
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 13.7,
+    "Đông Bắc": 7.7,
+    "ĐB sông Hồng": 0.1,
+    "Bắc Trung Bộ": 11.5,
+    "Nam Trung Bộ": 23.7,
+    "Tây Nguyên": 21.5,
+    "Đông Nam Bộ": 6.7,
+    "ĐBSCL": 3.4
+   }
+  },
+  "quota": {
+   "alerts_per_day": 72.1,
+   "precision": 0.251,
+   "recall": 0.329,
+   "f1": 0.285,
+   "recall_new": 0.191,
+   "recall_by_region": {
+    "Tây Bắc": 0.54,
+    "Đông Bắc": 0.213,
+    "ĐB sông Hồng": 0.027,
+    "Bắc Trung Bộ": 0.206,
+    "Nam Trung Bộ": 0.207,
+    "Tây Nguyên": 0.432,
+    "Đông Nam Bộ": 0.101,
+    "ĐBSCL": 0.299
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 16.4,
+    "Đông Bắc": 7.9,
+    "ĐB sông Hồng": 0.2,
+    "Bắc Trung Bộ": 8.5,
+    "Nam Trung Bộ": 10.7,
+    "Tây Nguyên": 20.3,
+    "Đông Nam Bộ": 3.6,
+    "ĐBSCL": 4.5
+   }
+  }
+ },
+ "test": {
+  "ranking": {
+   "pr_auc": 0.1914,
+   "pr_auc_new_only": 0.1136,
+   "recall_top5": 0.371,
+   "recall_top5_new": 0.259,
+   "pr_auc_by_region": {
+    "Tây Bắc": 0.3056,
+    "Đông Bắc": 0.1337,
+    "ĐB sông Hồng": 0.0289,
+    "Bắc Trung Bộ": 0.1289,
+    "Nam Trung Bộ": 0.1836,
+    "Tây Nguyên": 0.2473,
+    "Đông Nam Bộ": 0.0384,
+    "ĐBSCL": 0.0643
+   }
+  },
+  "national": {
+   "alerts_per_day": 50.6,
+   "precision": 0.256,
+   "recall": 0.263,
+   "f1": 0.259,
+   "recall_new": 0.143,
+   "recall_by_region": {
+    "Tây Bắc": 0.488,
+    "Đông Bắc": 0.16,
+    "ĐB sông Hồng": 0.006,
+    "Bắc Trung Bộ": 0.167,
+    "Nam Trung Bộ": 0.196,
+    "Tây Nguyên": 0.398,
+    "Đông Nam Bộ": 0.003,
+    "ĐBSCL": 0.085
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 12.6,
+    "Đông Bắc": 5.0,
+    "ĐB sông Hồng": 0.1,
+    "Bắc Trung Bộ": 6.8,
+    "Nam Trung Bộ": 8.2,
+    "Tây Nguyên": 16.9,
+    "Đông Nam Bộ": 0.1,
+    "ĐBSCL": 0.9
+   }
+  },
+  "regional": {
+   "alerts_per_day": 66.6,
+   "precision": 0.224,
+   "recall": 0.303,
+   "f1": 0.258,
+   "recall_new": 0.175,
+   "recall_by_region": {
+    "Tây Bắc": 0.385,
+    "Đông Bắc": 0.213,
+    "ĐB sông Hồng": 0.006,
+    "Bắc Trung Bộ": 0.256,
+    "Nam Trung Bộ": 0.351,
+    "Tây Nguyên": 0.359,
+    "Đông Nam Bộ": 0.13,
+    "ĐBSCL": 0.105
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 7.9,
+    "Đông Bắc": 7.5,
+    "ĐB sông Hồng": 0.1,
+    "Bắc Trung Bộ": 12.3,
+    "Nam Trung Bộ": 18.5,
+    "Tây Nguyên": 14.0,
+    "Đông Nam Bộ": 5.0,
+    "ĐBSCL": 1.2
+   }
+  },
+  "quota": {
+   "alerts_per_day": 50.6,
+   "precision": 0.236,
+   "recall": 0.243,
+   "f1": 0.239,
+   "recall_new": 0.127,
+   "recall_by_region": {
+    "Tây Bắc": 0.419,
+    "Đông Bắc": 0.178,
+    "ĐB sông Hồng": 0.042,
+    "Bắc Trung Bộ": 0.173,
+    "Nam Trung Bộ": 0.175,
+    "Tây Nguyên": 0.334,
+    "Đông Nam Bộ": 0.06,
+    "ĐBSCL": 0.197
+   },
+   "alerts_per_day_by_region": {
+    "Tây Bắc": 10.3,
+    "Đông Bắc": 7.5,
+    "ĐB sông Hồng": 0.3,
+    "Bắc Trung Bộ": 7.6,
+    "Nam Trung Bộ": 7.6,
+    "Tây Nguyên": 12.4,
+    "Đông Nam Bộ": 2.4,
+    "ĐBSCL": 2.5
+   }
+  }
+ },
+ "test_period": [
+  "2025-01-01",
+  "2026-12-10"
+ ],
+ "top_features": [
+  {
+   "feature": "t0_clim_ff",
+   "share": 0.109
+  },
+  {
+   "feature": "T_clim_ff_nb1",
+   "share": 0.0912
+  },
+  {
+   "feature": "anyf_3d",
+   "share": 0.0512
+  },
+  {
+   "feature": "T_clim_vall",
+   "share": 0.0492
+  },
+  {
+   "feature": "days_since_anyf",
+   "share": 0.041
+  },
+  {
+   "feature": "ff_30d",
+   "share": 0.0399
+  },
+  {
+   "feature": "T_clim_ff",
+   "share": 0.0367
+  },
+  {
+   "feature": "nb1_ff_1d",
+   "share": 0.035
+  },
+  {
+   "feature": "days_since_ff",
+   "share": 0.0348
+  },
+  {
+   "feature": "ff_3d",
+   "share": 0.0328
+  },
+  {
+   "feature": "vall_7d",
+   "share": 0.0293
+  },
+  {
+   "feature": "vall_30d",
+   "share": 0.0274
+  },
+  {
+   "feature": "rh_min",
+   "share": 0.027
+  },
+  {
+   "feature": "frp_7d_log",
+   "share": 0.0212
+  },
+  {
+   "feature": "d_ff7_anom",
+   "share": 0.0212
+  },
+  {
+   "feature": "ff_rate_365d",
+   "share": 0.0146
+  },
+  {
+   "feature": "srad",
+   "share": 0.0144
+  },
+  {
+   "feature": "d_persist_x_season",
+   "share": 0.0119
+  },
+  {
+   "feature": "rh13",
+   "share": 0.0111
+  },
+  {
+   "feature": "ff_7d",
+   "share": 0.0111
+  }
+ ],
+ "fire_history_share": 0.7316,
+ "elapsed_s": 321.8
+}

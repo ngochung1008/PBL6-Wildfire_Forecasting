@@ -1,0 +1,51 @@
+{
+ "test": [
+  "2025-01-01",
+  "2026-11-20"
+ ],
+ "lead": 1,
+ "threshold": 0.1495,
+ "threshold_by_region": false,
+ "all": {
+  "n": 31121,
+  "alert": 0.247,
+  "top5": 0.365,
+  "alert3x3": 0.415
+ },
+ "by_size": {
+  "nhỏ (1 điểm)": {
+   "n": 20671,
+   "alert": 0.189,
+   "top5": 0.301,
+   "alert3x3": 0.359
+  },
+  "vừa (2–4 điểm)": {
+   "n": 9414,
+   "alert": 0.326,
+   "top5": 0.463,
+   "alert3x3": 0.497
+  },
+  "lớn (≥5 điểm)": {
+   "n": 1036,
+   "alert": 0.681,
+   "top5": 0.753,
+   "alert3x3": 0.787
+  }
+ },
+ "by_state": {
+  "cháy mới (2 ngày trước không cháy)": {
+   "n": 22736,
+   "alert": 0.13,
+   "top5": 0.252,
+   "alert3x3": 0.304
+  },
+  "đang cháy dở (có cháy 1–2 ngày trước)": {
+   "n": 8385,
+   "alert": 0.562,
+   "top5": 0.671,
+   "alert3x3": 0.718
+  }
+ },
+ "alerts_per_day": 49.2,
+ "precision_alert": 0.249
+}
