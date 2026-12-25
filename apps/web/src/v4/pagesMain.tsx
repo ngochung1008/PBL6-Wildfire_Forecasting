@@ -50,7 +50,7 @@ function loadTiers(): Promise<Tier[] | null> {
           { name: 'Cảnh báo', area: f.alerts_per_day / cells, cap: f.all.alert, color: RISK_COLORS[4], note: 'ô vượt ngưỡng (màu cam/đỏ trên bản đồ)' },
           { name: '5% rủi ro nhất', area: 0.05, cap: f.all.top5, color: RISK_COLORS[3], note: '5% ô rủi ro nhất cả nước mỗi ngày' },
         ]
-        if (kl) out.push({ name: `${Math.round(kl.ty_le_dien_tich * 100)}% rủi ro nhất`, area: kl.ty_le_dien_tich, cap: kl.recall, color: RISK_COLORS[2], note: 'bằng diện tích Kiểm lâm báo cấp ≥ III' })
+        if (kl) out.push({ name: `${Math.round(kl.ty_le_dien_tich * 100)}% rủi ro nhất`, area: kl.ty_le_dien_tich, cap: kl.recall, color: RISK_COLORS[2], note: 'bằng diện tích Kiểm lâm mô phỏng (Nesterov) báo cấp ≥ III' })
         return out
       })
       .catch(() => null)
@@ -68,7 +68,7 @@ function CaptureTiers() {
   if (!t) return null
   return (
     <div title="Tính trên dữ liệu kiểm tra 2025→ (mô hình chưa từng thấy), dự báo trước 1 ngày. Diện tích theo dõi càng rộng càng bắt được nhiều đám cháy, nhưng phải đi kiểm tra nhiều ô hơn.">
-      <div className="mb-0.5 text-[10.5px] font-semibold text-[#1F2937]">Diện tích theo dõi → % cháy thật bắt được</div>
+      <div className="mb-0.5 text-[10.5px] font-semibold text-[#1F2937]">Diện tích theo dõi → % ô điểm nhiệt rừng bắt được</div>
       {t.map((x) => (
         <div key={x.name} className="flex items-center gap-1.5 leading-[15px]" title={x.note}>
           <span className="w-[86px] shrink-0 truncate text-[#374151]">{x.name}</span>
@@ -291,7 +291,7 @@ function ProvinceRiskTable({ pm, onPick, picked, fitRef, rows }: {
               {head('province', 'Tỉnh', false)}
               {head('alerts_7d', 'Cảnh báo', true, 'Tổng số ô cảnh báo của tỉnh trong 7 ngày (ô-ngày)')}
               {head('p_max', 'P cao nhất', true, 'Xác suất cháy cao nhất của một ô trong tỉnh, 7 ngày tới')}
-              {head('nesterov_ge3', 'KL ≥III', true, 'Số ô có rừng Kiểm lâm (Nesterov) xếp cấp III trở lên, ngày phát bản tin')}
+              {head('nesterov_ge3', 'KL ≥III', true, 'Số ô có rừng Kiểm lâm mô phỏng (Nesterov, không phải bản tin chính thức) xếp cấp III trở lên, ngày phát bản tin')}
             </tr>
           </thead>
           <tbody>
@@ -382,8 +382,8 @@ export function OverviewPage({ status, onGo }: { status: V4StatusResponse | null
           <StatCard icon={Scale} tint="green" loading={!pm.data && !pm.err}
             value={totals ? num(totals.nesterov_ge3) : '—'} unit="ô"
             badge={totals ? pct(totals.nesterov_ge3 / totals.cells, 0) : undefined} badgeTitle="Tỉ lệ diện tích cả nước"
-            label="Ô cấp ≥ III kiểu Kiểm lâm (Nesterov)"
-            help="Để đối chiếu: số ô có rừng mà công thức cấp cháy truyền thống của Kiểm lâm (chỉ số Nesterov, cấp I–V) xếp từ cấp III trở lên. Kiểm lâm cảnh báo diện rất rộng; mô hình chọn lọc hơn." />
+            label="Ô KL mô phỏng cấp ≥ III"
+            help="Để đối chiếu: số ô có rừng mà công thức cấp cháy truyền thống của Kiểm lâm (chỉ số Nesterov, cấp I–V), tái lập trên ô 0,1°, xếp từ cấp III trở lên. Đây là mô phỏng, không phải bản tin chính thức của Cục Kiểm lâm. Cách tính này cảnh báo diện rất rộng; mô hình chọn lọc hơn." />
         </div>
         <Card
           className="h-[58dvh] lg:h-auto"
@@ -423,7 +423,7 @@ export function OverviewPage({ status, onGo }: { status: V4StatusResponse | null
           className={`${sheet.tab === 'week' ? 'max-lg:hidden' : ''} max-lg:flex-1`}
           title="Tỉnh nguy cơ nhất"
           bodyClass="flex flex-col"
-          help="Cảnh báo = tổng số ô cảnh báo của tỉnh trong 7 ngày. P cao nhất = xác suất cháy cao nhất của một ô trong tỉnh. KL ≥III = số ô Kiểm lâm (Nesterov) xếp cấp III trở lên. Vạch màu = mức cao nhất trong 7 ngày. Bấm tiêu đề cột để sắp xếp, bấm một tỉnh để bản đồ bay tới."
+          help="Cảnh báo = tổng số ô cảnh báo của tỉnh trong 7 ngày. P cao nhất = xác suất cháy cao nhất của một ô trong tỉnh. KL ≥III = số ô Kiểm lâm mô phỏng (Nesterov, không phải bản tin chính thức) xếp cấp III trở lên. Vạch màu = mức cao nhất trong 7 ngày. Bấm tiêu đề cột để sắp xếp, bấm một tỉnh để bản đồ bay tới."
           right={<button className="text-[11px] font-semibold text-[#0B3D2E] hover:underline" onClick={() => onGo('v4-provinces')}>tất cả tỉnh →</button>}
         >
           {pm.data ? <ProvinceRiskTable pm={pm.data} onPick={pickProvince} picked={picked} fitRef={provRef} rows={provRows} /> : <LoadState err={pm.err} rows={8} />}
@@ -645,7 +645,7 @@ function ProvinceTable({ rows, dates }: { rows: V4ProvinceMatrix['provinces']; d
           <th className="w-[26%] text-left font-medium">Tỉnh</th>
           {dates.map((d) => <th key={d} className="font-medium">{dayLabel(d).split(' ')[1]}</th>)}
           <th className="font-medium">7 ngày</th>
-          <th className="w-[13%] font-medium" title="Số ô cấp Nesterov ≥ III (cách của Kiểm lâm) tại ngày as-of">KL ≥III</th>
+          <th className="w-[13%] font-medium" title="Số ô cấp Nesterov ≥ III (Kiểm lâm mô phỏng, không phải bản tin chính thức) tại ngày as-of">KL ≥III</th>
         </tr>
       </thead>
       <tbody>
@@ -681,7 +681,7 @@ export function ProvincesPage() {
     <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-2 lg:h-full">
       <div className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-2">
         <Card title={`34 tỉnh × 7 ngày tới (bản tin ${pm.data.as_of}) — số trong ô = số ô 0,1° vượt ngưỡng cảnh báo; màu = mức cao nhất trong tỉnh`}
-          help="Mỗi hàng là một tỉnh, mỗi cột là một ngày. Số = bao nhiêu ô lưới 0,1° của tỉnh vượt ngưỡng cảnh báo hôm đó (trống = 0). Màu = mức nguy cơ cao nhất trong tỉnh hôm đó. KL ≥III = số ô Kiểm lâm sẽ xếp cấp III trở lên (để đối chiếu).">
+          help="Mỗi hàng là một tỉnh, mỗi cột là một ngày. Số = bao nhiêu ô lưới 0,1° của tỉnh vượt ngưỡng cảnh báo hôm đó (trống = 0). Màu = mức nguy cơ cao nhất trong tỉnh hôm đó. KL ≥III = số ô Kiểm lâm mô phỏng (Nesterov) xếp cấp III trở lên (để đối chiếu, không phải bản tin chính thức).">
           <ProvinceTable rows={rows.slice(0, half)} dates={pm.data.dates} />
         </Card>
         <Card title="(tiếp)">
@@ -696,8 +696,8 @@ export function ProvincesPage() {
         </label>
         <RiskLegend />
         <span className="text-[11px] text-[#64748B]">
-          KL ≥III = số ô có rừng ở cấp nguy cơ Nesterov ≥ III (cách cảnh báo của Kiểm lâm, pcccr.vn) để đối chiếu:
-          toàn quốc {num(pm.data.totals.nesterov_ge3)} ô so với {pm.data.totals.alerts_per_lead[0]} ô v4 cảnh báo ngày mai.
+          KL ≥III = số ô có rừng ở cấp nguy cơ Nesterov ≥ III (Kiểm lâm mô phỏng theo cách cảnh báo của pcccr.vn, không phải bản tin chính thức) để đối chiếu:
+          toàn quốc {num(pm.data.totals.nesterov_ge3)} ô so với {pm.data.totals.alerts_per_lead[0]} ô mô hình cảnh báo ngày mai.
         </span>
       </div>
     </div>

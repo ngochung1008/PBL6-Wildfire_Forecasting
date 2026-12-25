@@ -347,7 +347,7 @@ function WeatherCard({ r }: { r: LookupResult }) {
   if (!w) return null
   const items: Array<[string, string, string?]> = [
     ['FWI', `${w.fwi}`, `cao hơn ${w.fwi_pct_nat}% ô cả nước`],
-    ['Nesterov', `cấp ${ROMAN[w.nesterov_class]}`, `${num(w.nesterov)} (cách Kiểm lâm)`],
+    ['Nesterov', `cấp ${ROMAN[w.nesterov_class]}`, `${num(w.nesterov)} (KL mô phỏng)`],
     ['Ngày không mưa', `${w.dry_days}`, `mưa as-of ${w.rain24} mm`],
     ['Ẩm thấp nhất', `${w.rh_min}%`, `gió ${w.wind_max} km/h · ${w.t_max}°C`],
     ['Lịch sử cháy', `${w.clim_pct_nat}%`, 'phân vị cả nước, mùa này'],

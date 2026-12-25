@@ -81,12 +81,12 @@ export const TAB_SUBTITLES: Partial<Record<TabId, string>> = {
   'v4-overview': 'Bức tranh nguy cơ cháy rừng toàn quốc cho ngày mai và 7 ngày tới',
   'v4-forecast': 'Bản đồ dự báo từng ngày, lưới 0,1° / 0,05° và điểm ảnh 1 km',
   'v4-hotspots': 'Điểm cháy vệ tinh NASA VIIRS/MODIS 12–72 giờ qua',
-  'v4-provinces': '34 tỉnh × 7 ngày: số ô cảnh báo và cấp Nesterov kiểu Kiểm lâm',
-  'v4-kiemlam': 'Cùng diện tích cảnh báo: mô hình bắt được bao nhiêu đám cháy so với Kiểm lâm',
-  'v4-verify': 'Bắt cháy thật theo cỡ đám cháy, F1, PR-AUC theo tầm dự báo',
-  'v4-hindcast': 'Che dữ liệu tương lai, dự báo lại một ngày đã qua và đối chiếu cháy thật',
+  'v4-provinces': '34 tỉnh × 7 ngày: số ô cảnh báo và cấp Nesterov (Kiểm lâm mô phỏng)',
+  'v4-kiemlam': 'Cùng diện tích cảnh báo: mô hình bắt được bao nhiêu ô điểm nhiệt so với Kiểm lâm mô phỏng (Nesterov)',
+  'v4-verify': 'Bắt ô điểm nhiệt rừng theo cỡ đám cháy, F1, PR-AUC theo tầm dự báo',
+  'v4-hindcast': 'Che dữ liệu tương lai, dự báo lại một ngày đã qua (mô hình lõi, không NWP) và đối chiếu điểm nhiệt rừng VIIRS',
   'v4-lookup': 'Một vụ cháy (hay một nơi + ngày bất kỳ): mô hình đã nói gì 1–3 ngày trước, vệ tinh thấy gì, có tin báo không',
-  'v4-evaluation': 'Bằng chứng cho hội đồng: kiến trúc, PR/ROC/hiệu chuẩn, so với Kiểm lâm, vì sao giữ v5.0, chấm có dung sai',
+  'v4-evaluation': 'Bằng chứng cho hội đồng: kiến trúc, PR/ROC/hiệu chuẩn, so với Kiểm lâm mô phỏng, vì sao giữ v5.0, chấm có dung sai',
   'v4-evalmap': 'Ngày thật trong test: cảnh báo VNFire, điểm nhiệt VIIRS và vụ báo chí trên cùng bản đồ, kéo ngưỡng để thấy đánh đổi',
   'v4-limits': 'Mô hình yếu ở đâu: vụ cháy báo chí, miền Bắc, cháy mới bùng — và v5.0 đã sửa được gì',
   'multi-verify': 'Ảnh/webcam + vệ tinh + khí dung + dự báo: ≥ 2 nguồn độc lập mới kết luận',
@@ -172,14 +172,14 @@ export const Sidebar: React.FC<{
                     {active && <span className="absolute -left-2.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#0B3D2E]" />}
                     <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-[#FF6B35]' : 'text-[#9CA3AF] group-hover:text-[#4B5563]'}`} />
                     <span className={`truncate ${mini ? 'md:hidden' : ''}`}>{it.label}</span>
-                    {V3_EQUIVALENT[it.id] && (
+                    {version === 'v3' && V3_EQUIVALENT[it.id] && (
                       <span
-                        title="Trang này có bản mô hình v3 — chọn ở thanh đầu trang"
+                        title="Trang này có bản xem lại của mô hình v3 (lưu trữ, không phải mô hình đang dùng)"
                         className={`ml-auto shrink-0 rounded-md px-1 text-[9px] font-bold leading-4 ${mini ? 'md:hidden' : ''} ${
                           active ? 'bg-white text-[#0B3D2E]' : 'bg-[#F3F4F6] text-[#9CA3AF]'
                         }`}
                       >
-                        +v3
+                        v3
                       </span>
                     )}
                   </button>

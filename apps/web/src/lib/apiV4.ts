@@ -173,7 +173,11 @@ export interface V4VerificationRow {
   pr_auc_climatology: number | null
 }
 
+/** Báo cáo tính sẵn được chấm bằng mô hình nào (backend đối chiếu số của báo cáo với mô hình đang phục vụ). */
+export interface ServedModel { release: string | null; label: string; verified: boolean; note: string }
 export interface V4HindcastResponse {
+  /** mô hình thật sự chạy (backend): hindcast luôn là bản đang phục vụ, phần LÕI (fire_core, không NWP) */
+  model?: { release: string; component: string; nwp: boolean; label: string; note: string }
   as_of: string
   target: string
   lead_days: number
@@ -187,6 +191,8 @@ export interface V4HindcastResponse {
     top_k: number
     alerts: number
     alerts_correct: number
+    /** số ô điểm nhiệt nằm trong vùng cảnh báo (recall = cái này / observed_fire_cells) */
+    fires_detected_by_alerts?: number
     pr_auc_day: number | null
     climatology_pr_auc_day: number | null
     observed_rain_share: number
@@ -199,6 +205,8 @@ export interface V4HindcastResponse {
 
 type Report = { pr_auc?: number; f1?: number; brier_skill_vs_clim?: number; top1pct?: { recall: number } }
 export interface V4SkillResponse {
+  release?: string
+  prev_release?: string
   test_period: [string, string]
   leads: Record<string, Record<string, Report | number>>
   rain: Record<string, { brier_skill_vs_clim?: number; pr_auc?: number }>
@@ -355,7 +363,7 @@ export const apiV4 = {
   skill: () => getJson<V4SkillResponse>('/api/v4/skill'),
   limits: () => getJson<V4LimitsResponse>('/api/v4/limits'),
   provinceMatrix: (asOf?: string) => getJson<V4ProvinceMatrix>(`/api/v4/province-matrix${q({ as_of: asOf })}`),
-  report: <T,>(name: 'compare_kiemlam' | 'f1_explain' | 'fire_capture_check') => getJson<T>(`/api/v4/reports/${name}`),
+  report: <T,>(name: 'compare_kiemlam' | 'f1_explain' | 'fire_capture_check') => getJson<T & { served_model?: ServedModel }>(`/api/v4/reports/${name}`),
   lookupMeta: () => getJson<LookupMeta>('/api/v4/lookup/meta'),
   lookupEvents: (qs: string, year?: number, kind: 'press' | 'satellite_gfa' | 'all' = 'press', limit = 80, tier?: LookupTier | 'all') =>
     getJson<{ items: LookupEvent[]; total: number; tier?: string; tier_counts?: LookupTierCounts }>(

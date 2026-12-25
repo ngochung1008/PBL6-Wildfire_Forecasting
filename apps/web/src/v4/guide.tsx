@@ -25,7 +25,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     purpose: 'Cho biết trong một màn hình: ngày mai ở đâu nguy cơ cháy rừng cao, 7 ngày tới ra sao, và vệ tinh đang thấy gì.',
     who: 'Lãnh đạo, cán bộ trực PCCCR xem mỗi sáng hoặc sau bản tin 18:30 hằng ngày.',
     areas: [
-      { name: '4 thẻ số liệu (trên cùng)', text: 'Số ô cảnh báo ngày mai (nhãn % = tỉ lệ diện tích cả nước); tổng ô cảnh báo 7 ngày tới; số điểm nhiệt vệ tinh 24 giờ qua trên rừng/cây bụi; số ô mà cách tính của Kiểm lâm (chỉ số Nesterov) xếp cấp III trở lên, để đối chiếu.' },
+      { name: '4 thẻ số liệu (trên cùng)', text: 'Số ô cảnh báo ngày mai (nhãn % = tỉ lệ diện tích cả nước); tổng ô cảnh báo 7 ngày tới; số điểm nhiệt vệ tinh 24 giờ qua trên rừng/cây bụi; số ô mà cách tính của Kiểm lâm (chỉ số Nesterov, mô phỏng, không phải bản tin chính thức) xếp cấp III trở lên, để đối chiếu.' },
       { name: 'Bản đồ (trái)', text: `Các ô lưới 0,1° (~11 km) tô màu theo nguy cơ ngày mai. Ô viền đen là 1% ô rủi ro nhất cả nước, nên ưu tiên tuần tra. ${HOTSPOT_NOTE}` },
       { name: 'Nguy cơ 7 ngày tới (phải, trên)', text: 'Mỗi cột là số ô vượt ngưỡng cảnh báo của một ngày, chia theo mức Trung bình / Cao / Rất cao. Cột cao = ngày cần chú ý. Rê chuột lên cột để xem số ô từng mức.' },
       { name: 'Tỉnh nguy cơ nhất (phải, dưới)', text: 'Xếp tỉnh theo số ô cảnh báo trong 7 ngày tới, kèm xác suất cao nhất trong tỉnh. Gõ tên tỉnh để tìm (không dấu cũng được), bấm tiêu đề cột để sắp xếp, bấm một tỉnh để bản đồ bay tới. Trên điện thoại, hai khung này nằm trong ngăn kéo dưới đáy màn hình.' },
@@ -34,7 +34,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
       RISK_SCALE,
       'Xác suất 10–20% đã là CAO với cháy rừng: cháy là sự kiện hiếm, phần lớn ô trong phần lớn ngày không có cháy. Hãy so với "× khí hậu" (gấp bao nhiêu lần mức bình thường của ô đó cùng thời điểm trong năm).',
       'Ít ô cảnh báo vào mùa mưa là bình thường. Mô hình không cố "báo cho có".',
-      'Cảnh báo chỉ phủ khoảng 1,8% diện tích nên chỉ bắt được khoảng 1/4 số đám cháy. Bảng "Diện tích theo dõi" trong chú giải bản đồ cho biết: theo dõi 5% ô rủi ro nhất thì bắt khoảng 1/3, bằng diện tích Kiểm lâm báo cấp ≥ III (~27%) thì bắt khoảng 4/5. Không có cảnh báo KHÔNG có nghĩa là an toàn.',
+      'Cảnh báo chỉ phủ khoảng 1,8% diện tích nên chỉ bắt được khoảng 1/4 số đám cháy. Bảng "Diện tích theo dõi" trong chú giải bản đồ cho biết: theo dõi 5% ô rủi ro nhất thì bắt khoảng 1/3, bằng diện tích Kiểm lâm mô phỏng báo cấp ≥ III (~27%) thì bắt khoảng 4/5. Không có cảnh báo KHÔNG có nghĩa là an toàn.',
     ],
   },
   'v4-forecast': {
@@ -75,7 +75,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     areas: [
       { name: 'Mỗi ô của bảng', text: 'Số trong ô = số ô lưới 0,1° của tỉnh vượt ngưỡng cảnh báo ngày đó. Màu = mức nguy cơ cao nhất trong tỉnh ngày đó (dù có thể chưa tới ngưỡng).' },
       { name: 'Cột "7 ngày"', text: 'Tổng số ô cảnh báo cả tuần.' },
-      { name: 'Cột "KL ≥III"', text: 'Số ô có rừng mà cách tính truyền thống của Kiểm lâm (chỉ số Nesterov) xếp cấp III trở lên, để đối chiếu.' },
+      { name: 'Cột "KL ≥III"', text: 'Số ô có rừng mà cách tính truyền thống của Kiểm lâm (chỉ số Nesterov, mô phỏng, không phải bản tin chính thức) xếp cấp III trở lên, để đối chiếu.' },
     ],
     cautions: [
       RISK_SCALE,
@@ -83,15 +83,15 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     ],
   },
   'v4-kiemlam': {
-    purpose: 'Chứng minh bằng số liệu: nếu cùng cảnh báo một diện tích như nhau, mô hình bắt được nhiều đám cháy thật hơn cách tính cấp cháy của Kiểm lâm hay không.',
+    purpose: 'Chứng minh bằng số liệu: nếu cùng cảnh báo một diện tích như nhau, mô hình bắt được nhiều ô điểm nhiệt rừng (VIIRS) hơn cách tính cấp cháy của Kiểm lâm (mô phỏng Nesterov) hay không.',
     who: 'Hội đồng đánh giá, cơ quan quản lý cân nhắc áp dụng.',
     areas: [
       { name: '3 chỉ số đầu trang', text: 'Bắt được nhiều hơn bao nhiêu khi cùng diện tích; cần bao nhiêu diện tích để bắt bằng Kiểm lâm; tỉ lệ cảnh báo đúng của mỗi bên.' },
       { name: 'Biểu đồ so sánh', text: 'Cho hai bên cảnh báo cùng số ô mỗi ngày, rồi đếm bao nhiêu % ô-ngày có cháy rừng thật (theo vệ tinh) nằm trong vùng cảnh báo.' },
-      { name: 'Bảng theo tháng', text: 'Tháng nào Kiểm lâm báo nhiều mà ít cháy thật, tháng nào mô hình hơn/kém.' },
+      { name: 'Bảng theo tháng', text: 'Tháng nào Kiểm lâm mô phỏng báo nhiều mà ít ô có điểm nhiệt, tháng nào mô hình hơn/kém.' },
     ],
     cautions: [
-      'So sánh trên dữ liệu kiểm tra (năm mô hình chưa từng thấy khi huấn luyện), cháy thật lấy từ vệ tinh.',
+      'So sánh trên dữ liệu kiểm tra (năm mô hình chưa từng thấy khi huấn luyện), điểm nhiệt rừng lấy từ vệ tinh VIIRS.',
       'Cấp Kiểm lâm ở đây được tính lại theo đúng công thức Nesterov (cấp I–V) mà Kiểm lâm dùng, trên các ô có rừng; không phải lấy bản tin đã phát hành của Kiểm lâm. Đã đối chiếu: danh sách tỉnh trùng gần như hoàn toàn với bản đồ cấp cháy của pcccr.vn.',
     ],
   },
@@ -109,13 +109,13 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     ],
   },
   'v4-hindcast': {
-    purpose: 'Thử lại mô hình trên một ngày đã qua: che hết dữ liệu sau ngày đó, dự báo lại, rồi so với cháy thật. Để ai cũng tự kiểm chứng được, không phải tin lời.',
+    purpose: 'Thử lại mô hình trên một ngày đã qua: che hết dữ liệu sau ngày đó, dự báo lại bằng mô hình lõi (không NWP), rồi so với điểm nhiệt rừng VIIRS. Để ai cũng tự kiểm chứng được, không phải tin lời.',
     who: 'Hội đồng, khách hàng muốn tự kiểm tra.',
     areas: [
       { name: 'Chọn ngày', text: 'Chọn ngày phát bản tin (as-of) và ngày cần dự báo, hoặc bấm một ví dụ có sẵn rồi bấm "Dự báo lại".' },
       { name: 'Bản đồ kết quả', text: 'Ô đỏ = mô hình cảnh báo; viền đen = 30 ô rủi ro nhất; chấm đen = nơi thật sự có cháy hôm đó.' },
-      { name: 'Chỉ số', text: 'Số ô cháy thật; bao nhiêu nằm trong top 30; số cảnh báo đúng; PR-AUC của ngày đó so với mức khí hậu.' },
-      { name: 'So với Kiểm lâm cùng ngày', text: 'Cùng ngày đó, cách tính cấp cháy của Kiểm lâm bắt được bao nhiêu.' },
+      { name: 'Chỉ số', text: 'Số ô điểm nhiệt rừng VIIRS (ô 0,1° có ≥ 1 điểm nhiệt trên đất rừng, có thể gồm đốt thực bì; không phải số vụ báo chí); bao nhiêu nằm trong top 30; số ô cảnh báo trúng với P (precision) và R (recall); PR-AUC của ngày đó so với mức khí hậu.' },
+      { name: 'So với Kiểm lâm (mô phỏng) cùng ngày', text: 'Cùng ngày đó, công thức Nesterov tái lập (không phải bản tin chính thức của Cục Kiểm lâm) bắt được bao nhiêu ô điểm nhiệt.' },
     ],
     cautions: [
       '"Che dữ liệu" nghĩa là mọi thông tin sau ngày as-of bị cắt bỏ thật sự trước khi dự báo, nên kết quả giống như dự báo được phát hành đúng ngày đó.',
@@ -128,7 +128,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     areas: [
       { name: '1. Mô hình & quy trình', text: 'Một LightGBM cho mỗi tầm dự báo + hiệu chuẩn isotonic, không phải ensemble. Cách chia dữ liệu, ghi chú tập test đã từng mở ở v6, các chỉ số chính và mốc so sánh.' },
       { name: '2. Đường cong', text: 'Precision–Recall có đánh dấu 4 điểm vận hành và Kiểm lâm; ROC so với khí hậu cháy; hiệu chuẩn xác suất. Nút Test/Val đổi tập.' },
-      { name: '3. So với Kiểm lâm', text: 'Cùng lưới, cùng ngày, cùng nhãn, cùng số ô cảnh báo mỗi ngày với phương pháp Nesterov mô phỏng.' },
+      { name: '3. So với Kiểm lâm (mô phỏng)', text: 'Cùng lưới, cùng ngày, cùng nhãn, cùng số ô cảnh báo mỗi ngày với phương pháp Nesterov mô phỏng.' },
       { name: '4. Vì sao giữ v5.0', text: 'Các bản trộn tăng PR-AUC toàn quốc nhưng làm tụt ĐB sông Hồng, ĐBSCL, Đông Nam Bộ; vụ cháy báo chí có mốc ngẫu nhiên đặt cạnh.' },
       { name: '5. Chấm có dung sai', text: 'Tỷ lệ cảnh báo rơi gần đám cháy thật, luôn đặt cạnh mốc ngẫu nhiên và mốc lặp lại ô cháy hôm qua.' },
     ],
@@ -158,7 +158,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     areas: [
       { name: 'Danh mục / Nhập tự do', text: 'Chọn vụ trong danh mục (tin báo, vụ vệ tinh GFA), hoặc nhập xã/huyện/tỉnh, toạ độ, mã ô và một ngày.' },
       { name: 'Mô hình đã nói gì', text: 'Xác suất, hạng cả nước (1 = rủi ro nhất trong 2.793 ô), hạng trong tỉnh, tầng hiển thị (cảnh báo chính / top 5 % / top 10 %), và ô tốt nhất trong 9 ô quanh đó, cho v4.2 và v5.0.' },
-      { name: 'Vì sao', text: 'Thời tiết, cấp Nesterov (cách Kiểm lâm) và lịch sử cháy của ô tại ngày as-of, kèm vài dòng lý do đơn giản.' },
+      { name: 'Vì sao', text: 'Thời tiết, cấp Nesterov (Kiểm lâm mô phỏng) và lịch sử cháy của ô tại ngày as-of, kèm vài dòng lý do đơn giản.' },
       { name: 'Vệ tinh và tin báo', text: 'Điểm VIIRS/MODIS trong 10 km ± 1 ngày; ghi rõ khi vệ tinh không thấy. Vụ khác trong danh mục gần đó.' },
     ],
     cautions: [
@@ -174,7 +174,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     who: 'Hội đồng, khách hàng muốn biết khi nào không nên dựa vào cảnh báo.',
     areas: [
       { name: 'Vụ cháy có hồ sơ (trái)', text: 'Từng vụ cháy lên báo hoặc được vệ tinh GFA khoanh vùng. "Top x%" = ô của vụ cháy đứng trong x% ô rủi ro nhất cả nước theo dự báo trước 1 ngày; số nhỏ là tốt. So cùng cách xếp hạng với cấp cháy Kiểm lâm và với tần suất cháy bình thường (khí hậu).' },
-      { name: 'Theo vùng (phải, trên)', text: 'So bản cũ v4.2 với bản hiện hành trên cùng dữ liệu kiểm tra. % cháy = phần của vùng trong tổng số ô-ngày cháy. Bắt được = % ô-ngày cháy của vùng nằm trong vùng cảnh báo (xanh: tăng, cam: giảm). Đúng/cảnh báo = trong các ô được cảnh báo, bao nhiêu % có cháy thật. Dòng tô đỏ: vùng nhiều cháy nhưng bắt được dưới 10%.' },
+      { name: 'Theo vùng (phải, trên)', text: 'So bản cũ v4.2 với bản hiện hành trên cùng dữ liệu kiểm tra. % cháy = phần của vùng trong tổng số ô-ngày cháy. Bắt được = % ô-ngày cháy của vùng nằm trong vùng cảnh báo (xanh: tăng, cam: giảm). Đúng/cảnh báo = trong các ô được cảnh báo, bao nhiêu % có điểm nhiệt rừng. Dòng tô đỏ: vùng nhiều cháy nhưng bắt được dưới 10%.' },
       { name: 'Vì sao (phải, dưới)', text: 'Bốn nguyên nhân chính rút từ báo cáo chẩn đoán reports/v5/DIAGNOSIS.md; khung xám tóm tắt v5.0 đã sửa được gì, đổi lại mất gì và còn gì chưa sửa (reports/v5/RELEASE_V5.md).' },
     ],
     cautions: [
@@ -213,7 +213,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     cautions: [],
   },
   'tactical-map': {
-    purpose: 'Phiên bản mô hình cũ (v3): bản đồ nguy cơ cháy hiện tại và +24/48/72 giờ, giữ lại để đối chiếu với v4.',
+    purpose: 'Phiên bản mô hình cũ (v3): bản đồ nguy cơ cháy hiện tại và +24/48/72 giờ, giữ lại để đối chiếu với mô hình hiện hành v5.0.',
     who: 'Người muốn so sánh hai thế hệ mô hình.',
     areas: [
       { name: 'Dải điều khiển', text: 'Dữ liệu lịch sử (chọn ngày cũ) hoặc Trực tuyến; chọn tầm dự báo Kênh A (hiện tại) / +24 / +48 / +72 giờ.' },
@@ -235,7 +235,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     purpose: 'Phiên bản mô hình cũ (v3): các chỉ số hiệu năng đã báo cáo trước đây.',
     who: 'Người muốn so sánh hai thế hệ mô hình.',
     areas: [{ name: 'Bảng và biểu đồ', text: 'Hiệu năng trên dữ liệu ngoài thời gian huấn luyện.' }],
-    cautions: ['Cách chấm của v3 dễ dãi hơn v4, nên con số v3 trông cao hơn. Xem giải thích ở trang "Kiểm chứng số liệu" (v5.0).'],
+    cautions: ['Cách chấm của v3 dễ dãi hơn mô hình hiện hành, nên con số v3 trông cao hơn. Xem giải thích ở trang "Kiểm chứng số liệu" (v5.0).'],
   },
   'real-fires': {
     purpose: 'Phiên bản mô hình cũ (v3): đối chứng với các vụ cháy rừng lớn có báo chí đưa tin.',

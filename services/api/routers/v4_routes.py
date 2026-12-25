@@ -254,9 +254,16 @@ def hindcast(as_of: str, target: str, top: int = Query(30, ge=1, le=500)) -> dic
     except FileNotFoundError as exc:
         raise HTTPException(503, f"Thiếu feature cube hoặc mô hình v4: {exc}") from exc
     try:
-        return run(as_of, target=target, top=top, strict=True, store=store, fc=fc)
+        out = run(as_of, target=target, top=top, strict=True, store=store, fc=fc)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
+    rel = fc.meta.get("release") or "v4"
+    # Hindcast chỉ chạy mô hình LÕI (fire_core): không có lưu trữ dự báo thời tiết cho ngày quá khứ. Bản tin hằng ngày
+    # (vnfire/ops/daily.py) dùng thêm NWP (fire_nwp) cho 1–7 ngày, nên điểm ở đây không trùng hẳn bản tin đã phát.
+    out["model"] = {"release": rel, "component": "fire_core", "nwp": False, "label": f"{rel} lõi",
+                    "note": f"Mô hình {rel} lõi (không dùng dự báo thời tiết NWP): ngày quá khứ không có lưu trữ dự báo "
+                            "thời tiết. Bản tin hằng ngày dùng thêm NWP nên điểm có thể khác bản tin đã phát."}
+    return out
 
 
 @router.get("/verification", summary="Thành tích vận hành thật: dự báo đã phát hành được chấm bằng vệ tinh")
@@ -369,6 +376,33 @@ def limits(lead: int = Query(1, ge=1, le=30)) -> dict[str, Any]:
 REPORTS_WHITELIST = {"compare_kiemlam", "f1_explain", "fire_capture_check"}
 
 
+def _report_model(name: str, r: dict) -> dict:
+    """Báo cáo tính sẵn được chấm bằng mô hình NÀO? Không tin nhãn ghi trong file (f1_explain.json ghi cứng "v4.2");
+    so con số của báo cáo với mô hình đang phục vụ: ngưỡng F1 lead 1 của fire_core (compare_kiemlam, fire_capture_check)
+    hoặc F1 dòng A với F1 fire_core lead 1 trong evaluation_v4.json (f1_explain)."""
+    meta = _model_meta()
+    rel = meta.get("release") or "v4"
+    try:
+        thr_now = float(meta["thresholds"]["fire_core"]["1"])
+    except (KeyError, TypeError, ValueError):
+        thr_now = None
+    thr = (r.get("v4_nguong_F1") or {}).get("threshold") if name == "compare_kiemlam" else r.get("threshold")
+    match = None
+    if thr is not None and thr_now is not None:
+        match = abs(float(thr) - thr_now) < 5e-4
+    elif name == "f1_explain":
+        ev = _read_json(REPORTS_V4 / "evaluation_v4.json") or {}
+        f1_now = ((ev.get("leads") or {}).get("1") or {}).get("v4_fire_core", {}).get("f1")
+        rows = list((r.get("rows") or {}).values())
+        if f1_now is not None and rows:
+            match = abs(float(rows[0].get("f1", -1)) - float(f1_now)) < 1e-3 and ev.get("release") == rel
+    if match:
+        return {"release": rel, "label": f"{rel} lõi", "verified": True,
+                "note": f"Tính bằng mô hình {rel} lõi (fire_core, không NWP); đã đối chiếu với mô hình đang phục vụ."}
+    return {"release": None, "label": "mô hình cũ", "verified": False,
+            "note": "Không khớp mô hình đang phục vụ: báo cáo có thể được tính bằng bản cũ, cần chạy lại."}
+
+
 @router.get("/reports/{name}", summary="Báo cáo kiểm định đã tính sẵn (so với Kiểm lâm, giải thích F1, bắt cháy thật)")
 def report(name: str) -> dict[str, Any]:
     if name not in REPORTS_WHITELIST:
@@ -376,7 +410,7 @@ def report(name: str) -> dict[str, Any]:
     r = _read_json(REPORTS_V4 / f"{name}.json")
     if r is None:
         raise HTTPException(404, f"Chưa chạy scripts/{name}.py")
-    return r
+    return {**r, "served_model": _report_model(name, r)}
 
 
 # ───────── Giai đoạn 3: trang "Đánh giá mô hình" + "Bản đồ đánh giá" (chỉ đọc một nguồn số liệu chuẩn) ─────────

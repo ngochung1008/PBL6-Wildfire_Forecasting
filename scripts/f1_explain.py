@@ -95,7 +95,7 @@ def best_thr(p: np.ndarray, y: np.ndarray) -> float:
     return float(p[o][int(np.argmax(f1))])
 
 
-out = {"test": [str(TEST_START), str(store.dates[-1].date())], "model": "fire_core (v4.2, không NWP)", "rows": {}}
+out = {"test": [str(TEST_START), str(store.dates[-1].date())], "model": f"fire_core ({fc.meta.get('release', 'v4')}, không NWP)", "rows": {}}
 t0_val = np.arange(a_val - 1, b_val - 2)  # mọi ngày đích nằm trong 2024
 t0_test = np.arange(a_test - 1, nT - 1)
 for name, window, blocks in [("A. 0,1° · đúng 1 ngày", 1, False), ("B. 0,1° · trong 3 ngày", 3, False),

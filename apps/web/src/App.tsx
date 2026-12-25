@@ -158,7 +158,7 @@ export default function App() {
         `ERA5 đến ${latest.data?.era5_last_day ?? '—'}`,
         `VIIRS đến ${latest.data?.firms_nrt_last_day ?? '—'}`,
       ]
-    : ['Chưa kết nối API v4']
+    : ['Chưa kết nối API']
 
   const versionSwitch = (
     <div className="flex items-center gap-2">
@@ -173,7 +173,7 @@ export default function App() {
               type="button"
               disabled={disabled}
               onClick={() => setVersion(v)}
-              title={disabled ? 'Trang này chỉ có ở mô hình v4' : VERSION_INFO[v].desc}
+              title={disabled ? 'Trang này không có bản lưu trữ của mô hình v3' : VERSION_INFO[v].desc}
               className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-35 sm:px-3 ${
                 on ? (v === 'v4' ? 'bg-[#0B3D2E] text-white shadow-sm' : 'bg-[#4B5563] text-white shadow-sm') : 'text-[#4B5563] hover:bg-white'
               }`}

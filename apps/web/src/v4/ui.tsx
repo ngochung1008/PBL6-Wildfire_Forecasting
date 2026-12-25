@@ -78,11 +78,12 @@ export function Card({ title, right, children, className = '', bodyClass = '', h
     <section className={`flex min-h-0 min-w-0 flex-col rounded-2xl border border-[#EEF0F3] bg-white ${SOFT_SHADOW} ${className}`}>
       {(title || right) && (
         <header className="flex shrink-0 items-center justify-between gap-2 px-3.5 pb-1.5 pt-2.5">
-          <h3 className="flex min-w-0 items-center gap-2 text-[13.5px] font-bold tracking-tight text-[#1F2937]">
-            <span className="truncate">{title}</span>
-            {help && <HelpTip text={help} />}
+          <h3 className="flex min-w-0 items-center gap-2 text-[13.5px] font-bold leading-snug tracking-tight text-[#1F2937]">
+            {/* xuống dòng (tối đa 2) thay vì cắt "…": tiêu đề là kết luận của thẻ, không được mất chữ */}
+            <span className="line-clamp-2" title={typeof title === 'string' ? title : undefined}>{title}</span>
+            {help && <span className="shrink-0"><HelpTip text={help} /></span>}
           </h3>
-          {right}
+          {right && <div className="shrink-0">{right}</div>}
         </header>
       )}
       <div ref={bodyRef} className={`scroll-slim min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3.5 pb-2.5 pt-1 ${bodyClass}`}>{children}</div>
@@ -172,7 +173,9 @@ export function usePager<T>(items: T[], perPage: number) {
   return { view, bar, page, offset: page * perPage }
 }
 
-export const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? '—' : `${(v * 100).toFixed(d)}%`)
+// Số kiểu Việt: dấu phẩy thập phân (20,4%), dấu chấm nghìn (2.429).
+export const pct = (v: number | null | undefined, d = 1) => (v === null || v === undefined || Number.isNaN(v) ? '—' : `${(v * 100).toFixed(d).replace('.', ',')}%`)
+export const dec = (v: number | null | undefined, d = 3) => (v === null || v === undefined || Number.isNaN(v) ? '—' : v.toFixed(d).replace('.', ','))
 export const num = (v: number | null | undefined, d = 0) =>
   v === null || v === undefined || Number.isNaN(v) ? '—' : v.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d })
 

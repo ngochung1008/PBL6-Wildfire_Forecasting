@@ -27,6 +27,8 @@ const SPLIT_LABEL: Record<Split, string> = { test: 'test 2025–2026', val: 'val
 
 // ───────────────────────────── định dạng số kiểu Việt Nam ─────────────────────────────
 const fp = (v: number | null | undefined, d = 1) => (v == null || Number.isNaN(v) ? '—' : `${(v * 100).toFixed(d).replace('.', ',')} %`)
+// Nhãn điểm vận hành trong JSON canonical ghi "Kiểm lâm": hiển thị rõ là mô phỏng (không sửa file canonical).
+const opLabel = (l: string) => l.replace(/Kiểm lâm/g, 'KL mô phỏng')
 const fx = (v: number | null | undefined, d = 3) => (v == null || Number.isNaN(v) ? '—' : v.toFixed(d).replace('.', ','))
 const fn = (v: number | null | undefined, d = 0) =>
   v == null || Number.isNaN(v) ? '—' : v.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d })
@@ -397,7 +399,7 @@ function EvalMapInner({ sum }: { sum: EvalSummary }) {
             {sum.operating_points.map((o) => (
               <button key={o.id} type="button" onClick={() => applyOp(o)} title={o.desc}
                 className={`rounded-lg border px-2 py-1 text-left leading-tight ${activeOp?.id === o.id ? 'border-[#B91C1C] bg-[#FEF2F2]' : 'border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]'}`}>
-                <div className="text-[12.5px] font-bold text-[#111827]">{o.label}</div>
+                <div className="text-[12.5px] font-bold text-[#111827]">{opLabel(o.label)}</div>
                 <div className="font-mono-num text-[11.5px] text-[#4B5563]">~{fn(o[split].cells_day)} ô/ngày</div>
               </button>
             ))}
@@ -446,7 +448,7 @@ export function EvaluationPage() {
           options={[
             { v: 'model', label: '1. Mô hình & quy trình' },
             { v: 'curves', label: '2. Đường PR · ROC · hiệu chuẩn' },
-            { v: 'kiemlam', label: '3. So với Kiểm lâm' },
+            { v: 'kiemlam', label: '3. So với Kiểm lâm (mô phỏng)' },
             { v: 'why', label: '4. Vì sao giữ v5.0' },
             { v: 'tol', label: '5. Chấm có dung sai' },
           ]}
@@ -536,7 +538,7 @@ function CurvesView({ sum, split }: { sum: EvalSummary; split: Split }) {
   const h = sum.headline[split]
   const pr = c.pr.map(([x, y]) => ({ x, y }))
   const prOther = sum.curves[other].pr.map(([x, y]) => ({ x, y }))
-  const ops = sum.operating_points.map((o) => ({ x: o[split].R, y: o[split].P, name: o.label }))
+  const ops = sum.operating_points.map((o) => ({ x: o[split].R, y: o[split].P, name: opLabel(o.label) }))
   const kl = sum.kiemlam[split][0]
   const klPt = [{ x: kl.kl_R, y: kl.kl_P, name: 'Kiểm lâm ≥ III (mô phỏng)' }]
   const roc = c.roc_v50.map(([x, y]) => ({ x, y }))
@@ -564,8 +566,8 @@ function CurvesView({ sum, split }: { sum: EvalSummary; split: Split }) {
           </ResponsiveContainer>
         </div>
         <p className="pt-1 text-[12px] leading-snug text-[#4B5563]">
-          Chấm đen: {sum.operating_points.map((o) => `${o.label} (R ${fp(o[split].R, 0)}, P ${fp(o[split].P, 0)})`).join('; ')}.
-          Ô vuông xám: Kiểm lâm cấp ≥ III (R {fp(kl.kl_R, 0)}, P {fp(kl.kl_P, 1)}).
+          Chấm đen: {sum.operating_points.map((o) => `${opLabel(o.label)} (R ${fp(o[split].R, 0)}, P ${fp(o[split].P, 0)})`).join('; ')}.
+          Ô vuông xám: Kiểm lâm mô phỏng cấp ≥ III (R {fp(kl.kl_R, 0)}, P {fp(kl.kl_P, 1)}).
         </p>
       </Card>
       <Card title={<span className="text-[14px]">ROC · {fx(h.roc_v50)} (khí hậu {fx(h.roc_clim)})</span>} bodyClass="flex flex-col !overflow-hidden">
@@ -596,7 +598,7 @@ function CurvesView({ sum, split }: { sum: EvalSummary; split: Split }) {
               <YAxis type="number" domain={[0, calMax]} tick={axisStyle} tickFormatter={(v) => `${Math.round(v * 100)}`} width={34} />
               <Tooltip formatter={(val: number, name: string) => (name === 'n' ? fn(val) : fp(val, 2))} labelFormatter={(v) => `Dự báo TB ${fp(Number(v), 2)}`} />
               <ReferenceLine segment={[{ x: 0, y: 0 }, { x: calMax, y: calMax }]} stroke={COL.other} strokeDasharray="4 4" label={{ value: 'hoàn hảo', position: 'insideTopLeft', style: { fontSize: 11, fill: '#6B7280' } }} />
-              <Line dataKey="y" name="Tỷ lệ cháy thật trong nhóm" stroke={COL.v50} strokeWidth={2.5} dot={{ r: 4, fill: COL.v50 }} isAnimationActive={false} />
+              <Line dataKey="y" name="Tỷ lệ ô có điểm nhiệt trong nhóm" stroke={COL.v50} strokeWidth={2.5} dot={{ r: 4, fill: COL.v50 }} isAnimationActive={false} />
               <Legend verticalAlign="top" align="left" wrapperStyle={{ fontSize: 12, paddingBottom: 4 }} />
             </ComposedChart>
           </ResponsiveContainer>
@@ -796,7 +798,7 @@ function TolView({ sum, split }: { sum: EvalSummary; split: Split }) {
   const e = t.events
   return (
     <div className="grid min-h-0 grid-cols-1 gap-3 lg:h-full lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <Card title={<span className="text-[15px]">Bao nhiêu % cảnh báo rơi gần một đám cháy thật? ({SPLIT_LABEL[split]})</span>}>
+      <Card title={<span className="text-[15px]">Bao nhiêu % cảnh báo rơi gần một ô điểm nhiệt rừng? ({SPLIT_LABEL[split]})</span>}>
         <div className="space-y-4 pt-1">
           <HBar label={`VNFire v5.0, ngưỡng Max F1 (${fn(r.v50_f1.alerts_day)} ô/ngày)`} value={r.v50_f1.b_P_alert_tol} color={COL.v50} text={fp(r.v50_f1.b_P_alert_tol, 1)} />
           <HBar label={`Lặp lại ô cháy hôm qua (${fn(r.persistence.alerts_day)} ô/ngày)`} value={r.persistence.b_P_alert_tol} color="#F59E0B" text={fp(r.persistence.b_P_alert_tol, 1)} />

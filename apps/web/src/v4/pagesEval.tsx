@@ -3,7 +3,10 @@ import React, { useMemo, useState } from 'react'
 import { apiV4, RISK_COLORS, type V4HindcastResponse, type V4LimitsEvent, type V4LimitsResponse, type V4SkillResponse, type V4VerificationRow } from '../lib/apiV4'
 import { MapCanvas, type MapCell, type MapPoint } from './MapCanvas'
 import { useLoad } from './pagesMain'
-import { Bar, Card, Empty, Kpi, LoadState, Seg, addDays, num, pct, useFitRows, usePager } from './ui'
+import { Bar, Card, Empty, Kpi, LoadState, Seg, addDays, dec, num, pct, useFitRows, usePager } from './ui'
+
+const FIRE_CELL_HELP = 'Số ô lưới 0,1° (~11 km) có ≥ 1 điểm nhiệt VIIRS trên đất rừng trong ngày; có thể gồm đốt thực bì, không phải số vụ cháy báo chí'
+const KL_NOTE = 'Kiểm lâm (mô phỏng) = công thức Nesterov cấp I–V tái lập trên ô 0,1°, không phải bản tin chính thức của Cục Kiểm lâm'
 
 type Score = { o_canh_bao_moi_ngay: number; ty_le_dien_tich: number; bat_duoc: number; recall: number; precision: number; f1: number }
 interface CompareKL {
@@ -30,28 +33,30 @@ export function KiemLamPage() {
   const months = Object.entries(d.theo_thang_cap3)
   const maxKL = Math.max(...months.map(([, m]) => m.kl_o_canh_bao_ngay))
   const g3 = d.rows['≥ cấp III']
+  // Tên mô hình lấy từ backend (đối chiếu ngưỡng của báo cáo với mô hình đang phục vụ), không ghi cứng "v4".
+  const M = d.served_model?.label ?? 'Mô hình'
   return (
     <div className="grid min-h-0 grid-cols-1 gap-3 lg:h-full lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <div className="grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-3">
         <div className="grid grid-cols-3 gap-2">
-          <Kpi label="Cùng diện tích" value={`${g3?.v4_bat_them ?? '—'}`} tone="red" hint="v4 bắt nhiều cháy hơn (cấp ≥ III)" help="Cho mô hình cảnh báo đúng bằng số ô mà Kiểm lâm xếp cấp ≥ III mỗi ngày, rồi đếm số ô-ngày có cháy rừng thật mà mỗi bên bắt được. Con số = mô hình bắt nhiều hơn bao nhiêu." />
-          <Kpi help="Để bắt được số đám cháy bằng Kiểm lâm, mô hình chỉ cần cảnh báo bấy nhiêu phần trăm diện tích so với Kiểm lâm. Ít diện tích hơn = lực lượng tuần tra tập trung hơn." label="Bắt bằng, chỉ cần" value={`${pct(g3?.v4_bat_bang_dien_tich_bang, 0)} diện tích`} tone="green"
+          <Kpi label="Cùng diện tích" value={`${g3?.v4_bat_them ?? '—'}`.replace('.', ',')} tone="red" hint="so với KL mô phỏng ≥ III" help="Cho mô hình cảnh báo đúng bằng số ô mà Kiểm lâm mô phỏng (Nesterov) xếp cấp ≥ III mỗi ngày, rồi đếm số ô-ngày có điểm nhiệt rừng VIIRS mà mỗi bên bắt được. Con số = mô hình bắt nhiều hơn bao nhiêu." />
+          <Kpi help="Để bắt được số ô điểm nhiệt bằng Kiểm lâm mô phỏng, mô hình chỉ cần cảnh báo bấy nhiêu phần trăm diện tích so với Kiểm lâm. Ít diện tích hơn = lực lượng tuần tra tập trung hơn." label="Bắt bằng, chỉ cần" value={`${pct(g3?.v4_bat_bang_dien_tich_bang, 0)} diện tích`} tone="green"
             hint={`${g3?.v4_bat_bang_chi_can_o_moi_ngay} so với ${num(g3?.kiem_lam_nesterov.o_canh_bao_moi_ngay)} ô/ngày`} />
-          <Kpi help="Trong các ô được cảnh báo, bao nhiêu % thật sự có cháy rừng. Số trước: mô hình (ở ngưỡng cảnh báo); số sau: Kiểm lâm cấp ≥ III." label="Cảnh báo đúng" value={`${pct(d.v4_nguong_F1.precision, 0)} / ${pct(g3?.kiem_lam_nesterov.precision, 1)}`}
-            hint="v4 / Kiểm lâm cấp ≥ III" />
+          <Kpi help="Trong các ô được cảnh báo, bao nhiêu % có điểm nhiệt rừng VIIRS (precision). Số trước: mô hình (ở ngưỡng cảnh báo); số sau: Kiểm lâm mô phỏng cấp ≥ III." label="Cảnh báo đúng (P)" value={`${pct(d.v4_nguong_F1.precision, 0)} / ${pct(g3?.kiem_lam_nesterov.precision, 1)}`}
+            hint={`${M} / KL mô phỏng`} />
         </div>
-        <Card title="Cùng số ô cảnh báo mỗi ngày, mỗi bên bắt được bao nhiêu % ô-ngày có cháy rừng?" help="So sánh công bằng: hai bên cảnh báo cùng một diện tích. Thanh dài hơn = bắt được nhiều đám cháy thật hơn. Tính trên dữ liệu kiểm tra từ 2025 (mô hình chưa từng thấy khi huấn luyện), cháy thật lấy từ vệ tinh.">
+        <Card title="Cùng số ô cảnh báo mỗi ngày, mỗi bên bắt được bao nhiêu % ô-ngày có điểm nhiệt rừng?" help="So sánh công bằng: hai bên cảnh báo cùng một diện tích. Thanh dài hơn = bắt được nhiều ô điểm nhiệt rừng hơn. Tính trên dữ liệu kiểm tra từ 2025 (mô hình chưa từng thấy khi huấn luyện), điểm nhiệt lấy từ vệ tinh VIIRS. Kiểm lâm ở đây là công thức Nesterov tái lập, không phải bản tin chính thức của Cục Kiểm lâm.">
           <div className="space-y-3 pt-1">
             {levels.map(([name, row]) => (
               <div key={name}>
                 <div className="flex justify-between text-xs">
-                  <b>Kiểm lâm {name}</b>
+                  <b>KL mô phỏng {name}</b>
                   <span className="truncate pl-2 text-[#64748B]">{num(row.kiem_lam_nesterov.o_canh_bao_moi_ngay)} ô/ngày ({pct(row.kiem_lam_nesterov.ty_le_dien_tich, 0)} diện tích)</span>
                 </div>
                 <div className="mt-1 space-y-1">
-                  <div className="grid grid-cols-[90px_1fr] items-center gap-2 text-[11px]"><span>Kiểm lâm</span>
+                  <div className="grid grid-cols-[132px_1fr] items-center gap-2 text-[11px]"><span title={KL_NOTE}>KL (mô phỏng)</span>
                     <Bar value={row.kiem_lam_nesterov.recall} max={1} color={KL} label={pct(row.kiem_lam_nesterov.recall, 0)} /></div>
-                  <div className="grid grid-cols-[90px_1fr] items-center gap-2 text-[11px]"><span className="font-semibold">v4 (cùng số ô)</span>
+                  <div className="grid grid-cols-[132px_1fr] items-center gap-2 text-[11px]"><span className="font-semibold" title={d.served_model?.note}>{M} (cùng số ô)</span>
                     <Bar value={row.v4_cung_dien_tich.recall} max={1} color={V4} label={pct(row.v4_cung_dien_tich.recall, 0)} /></div>
                 </div>
               </div>
@@ -59,20 +64,20 @@ export function KiemLamPage() {
           </div>
         </Card>
         <div className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[11px] leading-snug text-[#64748B]">
-          <b className="text-[#0F172A]">Cách so:</b> pcccr.vn (Cục Lâm nghiệp và Kiểm lâm) cảnh báo cấp III–V theo xã. Bản tin của họ
+          <b className="text-[#0F172A]">Cách so (Kiểm lâm mô phỏng, không phải bản tin chính thức của Cục Kiểm lâm):</b> pcccr.vn (Cục Lâm nghiệp và Kiểm lâm) cảnh báo cấp III–V theo xã. Bản tin của họ
           viết "nhiều ngày không mưa, khô hanh kéo dài", tức chỉ số Nesterov. Danh sách tỉnh cấp IV của họ ngày 21/12/2026 trùng
-          với Nesterov tái lập ở đây. Tái lập trên ô 0,1° có rừng, cùng ngày as-of với v4. Tập kiểm tra {d.test[0]} → {d.test[1]}
+          với Nesterov tái lập ở đây. Tái lập trên ô 0,1° có rừng, cùng ngày as-of với mô hình {M} (không dùng dự báo thời tiết NWP). Tập kiểm tra {d.test[0]} → {d.test[1]}
           ({num(d.so_ngay)} ngày, {num(d.o_ngay_chay)} ô-ngày cháy rừng VIIRS), dự báo cho ngày mai. Nguồn:
           <code className="mx-1">scripts/compare_kiemlam.py</code>.
         </div>
       </div>
-      <Card title="Theo tháng: Kiểm lâm (cấp ≥ III) cảnh báo rất nhiều ô nhưng ít ô thật sự cháy" help="Từng tháng: Kiểm lâm cảnh báo bao nhiêu ô, bao nhiêu ô thật sự cháy, và mô hình bắt được bao nhiêu khi dùng cùng diện tích.">
+      <Card title="Theo tháng: KL mô phỏng (cấp ≥ III) cảnh báo rất nhiều ô nhưng ít ô có điểm nhiệt" help={`Từng tháng: Kiểm lâm mô phỏng (Nesterov) cảnh báo bao nhiêu ô, bao nhiêu ô có điểm nhiệt rừng VIIRS, và mô hình ${M} cảnh báo/đúng bao nhiêu ở ngưỡng cảnh báo của nó. ${KL_NOTE}.`}>
         <table className="w-full text-[11px]">
           <thead>
             <tr className="text-[#64748B]">
-              <th className="text-left font-medium">Tháng</th><th className="text-left font-medium">Ô cảnh báo / ngày (Kiểm lâm)</th>
-              <th className="text-right font-medium">Ô cháy / ngày</th><th className="text-right font-medium">KL đúng</th>
-              <th className="text-right font-medium">v4 cảnh báo</th><th className="text-right font-medium">v4 đúng</th>
+              <th className="text-left font-medium">Tháng</th><th className="text-left font-medium">Ô cảnh báo / ngày (KL mô phỏng)</th>
+              <th className="text-right font-medium" title={FIRE_CELL_HELP}>Ô điểm nhiệt / ngày</th><th className="text-right font-medium">KL đúng</th>
+              <th className="text-right font-medium">{M} cảnh báo</th><th className="text-right font-medium">{M} đúng</th>
             </tr>
           </thead>
           <tbody>
@@ -89,7 +94,7 @@ export function KiemLamPage() {
           </tbody>
         </table>
         <p className="pt-2 text-[11px] leading-snug text-[#64748B]">
-          "Đúng" = tỉ lệ ô cảnh báo có cháy thật. Tháng 11–1, ngưỡng cảnh báo của v4 gần như không bật (ít cháy). Khi đó dùng
+          "Đúng" = tỉ lệ ô cảnh báo có điểm nhiệt rừng VIIRS. Tháng 11–1, ngưỡng cảnh báo của {M} gần như không bật (ít cháy). Khi đó dùng
           <b> danh sách tuần tra</b> (1% ô rủi ro nhất mỗi ngày) ở tab Dự báo 7 ngày.
         </p>
       </Card>
@@ -98,13 +103,14 @@ export function KiemLamPage() {
 }
 
 // ------------------------------------------------------------------------------------------------ Kiểm chứng
-const SKILL_ROWS: Array<{ key: string; label: string }> = [
-  { key: 'v4_fire_nwp_sim', label: 'v4 + dự báo thời tiết' },
-  { key: 'v4_fire_core', label: 'v4 (không dự báo thời tiết)' },
-  { key: 'nesterov_P', label: 'Nesterov (Kiểm lâm)' },
-  { key: 'fwi', label: 'FWI Canada' },
-  { key: 'climatology', label: 'Khí hậu cháy' },
-  { key: 'persistence', label: 'Quán tính' },
+// Khoá 'v4_*' trong evaluation_v4.json là tên cũ: số thật của mô hình đang phục vụ (release lấy từ file).
+const SKILL_ROWS: Array<{ key: string; label: (rel: string) => string; tip?: string }> = [
+  { key: 'v4_fire_nwp_sim', label: (r) => `${r} + NWP (sai số mô phỏng)`, tip: 'Thời tiết dự báo = ERA5 thật cộng sai số Open-Meteo thực nghiệm (mô phỏng), vì 2025 chưa có lưu trữ dự báo thời tiết' },
+  { key: 'v4_fire_core', label: (r) => `${r} lõi (không NWP)` },
+  { key: 'nesterov_P', label: () => 'Nesterov (KL mô phỏng)', tip: 'Kiểm lâm mô phỏng = công thức Nesterov tái lập, không phải bản tin chính thức của Cục Kiểm lâm' },
+  { key: 'fwi', label: () => 'FWI Canada' },
+  { key: 'climatology', label: () => 'Khí hậu cháy' },
+  { key: 'persistence', label: () => 'Quán tính' },
 ]
 
 export function VerifyPage() {
@@ -113,12 +119,16 @@ export function VerifyPage() {
   const sk = useLoad<V4SkillResponse>(() => apiV4.skill(), [])
   const ver = useLoad<{ rows: number; by_lead: V4VerificationRow[] }>(() => apiV4.verification(120), [])
   const leads = sk.data ? Object.keys(sk.data.leads).filter((k) => Number(k) <= 7) : []
+  const rel = sk.data?.release ?? f1.data?.served_model?.release ?? 'Mô hình'
+  const capM = cap.data?.served_model?.label ?? `${rel} lõi`
+  const f1M = f1.data?.served_model?.label ?? `${rel} lõi`
+  const f1A = f1.data ? Object.values(f1.data.rows)[0]?.f1 : undefined
   const capRows: Array<[string, Cap]> = cap.data
     ? [['Tất cả', cap.data.all], ...Object.entries(cap.data.by_size), ...Object.entries(cap.data.by_state)]
     : []
   return (
     <div className="grid min-h-0 grid-cols-1 gap-3 lg:h-full lg:grid-cols-2 lg:grid-rows-2">
-      <Card className="max-lg:max-h-[75dvh]" title="Cháy thật xảy ra: dự báo trước 1 ngày có bắt được không? (test 2025→)" help="Lấy các đám cháy rừng thật (từ vệ tinh, từ 2025), xem bản dự báo trước đó 1 ngày có xếp ô đó vào vùng cảnh báo không. Chia theo cỡ đám cháy: đám càng lớn càng quan trọng.">
+      <Card className="max-lg:max-h-[75dvh]" title={`Ô điểm nhiệt rừng: dự báo trước 1 ngày có bắt được không? (${capM}, test 2025→)`} help={`Lấy các ô-ngày có điểm nhiệt rừng VIIRS từ 2025, xem bản dự báo trước đó 1 ngày của mô hình ${capM} (không NWP) có xếp ô đó vào vùng cảnh báo không. Chia theo cỡ đám cháy: đám càng lớn càng quan trọng. ${FIRE_CELL_HELP}.`}>
         {cap.data ? (
           <table className="w-full text-[11px]">
             <thead><tr className="text-[#64748B]"><th className="text-left font-medium">Loại</th><th className="text-right font-medium">Số ô-ngày</th>
@@ -135,26 +145,26 @@ export function VerifyPage() {
           </table>
         ) : <LoadState err={cap.err} />}
       </Card>
-      <Card className="max-lg:max-h-[75dvh]" title="Vì sao F1 0,23 mà bản cũ ghi 0,44–0,53? Cùng mô hình v4, đổi cách chấm" help="F1 là điểm cân bằng giữa báo sót và báo nhầm (0–1). Con số phụ thuộc rất nhiều vào cách chấm. Bảng này chấm CÙNG một mô hình theo nhiều cách để thấy con số cũ cao vì cách chấm dễ hơn, không phải vì mô hình tốt hơn.">
+      <Card className="max-lg:max-h-[75dvh]" title={`Vì sao F1 ${dec(f1A)} mà bản cũ ghi 0,44–0,53? Cùng mô hình ${f1M}, đổi cách chấm`} help="F1 là điểm cân bằng giữa báo sót và báo nhầm (0–1). Con số phụ thuộc rất nhiều vào cách chấm. Bảng này chấm CÙNG một mô hình theo nhiều cách để thấy con số cũ cao vì cách chấm dễ hơn, không phải vì mô hình tốt hơn.">
         {f1.data ? (
           <>
             <table className="w-full text-[11px]">
               <thead><tr className="text-[#64748B]"><th className="text-left font-medium">Cách chấm</th><th className="text-right font-medium">Tỉ lệ cháy</th>
-                <th className="text-right font-medium">Ngẫu nhiên</th><th className="text-right font-medium">F1 v4</th><th className="text-right font-medium">Bản cũ</th></tr></thead>
+                <th className="text-right font-medium">Ngẫu nhiên</th><th className="text-right font-medium">F1 {f1M}</th><th className="text-right font-medium">Bản cũ</th></tr></thead>
               <tbody>
                 {Object.entries(f1.data.rows).map(([k, v], i) => (
                   <tr key={k} className="border-t border-[#EEF2F7]">
                     <td className="py-[3px]">{k}</td><td className="text-right font-mono-num">{pct(v.positive_rate, 1)}</td>
-                    <td className="text-right font-mono-num">{v.f1_random_all_alert.toFixed(3)}</td>
-                    <td className="text-right font-mono-num font-semibold">{v.f1.toFixed(3)}</td>
+                    <td className="text-right font-mono-num">{dec(v.f1_random_all_alert)}</td>
+                    <td className="text-right font-mono-num font-semibold">{dec(v.f1)}</td>
                     <td className="text-right font-mono-num text-[#64748B]">{['—', '—', '0,442', '0,526'][i] ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             <p className="pt-1 text-[11px] leading-snug text-[#64748B]">
-              Bản cũ chấm trên ô 0,25° (~27 km) với nhãn "cháy trong 2–3 ngày tới". Chấm v4 đúng như vậy thì ngang bản cũ.
-              Số chính của v4 chấm khắt khe nhất: ô 11 km, đúng từng ngày.
+              Bản cũ chấm trên ô 0,25° (~27 km) với nhãn "cháy trong 2–3 ngày tới". Chấm {f1M} đúng như vậy thì ngang bản cũ.
+              Số chính của {f1M} chấm khắt khe nhất: ô 11 km, đúng từng ngày.
             </p>
           </>
         ) : <LoadState err={f1.err} />}
@@ -164,12 +174,12 @@ export function VerifyPage() {
           <table className="w-full text-[11px]">
             <thead><tr className="text-[#64748B]"><th className="text-left font-medium">Phương pháp</th>{leads.map((k) => <th key={k} className="text-right font-medium">+{k} ngày</th>)}</tr></thead>
             <tbody>
-              {SKILL_ROWS.map(({ key, label }) => (
-                <tr key={key} className="border-t border-[#EEF2F7]">
-                  <td className={`py-[3px] ${key.startsWith('v4') ? 'font-semibold' : ''}`}>{label}</td>
+              {SKILL_ROWS.map(({ key, label, tip }) => (
+                <tr key={key} className="border-t border-[#EEF2F7]" title={tip}>
+                  <td className={`py-[3px] ${key.startsWith('v4') ? 'font-semibold' : ''}`}>{label(rel)}</td>
                   {leads.map((k) => {
                     const v = sk.data!.leads[k][key] as { pr_auc?: number } | undefined
-                    return <td key={k} className={`text-right font-mono-num ${key.startsWith('v4') ? 'font-semibold' : ''}`}>{v?.pr_auc !== undefined ? v.pr_auc.toFixed(3) : '—'}</td>
+                    return <td key={k} className={`text-right font-mono-num ${key.startsWith('v4') ? 'font-semibold' : ''}`}>{dec(v?.pr_auc)}</td>
                   })}
                 </tr>
               ))}
@@ -181,7 +191,7 @@ export function VerifyPage() {
         {ver.data?.by_lead?.length ? (
           <table className="w-full text-[11px]">
             <thead><tr className="text-[#64748B]"><th className="text-left font-medium">Tầm</th><th className="text-right font-medium">Số bản tin</th>
-              <th className="text-right font-medium">Ô cháy</th><th className="text-right font-medium">Cảnh báo đúng</th>
+              <th className="text-right font-medium" title={FIRE_CELL_HELP}>Ô điểm nhiệt</th><th className="text-right font-medium">Cảnh báo đúng</th>
               <th className="text-right font-medium">PR-AUC</th><th className="text-right font-medium">Khí hậu</th></tr></thead>
             <tbody>
               {ver.data.by_lead.filter((v) => v.lead <= 7).map((v) => (
@@ -189,8 +199,8 @@ export function VerifyPage() {
                   <td className="py-[3px]">+{v.lead}</td><td className="text-right font-mono-num">{v.forecasts}</td>
                   <td className="text-right font-mono-num">{v.fire_cells}</td>
                   <td className="text-right font-mono-num">{v.alerts_hit}/{v.alerts}</td>
-                  <td className="text-right font-mono-num font-semibold">{v.pr_auc?.toFixed(3) ?? '—'}</td>
-                  <td className="text-right font-mono-num">{v.pr_auc_climatology?.toFixed(3) ?? '—'}</td>
+                  <td className="text-right font-mono-num font-semibold">{dec(v.pr_auc)}</td>
+                  <td className="text-right font-mono-num">{dec(v.pr_auc_climatology)}</td>
                 </tr>
               ))}
             </tbody>
@@ -223,10 +233,10 @@ export function HindcastPage() {
   }
   const cells: MapCell[] = useMemo(() => (hc?.map_cells ?? []).filter((c) => c.alert || c.rank <= 30).map((c) => ({
     id: c.grid_id, lat: c.lat_center, lon: c.lon_center, half: 0.05, level: c.alert ? 4 : 3, p: c.p_fire, ring: c.rank <= 30,
-    tip: `${c.province ?? ''} · ${c.grid_id} · hạng ${c.rank}<br/>P ${pct(c.p_fire, 1)}${c.alert ? ' · cảnh báo' : ''}${c.observed_fire ? '<br/><b>Có cháy thật</b>' : ''}`,
+    tip: `${c.province ?? ''} · ${c.grid_id} · hạng ${c.rank}<br/>P ${pct(c.p_fire, 1)}${c.alert ? ' · cảnh báo' : ''}${c.observed_fire ? '<br/><b>Có điểm nhiệt rừng (VIIRS)</b>' : ''}`,
   })), [hc])
   const fires: MapPoint[] = useMemo(() => (hc?.map_cells ?? []).filter((c) => c.observed_fire).map((c) => ({
-    lat: c.lat_center, lon: c.lon_center, color: '#0F172A', radius: 3, tip: `<b>Cháy thật</b> ${c.province ?? ''} · ${c.grid_id}<br/>Mô hình xếp hạng ${c.rank} · P ${pct(c.p_fire, 1)}${c.alert ? ' · đã cảnh báo' : c.rank <= 30 ? ' · trong top 30' : ''}`,
+    lat: c.lat_center, lon: c.lon_center, color: '#0F172A', radius: 3, tip: `<b>Ô điểm nhiệt rừng (VIIRS)</b> ${c.province ?? ''} · ${c.grid_id}<br/>Mô hình xếp hạng ${c.rank} · P ${pct(c.p_fire, 1)}${c.alert ? ' · đã cảnh báo' : c.rank <= 30 ? ' · trong top 30' : ''}`,
   })), [hc])
   const t = hc?.truth
   const [view, setView] = useState<'fires' | 'top'>('fires')
@@ -259,53 +269,56 @@ export function HindcastPage() {
         ))}
       </div>
       <div className="grid min-h-0 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <Card className="h-[60dvh] lg:h-auto" help="Mô hình chỉ được dùng dữ liệu tới ngày as-of (dữ liệu sau đó bị cắt bỏ), dự báo cho ngày mục tiêu, rồi so với cháy thật. Ô đỏ = cảnh báo; viền đen = 30 ô rủi ro nhất; chấm đen = nơi thật sự có cháy." title={hc ? `Giả sử hôm nay là ${hc.as_of}, dự báo ${hc.target} (trước ${hc.lead_days} ngày)` : 'Mọi dữ liệu sau ngày as-of bị cắt bỏ trước khi dự báo, rồi so với vệ tinh của ngày mục tiêu'} bodyClass="p-1">
+        <Card className="h-[60dvh] lg:h-auto" help={`Mô hình chỉ được dùng dữ liệu tới ngày as-of (dữ liệu sau đó bị cắt bỏ), dự báo cho ngày mục tiêu, rồi so với điểm nhiệt rừng VIIRS của ngày đó. Ô đỏ = cảnh báo; viền đen = 30 ô rủi ro nhất; chấm đen = ô có điểm nhiệt rừng. ${hc?.model?.note ?? ''}`} title={hc ? `Giả sử hôm nay là ${hc.as_of}, dự báo ${hc.target} (trước ${hc.lead_days} ngày) · mô hình ${hc.model?.label ?? '—'}` : 'Mọi dữ liệu sau ngày as-of bị cắt bỏ trước khi dự báo, rồi so với vệ tinh của ngày mục tiêu'} bodyClass="p-1">
           <MapCanvas cells={cells} points={fires} focus={focus} legend={hc ? (
             <div className="space-y-0.5 text-[10.5px] text-[#475569]">
               <div className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: RISK_COLORS[4] }} />Mô hình cảnh báo (vượt ngưỡng)</div>
               <div className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm border-[1.5px] border-[#1E1B4B]" style={{ background: RISK_COLORS[3] }} />30 ô rủi ro nhất (nên tuần tra)</div>
-              <div className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full bg-[#0F172A]" />Nơi thật sự có cháy hôm đó</div>
+              <div className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-full bg-[#0F172A]" />Ô có điểm nhiệt rừng (VIIRS) hôm đó</div>
             </div>
           ) : undefined} />
         </Card>
         <div className="flex min-h-0 min-w-0 flex-col gap-2">
           {err && <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs text-[#DC2626]">{err}</div>}
           {t ? (
-            <Card className="shrink-0" title="Kết quả so với cháy thật" help="Ô cháy thật = số ô có cháy rừng thật ngày mục tiêu (vệ tinh). Top 30 = trong 30 ô mô hình cho là rủi ro nhất, bao nhiêu ô cháy. Cảnh báo đúng = số ô vượt ngưỡng có cháy / số ô vượt ngưỡng. PR-AUC = khả năng xếp ô cháy lên trên ô không cháy, so với mức khí hậu. Hai thanh: cùng cảnh báo một số ô như Kiểm lâm (cấp ≥ III) thì mỗi bên bắt được bao nhiêu ô cháy.">
+            <Card className="shrink-0" title={`Kết quả so với điểm nhiệt rừng (VIIRS) · ${hc?.model?.label ?? ''}`} help={`Ô điểm nhiệt rừng = ${FIRE_CELL_HELP}. Trúng top 30 = trong 30 ô mô hình cho là rủi ro nhất, bao nhiêu ô có điểm nhiệt. Ô cảnh báo trúng = số ô vượt ngưỡng có điểm nhiệt / số ô vượt ngưỡng; P (precision) = tỉ lệ đó; R (recall) = số ô điểm nhiệt được cảnh báo / tổng ô điểm nhiệt. PR-AUC = khả năng xếp ô có điểm nhiệt lên trên ô không có, so với mức khí hậu. Hai thanh: cùng cảnh báo một số ô như Kiểm lâm mô phỏng (cấp ≥ III) thì mỗi bên bắt được bao nhiêu ô điểm nhiệt. ${hc?.model?.note ?? ''}`}>
               <div className="grid grid-cols-4 gap-1.5 text-center">
                 {[
-                  ['Ô cháy thật', String(t.observed_fire_cells), '#0F172A', ''],
-                  ['Trúng top 30', `${t.fires_in_top_k}/30`, '#E11D48', ''],
-                  ['Cảnh báo đúng', `${t.alerts_correct}/${t.alerts}`, '#0F172A', `bắt ${pct(t.alerts_correct / Math.max(1, t.observed_fire_cells), 0)}`],
-                  ['PR-AUC', t.pr_auc_day?.toFixed(3) ?? '—', '#0F172A', `khí hậu ${t.climatology_pr_auc_day?.toFixed(3) ?? '—'}`],
-                ].map(([l, v, c, h]) => (
-                  <div key={l} className="rounded-lg bg-[#F8FAFC] px-1 py-1 ring-1 ring-[#EEF2F7]">
-                    <div className="truncate text-[9.5px] font-semibold uppercase tracking-wide text-[#64748B]">{l}</div>
+                  ['Ô điểm nhiệt rừng', num(t.observed_fire_cells), '#0F172A', 'VIIRS · ô 0,1°', FIRE_CELL_HELP],
+                  ['Trúng top 30', `${t.fires_in_top_k}/30`, '#E11D48', 'ô có điểm nhiệt', 'Trong 30 ô mô hình xếp rủi ro nhất, bao nhiêu ô có điểm nhiệt rừng'],
+                  ['Ô cảnh báo trúng', `${num(t.alerts_correct)}/${num(t.alerts)}`, '#0F172A',
+                    `P ${pct(t.alerts_correct / Math.max(1, t.alerts), 1)}\nR ${pct((t.fires_detected_by_alerts ?? t.alerts_correct) / Math.max(1, t.observed_fire_cells), 1)}`,
+                    `${num(t.alerts_correct)} trong ${num(t.alerts)} ô cảnh báo có điểm nhiệt (precision); cảnh báo bắt được ${num(t.fires_detected_by_alerts ?? t.alerts_correct)}/${num(t.observed_fire_cells)} ô điểm nhiệt (recall)`],
+                  ['PR-AUC', dec(t.pr_auc_day), '#0F172A', `khí hậu ${dec(t.climatology_pr_auc_day)}`, 'Khí hậu = chỉ đoán theo tần suất cháy bình thường của ô'],
+                ].map(([l, v, c, h, tip]) => (
+                  <div key={l} title={tip} className="rounded-lg bg-[#F8FAFC] px-1 py-1 ring-1 ring-[#EEF2F7]">
+                    <div className="text-[10px] font-semibold leading-tight text-[#64748B]">{l}</div>
                     <div className="font-mono-num text-[15px] font-bold leading-tight" style={{ color: c }}>{v}</div>
-                    {h && <div className="truncate text-[9.5px] text-[#64748B]">{h}</div>}
+                    {h && <div className="whitespace-pre-line text-[9.5px] leading-tight text-[#64748B]">{h}</div>}
                   </div>
                 ))}
               </div>
               {t.kiemlam_ge3_cells !== undefined && (
                 <div className="mt-1.5 space-y-0.5 text-[11px]">
-                  <div className="text-[10.5px] text-[#64748B]">Cùng cảnh báo <b className="text-[#0F172A]">{num(t.kiemlam_ge3_cells)}</b> ô như Kiểm lâm (cấp ≥ III), số ô cháy bắt được:</div>
-                  <div className="grid grid-cols-[92px_1fr] items-center gap-2"><span>Kiểm lâm</span>
+                  <div className="text-[10.5px] leading-snug text-[#64748B]" title={KL_NOTE}>Cùng cảnh báo <b className="text-[#0F172A]">{num(t.kiemlam_ge3_cells)}</b> ô như Kiểm lâm (mô phỏng Nesterov, cấp ≥ III), số ô điểm nhiệt bắt được:</div>
+                  <div className="grid grid-cols-[104px_1fr] items-center gap-2"><span title={KL_NOTE}>KL (mô phỏng)</span>
                     <Bar value={t.kiemlam_ge3_fires ?? 0} max={t.observed_fire_cells} color={KL} label={`${t.kiemlam_ge3_fires}/${t.observed_fire_cells}`} /></div>
-                  <div className="grid grid-cols-[92px_1fr] items-center gap-2"><b>Mô hình v4</b>
+                  <div className="grid grid-cols-[104px_1fr] items-center gap-2"><b title={hc?.model?.note}>{hc?.model?.label ?? 'Mô hình'}</b>
                     <Bar value={t.v4_same_area_fires ?? 0} max={t.observed_fire_cells} color={V4} label={`${t.v4_same_area_fires}/${t.observed_fire_cells}`} /></div>
+                  <div className="text-[10px] leading-snug text-[#94A3B8]">Kiểm lâm mô phỏng, không phải bản tin chính thức của Cục Kiểm lâm.</div>
                 </div>
               )}
             </Card>
           ) : (
-            <Card title="Kết quả"><Empty>{hc ? 'Ngày mục tiêu chưa có dữ liệu vệ tinh để đối chiếu.' : 'Chọn ngày hoặc một ví dụ rồi bấm "Dự báo lại" (~5 giây).'}</Empty></Card>
+            <Card title="Kết quả"><Empty>{hc ? 'Ngày mục tiêu chưa có điểm nhiệt vệ tinh để đối chiếu.' : 'Chọn ngày hoặc một ví dụ rồi bấm "Dự báo lại" (~5 giây).'}</Empty></Card>
           )}
           {hc && (
             <Card bodyRef={listRef} className="flex-1 max-lg:min-h-[60dvh]"
-              title={view === 'fires' ? 'Ô cháy thật xếp hạng mấy?' : 'Ô rủi ro nhất'}
+              title={view === 'fires' ? 'Ô điểm nhiệt xếp hạng mấy?' : '30 ô rủi ro nhất'}
               help={view === 'fires'
-                ? `Mỗi dòng là một ô có cháy thật ngày ${hc.target}. Hạng = thứ tự rủi ro mô hình xếp ô đó trên ${num(nCells)} ô (1 = rủi ro nhất). "Đã cảnh báo" = vượt ngưỡng; "Trong top 30" = nằm trong 30 ô nên tuần tra; "Trong … ô (=KL)" = sẽ được bắt nếu mô hình cảnh báo cùng diện tích với Kiểm lâm; "Bỏ sót" = mô hình không bắt được. Cột KL: công thức Kiểm lâm có xếp ô đó cấp ≥ III không.`
-                : 'Các ô mô hình xếp rủi ro cao nhất cho ngày mục tiêu, và ô nào thật sự có cháy.'}
-              right={<Seg size="xs" value={view} onChange={setView} options={[{ v: 'fires', label: <span className="whitespace-nowrap">Cháy thật ({fireRows.length})</span> }, { v: 'top', label: <span className="whitespace-nowrap">Top rủi ro</span> }]} />}>
+                ? `Mỗi dòng là một ô có điểm nhiệt rừng VIIRS ngày ${hc.target}. Hạng = thứ tự rủi ro mô hình xếp ô đó trên ${num(nCells)} ô (1 = rủi ro nhất). "Đã cảnh báo" = vượt ngưỡng; "Trong top 30" = nằm trong 30 ô nên tuần tra; "Trong … ô (=KL)" = sẽ được bắt nếu mô hình cảnh báo cùng diện tích với Kiểm lâm; "Bỏ sót" = mô hình không bắt được. Cột KL: Kiểm lâm mô phỏng (công thức Nesterov, không phải bản tin chính thức) có xếp ô đó cấp ≥ III không.`
+                : 'Các ô mô hình xếp rủi ro cao nhất cho ngày mục tiêu, và ô nào có điểm nhiệt rừng VIIRS.'}
+              right={<Seg size="xs" value={view} onChange={setView} options={[{ v: 'fires', label: <span className="whitespace-nowrap">Điểm nhiệt ({fireRows.length})</span> }, { v: 'top', label: <span className="whitespace-nowrap">Top rủi ro</span> }]} />}>
               {view === 'fires' ? (
                 <>
                   <table className="w-full table-fixed text-[11px]">
@@ -313,7 +326,7 @@ export function HindcastPage() {
                       <tr className="text-left text-[10.5px] text-[#64748B]">
                         <th className="w-[34%] font-medium">Tỉnh</th><th className="w-[18%] text-right font-medium">Hạng</th>
                         <th className="w-[14%] text-right font-medium">P</th><th className="pl-2 font-medium">Mô hình</th>
-                        <th className="w-[9%] text-center font-medium" title="Kiểm lâm cấp ≥ III">KL</th>
+                        <th className="w-[9%] text-center font-medium" title="Kiểm lâm mô phỏng (Nesterov) cấp ≥ III — không phải bản tin chính thức">KL</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -342,7 +355,7 @@ export function HindcastPage() {
                         <tr key={c.grid_id} className="border-t border-[#EEF2F7] first:border-0">
                           <td className="py-[3px] text-[#64748B]">{topPager.offset + i + 1}</td><td className="truncate">{c.province}</td>
                           <td className="text-right font-mono-num">{pct(c.p_fire, 1)}</td>
-                          <td className="text-right font-semibold text-[#EF4444]">{hc.map_cells?.find((m) => m.grid_id === c.grid_id)?.observed_fire ? 'có cháy' : ''}</td>
+                          <td className="text-right font-semibold text-[#EF4444]">{hc.map_cells?.find((m) => m.grid_id === c.grid_id)?.observed_fire ? 'điểm nhiệt' : ''}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -396,7 +409,7 @@ export function LimitsPage({ onGo }: { onGo: (id: string) => void }) {
         title={kind === 'press'
           ? `Vụ cháy lên báo 2025→: ${inTop5}/${events.length} nằm trong top 5%`
           : `Vụ vệ tinh GFA 2025→: ${events.filter((e) => e.alert).length}/${events.length} đã cảnh báo`}
-        help="Mỗi dòng là một vụ cháy có hồ sơ trong tập kiểm tra (mô hình chưa từng thấy). Hạng = ô của vụ cháy nằm trong top bao nhiêu % ô rủi ro nhất cả nước theo bản dự báo trước 1 ngày (top 1% = rất cao). So với cách tính cấp cháy của Kiểm lâm (Nesterov) và với khí hậu (tần suất cháy bình thường)."
+        help="Mỗi dòng là một vụ cháy có hồ sơ trong tập kiểm tra (mô hình chưa từng thấy). Hạng = ô của vụ cháy nằm trong top bao nhiêu % ô rủi ro nhất cả nước theo bản dự báo trước 1 ngày (top 1% = rất cao). So với Kiểm lâm mô phỏng (cấp cháy Nesterov, không phải bản tin chính thức) và với khí hậu (tần suất cháy bình thường)."
         right={<Seg size="xs" value={kind} onChange={setKind} options={[{ v: 'press', label: `Báo chí ${nPress}` }, { v: 'gfa', label: `GFA ${nGfa}` }]} />}>
         <table className="w-full table-fixed text-[11px]">
           <thead>
@@ -404,7 +417,7 @@ export function LimitsPage({ onGo }: { onGo: (id: string) => void }) {
               <th className="w-[15%] font-medium">Ngày</th><th className="w-[22%] font-medium">Tỉnh</th>
               <th className="w-[10%] text-right font-medium" title="Xác suất cháy mô hình dự báo cho ô đó">P</th>
               <th className="w-[13%] text-right font-medium">Mô hình</th>
-              <th className="w-[13%] text-right font-medium" title="Cấp cháy kiểu Kiểm lâm (Nesterov × nhiên liệu)">Kiểm lâm</th>
+              <th className="w-[13%] text-right font-medium" title="Kiểm lâm mô phỏng: cấp cháy Nesterov × nhiên liệu tái lập, không phải bản tin chính thức của Cục Kiểm lâm">KL mô phỏng</th>
               <th className="w-[12%] text-right font-medium" title="Chỉ đoán theo tần suất cháy bình thường">Khí hậu</th>
               <th className="pl-2 font-medium">Kết quả</th>
             </tr>
@@ -429,7 +442,7 @@ export function LimitsPage({ onGo }: { onGo: (id: string) => void }) {
         {pager.bar}
         <p className="pt-1 text-[10.5px] leading-snug text-[#6B7280]">
           {kind === 'press'
-            ? 'Vụ báo chí phần lớn ở Đông Bắc và ĐB sông Hồng tháng 3–4/2025 — đúng vùng và mùa mô hình yếu nhất. Cả cách tính của Kiểm lâm và khí hậu cũng bỏ sót gần hết.'
+            ? 'Vụ báo chí phần lớn ở Đông Bắc và ĐB sông Hồng tháng 3–4/2025 — đúng vùng và mùa mô hình yếu nhất. Cả Kiểm lâm mô phỏng (Nesterov) và khí hậu cũng bỏ sót gần hết.'
             : 'Vụ GFA là đám cháy lớn vệ tinh khoanh được (chủ yếu Tây Nguyên, Nam Bộ) — nơi mô hình mạnh.'}
         </p>
       </Card>
@@ -437,7 +450,7 @@ export function LimitsPage({ onGo }: { onGo: (id: string) => void }) {
       <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] gap-3">
         {after && before && dg ? (
           <Card title={`Theo vùng: v4.2 → ${rel} (dự báo trước 1 ngày, test 2025→)`}
-            help={`Cùng tập kiểm tra 2025→ mà cả hai bản chưa từng thấy, mô hình đang phục vụ dự báo 1–7 ngày (có thời tiết dự báo). % cháy = vùng chiếm bao nhiêu % số ô-ngày có cháy rừng cả nước. Cảnh báo/ngày = số ô vượt ngưỡng toàn quốc trung bình mỗi ngày (${rel}). Bắt được = % ô-ngày cháy của vùng nằm trong vùng cảnh báo. Đúng/cảnh báo = trong các ô được cảnh báo, bao nhiêu % có cháy thật (${rel}).`}>
+            help={`Cùng tập kiểm tra 2025→ mà cả hai bản chưa từng thấy, mô hình đang phục vụ dự báo 1–7 ngày (có thời tiết dự báo). % cháy = vùng chiếm bao nhiêu % số ô-ngày có cháy rừng cả nước. Cảnh báo/ngày = số ô vượt ngưỡng toàn quốc trung bình mỗi ngày (${rel}). Bắt được = % ô-ngày cháy của vùng nằm trong vùng cảnh báo. Đúng/cảnh báo = trong các ô được cảnh báo, bao nhiêu % có điểm nhiệt rừng VIIRS (${rel}).`}>
             <table className="w-full text-[11px]">
               <thead>
                 <tr className="text-[10.5px] text-[#6B7280]">
