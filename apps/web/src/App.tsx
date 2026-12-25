@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Header } from './components/Header'
-import { CircleHelp, Menu } from 'lucide-react'
+import { CircleHelp, Menu, MessageCircle } from 'lucide-react'
 import { Sidebar, TAB_SUBTITLES, V3_EQUIVALENT, VERSION_INFO, tabLabel, versionLabel, type ModelVersion } from './components/Sidebar'
 import { PAGE_GUIDES, PageGuideDrawer } from './v4/guide'
 import { api } from './lib/api'
@@ -23,6 +23,23 @@ import type {
   TabId,
 } from './types/api'
 
+// Ngăn hỏi đáp tải riêng khi mở lần đầu; hỏng thì chỉ mất ngăn này, các trang chính không bị ảnh hưởng.
+const ChatDrawer = lazy(() => import('./v4/chat'))
+class ChatBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    if (!this.state.failed) return this.props.children
+    return (
+      <div role="alert" className="fixed bottom-4 right-4 z-[1000] rounded-xl bg-[#1F2937] px-3.5 py-2.5 text-[12.5px] text-white shadow-xl">
+        Không mở được ngăn hỏi đáp. Bạn tải lại trang để thử lại nhé.
+      </div>
+    )
+  }
+}
+
 const WATCHLIST_STORAGE_KEY = 'vnf_fireguard_watchlist_010_v1'
 const VERSION_STORAGE_KEY = 'vnfire_model_version'
 const SIDEBAR_STORAGE_KEY = 'vnfire_sidebar_collapsed'
@@ -42,6 +59,8 @@ export default function App() {
   const shownTab: TabId = version === 'v3' && v3Tab ? v3Tab : activeTab
   const [v4Status, setV4Status] = useState<V4StatusResponse | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
+  const [chat, setChat] = useState<'never' | 'open' | 'closed'>('never')
+  const closeChat = useCallback(() => setChat('closed'), [])
   const [navCollapsed, setNavCollapsed] = useState<boolean>(() => localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1')
   const [navOpenMobile, setNavOpenMobile] = useState(false)
   useEffect(() => {
@@ -221,7 +240,7 @@ export default function App() {
                   </span>
                 )}
               </h1>
-              <p className="hidden truncate text-[11.5px] leading-snug text-[#6B7280] sm:block" title={PAGE_GUIDES[shownTab]?.purpose}>
+              <p className="hidden text-[11.5px] leading-[1.3] text-[#6B7280] sm:line-clamp-2" title={PAGE_GUIDES[shownTab]?.purpose}>
                 <span className="font-semibold text-[#0B3D2E]">Mục đích: </span>
                 {PAGE_GUIDES[shownTab]?.purpose ?? TAB_SUBTITLES[shownTab] ?? ''}
               </p>
@@ -237,6 +256,16 @@ export default function App() {
             )}
             <button
               type="button"
+              onClick={() => setChat((c) => (c === 'open' ? 'closed' : 'open'))}
+              aria-expanded={chat === 'open'}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-[#C2410C] px-2.5 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-[#9A3412]"
+              title="Hỏi về nguy cơ cháy, vụ cháy đã ghi nhận, độ chính xác của mô hình"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span className="hidden sm:inline">Hỏi đáp</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setGuideOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1F2937] shadow-sm hover:bg-[#F6F7F9]"
               title="Giải thích trang này: mục đích, từng khu vực, cách đọc màu, lưu ý"
@@ -248,6 +277,13 @@ export default function App() {
           </div>
         </div>
         <PageGuideDrawer tab={shownTab} title={tabLabel(shownTab) || tabLabel(activeTab)} open={guideOpen} onClose={closeGuide} />
+        {chat !== 'never' && (
+          <ChatBoundary>
+            <Suspense fallback={null}>
+              <ChatDrawer open={chat === 'open'} onClose={closeChat} />
+            </Suspense>
+          </ChatBoundary>
+        )}
         {isV3View && (
           <Header
             controlsOnly
