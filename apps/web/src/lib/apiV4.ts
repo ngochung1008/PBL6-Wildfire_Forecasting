@@ -221,6 +221,8 @@ export interface LookupEvent {
   /** pub_date = ngày trong danh mục là ngày đăng báo (nhóm C); estimated = ngày ước lượng */
   date_basis: 'fire_date' | 'pub_date' | 'estimated'; date_note: string | null; geo_note: string | null
   review_status: string | null; added_after_freeze: boolean; note: string | null
+  /** no_data = ngày vụ sau ngày cuối có dữ liệu VIIRS/MODIS (không phải "bỏ sót") */
+  sat_status: 'detected' | 'missed' | 'no_data' | 'unknown'; sat_note: string | null
 }
 export interface LookupMeta {
   t_start: string; t_end: string; leads: number[]; model_kind: string

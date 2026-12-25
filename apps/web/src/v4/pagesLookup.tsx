@@ -101,7 +101,7 @@ export function LookupPage() {
     apiV4.lookup(o).then(setRes).catch((x) => { setErr(String(x.message ?? x)); setRes(null) }).finally(() => setBusy(false))
   }
 
-  const [listRef, listRows] = useFitRows(38, 62, 4)
+  const [listRef, listRows] = useFitRows(47, 64, 4)  // dòng 2 hàng ~45 px + mb 2 px; dự phòng: dòng mô tả nhóm + thanh trang
   const pager = usePager(list ?? [], listRows)
 
   const cells: MapCell[] = useMemo(() => {
@@ -184,15 +184,19 @@ export function LookupPage() {
                 {pager.view.map((e) => (
                   <button key={e.event_id} type="button" onClick={() => runEvent(e)}
                     className={`mb-0.5 block w-full rounded-lg px-2 py-1 text-left text-[11.5px] ring-1 ${sel === e.event_id ? 'bg-[#FFF7ED] ring-[#FDBA74]' : 'ring-transparent hover:bg-[#F8FAFC]'}`}>
-                    <div className="flex items-center gap-1 overflow-hidden">
-                      <span className="shrink-0 whitespace-nowrap font-mono-num font-semibold">{e.fire_date}</span>
-                      {e.sat_detected === false && <Chip cls="bg-rose-50 text-rose-700 ring-rose-200" title="Vệ tinh không thấy điểm cháy trong 10 km ± 1 ngày">vệ tinh bỏ sót</Chip>}
-                      {e.source.status === 'unverified' && <Chip cls="bg-slate-50 text-slate-500 ring-slate-200" title={e.source.label}>link chưa kiểm</Chip>}
+                    {/* dòng 1: ngày + nhãn về ngày/link; dòng 2: nơi + nhãn vệ tinh/vị trí. Nhãn không co, tên nơi co lại. */}
+                    <div className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                      <span className="whitespace-nowrap font-mono-num font-semibold">{e.fire_date}</span>
                       {e.date_basis === 'pub_date' && <Chip cls={WARN} title={e.date_note ?? ''}>ngày đăng báo</Chip>}
                       {e.date_basis === 'estimated' && <Chip cls={WARN} title={e.date_note ?? ''}>ngày ước lượng</Chip>}
+                      {e.source.status === 'unverified' && <Chip cls="bg-slate-50 text-slate-500 ring-slate-200" title={e.source.label}>link chưa kiểm</Chip>}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="min-w-0 flex-1 truncate text-[#475569]" title={place(e)}>{place(e)}</span>
+                      {e.sat_status === 'missed' && <Chip cls="bg-rose-50 text-rose-700 ring-rose-200" title={e.sat_note ?? ''}>vệ tinh bỏ sót</Chip>}
+                      {e.sat_status === 'no_data' && <Chip cls="bg-slate-50 text-slate-600 ring-slate-200" title={e.sat_note ?? ''}>ngoài dữ liệu vệ tinh</Chip>}
                       {e.geo_note && <Chip cls={WARN} title={e.geo_note}>tâm tỉnh</Chip>}
                     </div>
-                    <div className="truncate text-[#475569]">{place(e)}</div>
                   </button>
                 ))}
                 {pager.bar}

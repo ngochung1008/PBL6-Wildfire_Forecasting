@@ -58,6 +58,13 @@ def test_tiers(client: TestClient) -> None:
     ids = {e["event_id"] for e in c}
     assert not ids & {"GN_8c37a0f04e", "GN_cc982a37a9", "GN_16be67534e", "GN_dee614bbfd"}  # trùng / bị loại khi sửa tay
     assert all(e["review_status"] != "accepted" for e in d["items"] + c)  # chưa vụ nào duyệt tay
+    # vụ sau ngày cuối có dữ liệu vệ tinh: "ngoài dữ liệu", không phải "bỏ sót"
+    last = R._sat_last()
+    for e in d["items"] + c:
+        if last is not None and e["fire_date"] > str(last.date()):
+            assert e["sat_status"] == "no_data" and e["sat_detected"] is None
+        if e["sat_status"] == "missed":
+            assert e["sat_detected"] is False
 
 
 def test_curated_records(client: TestClient) -> None:

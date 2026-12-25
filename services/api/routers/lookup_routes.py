@@ -151,6 +151,29 @@ def _points(kind: str) -> pd.DataFrame | None:
 
 
 @lru_cache(maxsize=1)
+def _sat_last() -> pd.Timestamp | None:
+    """Ngày cuối có dữ liệu điểm cháy (VIIRS hoặc MODIS) mà trang tra cứu dùng. Vụ sau ngày này: vệ tinh chưa có
+    dữ liệu để đối chiếu, KHÔNG được ghi là "vệ tinh bỏ sót". Tự đúng khi nạp thêm dữ liệu mới (khởi động lại app)."""
+    last = []
+    for p in (VIIRS, MODIS):
+        if p.is_file():
+            last.append(pd.to_datetime(pd.read_parquet(p, columns=["vn_date"])["vn_date"]).max().normalize())
+    return max(last) if last else None
+
+
+def _sat_status(e: pd.Series) -> tuple[str, bool | None, str | None]:
+    raw = e.get("sat_detected")
+    det = None if raw is None or pd.isna(raw) else bool(raw)
+    last = _sat_last()
+    ref = e.get("date_ref") if isinstance(e.get("date_ref"), str) else e.get("fire_date")
+    if last is not None and isinstance(ref, str) and pd.Timestamp(ref) > last:
+        return "no_data", None, f"Ngoài thời gian có dữ liệu vệ tinh (VIIRS/MODIS hiện có tới {last:%d/%m/%Y})"
+    if det is None:
+        return "unknown", None, None
+    return ("detected", True, None) if det else ("missed", False, "Vệ tinh không thấy điểm cháy trong 10 km ± 1 ngày")
+
+
+@lru_cache(maxsize=1)
 def _gazetteer() -> pd.DataFrame | None:
     p = LOOKUP / "gazetteer.parquet"
     if not p.is_file():
@@ -213,6 +236,7 @@ def _event_brief(e: pd.Series) -> dict:
         date_note = "Ngày ước lượng — các nguồn chưa thống nhất ngày cháy"
     else:
         date_note = None
+    sat_status, sat_det, sat_note = _sat_status(e)
     geo_note = (f"Vị trí: tâm tỉnh, ±{e['geo_err_km']:.0f} km" if e.get("geo_level") == "province" and s(e.get("geo_err_km"))
                 else None)
     return {"event_id": e["event_id"], "fire_date": e["fire_date"], "kind": e["kind"], "origin": e["origin"],
@@ -225,7 +249,7 @@ def _event_brief(e: pd.Series) -> dict:
             "commune": s(e.get("commune")), "place_text": s(e.get("place_text")), "title": s(e.get("title")) or s(e.get("page_title")),
             "region": s(e.get("region")), "lat": s(e.get("lat")), "lon": s(e.get("lon")), "geo_level": s(e.get("geo_level")),
             "geo_err_km": s(e.get("geo_err_km")), "area_ha": s(e.get("area_ha")), "split": e.get("split"),
-            "sat_detected": None if pd.isna(e.get("sat_detected")) else bool(e.get("sat_detected")),
+            "sat_detected": sat_det, "sat_status": sat_status, "sat_note": sat_note,
             "date_precision": e.get("date_precision"), "flags": flags, "source": _source(e),
             "grid_id": s(e.get("grid_id_010"))}
 
