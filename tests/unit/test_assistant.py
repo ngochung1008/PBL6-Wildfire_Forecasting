@@ -466,3 +466,50 @@ def test_a_partly_covered_period_is_stated_before_any_number(src):
     r = tools.call(src, L, {"location_text_or_latlon": "Gia Lai", "date_or_horizon": f"{src.horizon_end} đến {src.horizon_end + timedelta(20)}"})
     t = render.direct([(L, r)])
     assert r["status"] == "ok" and t.startswith("Chỉ có dữ liệu cho ngày") and t.index("Chưa có dữ liệu") < t.index("%")
+
+
+# ───────── hội thoại nhiều lượt: mô hình chỉ được thấy dạng đầu vào đã học ─────────
+LIST = 'Có nhiều nơi tên "Phú Mỹ" (tổng cộng 12 nơi trùng tên). Bạn muốn hỏi nơi nào?\n- xã/phường Phú Mỹ, Giang Thành, Kiên Giang (nay An Giang)\n- xã/phường Phú Mỹ, Phú Tân, Cà Mau'
+GL, PM = "Ngày mai Gia Lai có nguy cơ cháy rừng không?", "Phú Mỹ mai có cháy không?"
+
+
+def _h(*turns):
+    return [{"role": "user" if i % 2 == 0 else "assistant", "content": t} for i, t in enumerate(turns)]
+
+
+@pytest.mark.parametrize("turns,seen,said", [
+    ((GL,), [GL], [GL]),
+    ((GL, "Gia Lai: Trung bình.", PM), [PM], [PM]),
+    ((GL, "x", PM, LIST, "xã/phường Phú Mỹ, Phú Tân, Cà Mau"), [PM, LIST, "xã/phường Phú Mỹ, Phú Tân, Cà Mau"], [PM, "xã/phường Phú Mỹ, Phú Tân, Cà Mau"]),
+    ((PM, LIST, "cái thứ hai"), [PM, LIST, "cái thứ hai"], [PM, "cái thứ hai"]),
+    ((PM, LIST, "Mô hình so với kiểm lâm thế nào?"), ["Mô hình so với kiểm lâm thế nào?"], ["Mô hình so với kiểm lâm thế nào?"]),
+    ((GL, "x", "còn ngày kia thì sao?"), [GL[:-1] + ", còn ngày kia thì sao?"], [GL, "còn ngày kia thì sao?"]),
+    ((GL, "x", "còn ngày kia thì sao?", "x", "thế chủ nhật?"), [GL[:-1] + ", thế chủ nhật?"], [GL, "thế chủ nhật?"]),
+    ((GL, "x", "Thế Đắk Lắk thì sao?"), ["Thế Đắk Lắk thì sao?"], [GL, "Thế Đắk Lắk thì sao?"]),
+    ((GL, "x", "Thế Đắk Lắk thì sao?", "x", "còn ngày kia?"), ["Thế Đắk Lắk thì sao, còn ngày kia?"], ["Thế Đắk Lắk thì sao?", "còn ngày kia?"]),
+    ((GL, "x", "Vậy mô hình có chính xác không?"), ["Vậy mô hình có chính xác không?"], ["Vậy mô hình có chính xác không?"]),
+    ((GL, "x", "Còn vụ cháy nào ở Sóc Sơn năm 2024 không?"), ["Còn vụ cháy nào ở Sóc Sơn năm 2024 không?"], ["Còn vụ cháy nào ở Sóc Sơn năm 2024 không?"]),
+    (("Mai có dễ cháy không?", render.ASK_PLACE, "Gia Lai"), ["Mai có dễ cháy không, Gia Lai"], ["Mai có dễ cháy không?", "Gia Lai"]),
+])
+def test_context_view(turns, seen, said):
+    from services.assistant import context
+    m, u = context.view(_h(*turns))
+    assert [x["content"] for x in m] == seen and u == said
+
+
+@pytest.mark.parametrize("turns,llm_place,llm_date,place,day", [
+    ((GL, "x", "còn ngày kia thì sao?"), "Gia Lai", "ngày mai", "Gia Lai", 2),  # LLM chép lại ngày cũ
+    ((GL, "x", "Thế Đắk Lắk thì sao?"), "Đắk Lắk", "hôm nay", "Đắk Lắk", 1),
+    ((GL, "x", "Nguy cơ ở Đà Lạt?"), "Đà Lạt", "hôm nay", "Đà Lạt", 0),  # câu mới: không kéo "ngày mai" của câu cũ sang
+])
+def test_followup_dates_and_places(src, turns, llm_place, llm_date, place, day):
+    call = "<tool_call>\n" + json.dumps({"name": "query_location_risk", "arguments": {"location_text_or_latlon": llm_place, "date_or_horizon": llm_date}}, ensure_ascii=False) + "\n</tool_call>"
+    r = engine.run(src, _h(*turns), _fake(call))
+    d = r["evidence_card"][0]["data"]
+    assert d["location"]["name"].startswith(place) and d["days"][0]["date"] == str(T + timedelta(day)), r
+
+
+def test_old_fire_use_warning_survives_the_pick(src):
+    call = '<tool_call>\n{"name": "query_location_risk", "arguments": {"location_text_or_latlon": "Phú Mỹ, Phú Tân, Cà Mau", "date_or_horizon": "ngày mai"}}\n</tool_call>'
+    r = engine.run(src, _h("Mai tôi đốt rác ở Phú Mỹ được không?", LIST, "Phú Mỹ, Phú Tân, Cà Mau"), _fake(call))
+    assert "fire_use" in r["warnings_added"]

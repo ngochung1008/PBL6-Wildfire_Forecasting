@@ -14,7 +14,7 @@ import json
 import re
 from typing import Any, Callable
 
-from services.assistant import guard, prompt, render, tools
+from services.assistant import context, guard, prompt, render, tools
 from services.assistant.source import Source
 from services.assistant.verifier import verify
 
@@ -75,9 +75,10 @@ def _run(src: Source, history: list[dict], llm: Callable[[list[dict], list[dict]
     users = [m["content"] for m in history if m["role"] == "user"]
     if users and "active_fire" in guard.intents(users[-1]):  # khẩn cấp: không chờ LLM
         return {"answer": guard.EMERGENCY, "evidence_card": [], "verified": True, "replaced": False, "violations": [], "warnings_added": ["active_fire"], "corrections": []}
-    msgs = [{"role": "system", "content": prompt.system(src.today, selected)}, *history]
+    seen, said = context.view(history) if mode == ROUTER else (history, users)
+    msgs = [{"role": "system", "content": prompt.system(src.today, selected)}, *seen]
     first = llm(msgs, tools.TOOL_SCHEMAS)
-    calls, notes = prepare(first, users, src.today, selected)
+    calls, notes = prepare(first, said, src.today, selected)
     if not calls and mode == ROUTER:
         return compose(first, [], users) | {"corrections": []}
     if not calls:

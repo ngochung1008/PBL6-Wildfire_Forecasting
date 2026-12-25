@@ -296,9 +296,10 @@ def reconcile(calls: list[tuple[str, Any]], users: list[str], today: date, selec
             name, pk = TOP, "region_or_province"
         # ngày: câu cuối trước, không có thì lùi về các câu trước
         drop = [f for f in fixed if f]
-        qd = None
+        qd, src_u = None, users
         for u in reversed(users):
             if qd := question_dates(u, today, past=name == HIST, drop=drop):
+                src_u = [u]  # câu mới đã nêu ngày thì ngày của câu cũ không còn được chấp nhận
                 break
         fut = question_dates(users[-1], today, drop=drop) if name == HIST and users else None
         if fut and fut[0] > today:  # hỏi tương lai mà LLM tra danh mục vụ đã qua
@@ -306,7 +307,7 @@ def reconcile(calls: list[tuple[str, Any]], users: list[str], today: date, selec
             name, pk, dk, qd = LOC, "location_text_or_latlon", "date_or_horizon", fut
         cur = dates.parse(str(a.get(dk, "") or ""), today, past=name == HIST)
         when = a.get(dk)
-        said = {question_dates(c, today, past=name == HIST, drop=drop) for u in users for c in re.split(r"[.?!]|,(?!\s*(?:cn|chủ nhật|chu nhat|thứ|thu|t\d))|\bnhưng\b|\bnhung\b", u.lower())}
+        said = {question_dates(c, today, past=name == HIST, drop=drop) for u in src_u for c in re.split(r"[.?!]|,(?!\s*(?:cn|chủ nhật|chu nhat|thứ|thu|t\d))|\bnhưng\b|\bnhung\b", u.lower())}
         if qd is None and name != HIST and cur and cur != (today, today) and not any(_TIMEISH.search(words(_drop(u, drop))) for u in users):
             qd = (today, today)  # người dùng không nói ngày
         if qd and qd != cur and not (cur and cur in said):
