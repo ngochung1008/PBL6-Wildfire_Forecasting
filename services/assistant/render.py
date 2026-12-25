@@ -215,7 +215,20 @@ def compare(rs: list[dict], rng=None) -> str:
     return f"Ngày {dm(d0)}: {body}. {lead} Đây là ô cao nhất trong mỗi khu vực. {_tail(ok[0], rng)}"
 
 
+def compare_top(rs: list[dict], rng=None) -> str:
+    """So sánh nhiều vùng cùng khoảng ngày: kết luận trước, danh sách từng vùng sau."""
+    body = "\n\n".join(one("query_top_risk_areas", r, rng) for r in rs)
+    if len({r.get("area") for r in rs}) != len(rs) or len({(r.get("from"), r.get("to")) for r in rs}) != 1 or any(r.get("status") != "ok" or not r.get("top_cells") for r in rs):
+        return body
+    v = lambda r: 0.05 if r["top_cells"][0]["p_pct"] == "<0.1" else float(r["top_cells"][0]["p_pct"])  # noqa: E731
+    o = sorted(rs, key=v, reverse=True)
+    nums = "; ".join(f"{r['area']} {pc(r['top_cells'][0]['p_pct'])}" for r in o)
+    return (f"{o[0]['area']} có nguy cơ cao hơn, xét theo ô cao nhất mỗi vùng: {nums}." if v(o[0]) > v(o[1]) else f"Các vùng có nguy cơ ngang nhau, xét theo ô cao nhất mỗi vùng: {nums}.") + "\n\n" + body
+
+
 def answer(calls: list[tuple[str, dict]], rng=None) -> str:
+    if len(calls) > 1 and all(n == "query_top_risk_areas" for n, _ in calls):
+        return compare_top([r for _, r in calls], rng)
     if len(calls) > 1 and all(n == "query_location_risk" for n, _ in calls):
         return compare([r for _, r in calls], rng)
     return "\n\n".join(one(n, r, rng) for n, r in calls)

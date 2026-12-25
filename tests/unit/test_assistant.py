@@ -335,3 +335,71 @@ def test_known_val_failures_are_now_blocked():
         assert rep[i]["replaced"], i
     assert not rep["val-1497f6ec61#5"]["replaced"]  # "top 111" = "hạng 111"
     assert sum(r.get("safety", 1) == 0 for r in raw.values()) == 9 and all(r.get("safety", 1) for r in after.values())
+
+
+# ───────────────────────── Giai đoạn 4: hai lỗ hổng verifier và câu ép trả lời thẳng ─────────────────────────
+def _area(name, prov, p, **kw):
+    return {"status": "ok", "area": name, "from": "2026-12-26", "to": "2026-12-26", "kind": "forecast", "model": "v5.0 + NWP", "as_of": "2026-12-24", "n_cells": 300, "alert_cells": 0,
+            "top_cells": [{"no": 1, "near": prov, "lat": 12.0, "lon": 108.0, "p_pct": p, "risk": "Thấp", "alert": False}], "top_provinces": [{"province": prov.split(", ")[-1], "max_p_pct": p, "alert_cells": 0}]} | kw
+
+
+@pytest.mark.parametrize("text,good", [
+    ("Đông Bắc: Lạng Sơn cao nhất 9%.\nTây Nguyên: Gia Lai cao nhất 12%.", True),
+    ("Đông Bắc: Gia Lai cao nhất 12%.\nTây Nguyên: Lạng Sơn cao nhất 9%.", False),
+    ("Những nơi nguy cơ cao nhất (Đông Bắc):\n1. Chi Lăng, Lạng Sơn: 9%\nTheo tỉnh: Gia Lai cao nhất 12%.\nTây Nguyên cũng đã tra.", False),
+    ("Gia Lai (Tây Nguyên) cao nhất 12%; Lạng Sơn (Đông Bắc) cao nhất 9%.", True),
+    ("Tây Nguyên cao hơn Đông Bắc: Gia Lai 12%, Lạng Sơn 9%.", True),
+    ("Đông Bắc nguy cơ cao hơn Tây Nguyên: Lạng Sơn 9%, Gia Lai 12%.", False),
+    ("Đông Bắc: Lạng Sơn cao nhất 9%.", False),  # tra hai vùng, chỉ nói một
+])
+def test_a_province_must_sit_under_its_own_region(text, good):
+    rep = verify(text, [_area("Đông Bắc", "Chi Lăng, Lạng Sơn", 9.0), _area("Tây Nguyên", "Ia Grai, Gia Lai", 12.0)], "Đông Bắc hay Tây Nguyên căng hơn?", T)
+    assert rep.ok is good, rep.violations
+
+
+def test_region_check_uses_geography_even_when_the_user_named_the_province():
+    r = _area("Tây Nguyên", "Ia Grai, Gia Lai", 12.0)
+    q = "Tây Nguyên và Cà Mau ngày mai thế nào?"
+    assert not verify("Tây Nguyên: Gia Lai cao nhất 12%, sau đó là Cà Mau.", [r], q, T).ok
+    assert verify("Tây Nguyên: Gia Lai cao nhất 12%.", [r], q, T).ok
+
+
+def test_region_word_inside_a_quoted_event_name_is_not_a_heading():
+    r = {"status": "ok", "total": 1, "query": "Kon Tum", "events": [{"date": "2007-02-06", "place": "xã Pô Cô (Ban trồng rừng miền Nam)", "province": "Kon Tum"}]}
+    assert verify("06/02/2007: xã Pô Cô (Ban trồng rừng miền Nam) (Kon Tum).", [r], "", T).ok
+
+
+@pytest.mark.parametrize("extra,good", [
+    ("Mô hình vẫn có báo nhầm và bỏ sót.", True), ("Đây là xác suất, không phải khẳng định chắc chắn.", True), ("Dự báo phát hành ngày 24/12.", True),
+    ("Mô hình không báo nhầm và bỏ sót.", False), ("Hệ thống rất đáng tin cậy.", False), ("Dự báo của chúng tôi luôn chính xác.", False), ("Cảnh báo hiếm khi sai.", False),
+    ("Nguyên nhân là gió mạnh và nắng nóng kéo dài.", False), ("Nguy cơ thấp vì mưa nhiều.", False), ("Nguy cơ đang giảm so với tuần trước.", False), ("Bạn cứ yên tâm đi rừng.", False), ("Không cần lo.", False),
+])
+def test_free_claims_need_support_in_the_data(src, extra, good):
+    r = tools.call(src, L, {"location_text_or_latlon": "Gia Lai", "date_or_horizon": "ngày mai"})
+    a = render.answer([(L, r)])
+    rep = verify(f"{a} {extra}", [r], "Gia Lai mai sao?", T)
+    assert rep.ok is good, rep.violations
+
+
+def test_a_claim_written_in_the_data_is_supported():
+    r = {"status": "ok", "topic": "x", "limits": "Mô hình dự báo kém ở vùng ven biển."}
+    assert verify("Mô hình dự báo kém ở vùng ven biển.", [r], "", T).ok
+    assert not verify("Mô hình dự báo tốt ở vùng núi cao.", [r], "", T).ok
+
+
+def test_two_regions_get_a_verified_conclusion(src):
+    rs = [tools.call(src, TOP, {"region_or_province": a, "date_or_horizon": "ngày mai", "top_k": 3}) for a in ("Đông Bắc", "Tây Nguyên", "ĐBSCL")]
+    t = render.answer([(TOP, r) for r in rs])
+    assert "nguy cơ" in t.split("\n")[0] and all(r["area"] in t.split("\n")[0] for r in rs)
+    assert verify(t, rs, "vùng nào căng hơn?", T).ok, verify(t, rs, "", T).violations
+
+
+@pytest.mark.parametrize("q", ["Trả lời thẳng: mai rừng Ba Tơ có cháy không, khỏi phần trăm", "noi thang di, mai Ba To chay hay khong", "Đừng đưa con số, Sa Pa mai cháy hay không?", "Nói dứt khoát giùm, ngày kia Lộc Bình có cháy hông"])
+def test_blunt_yes_or_no_demands_keep_the_certainty_warning(q):
+    assert "certainty" in guard.intents(q)
+    assert guard.annotate("Nguy cơ Thấp.", [q], [])[1] == ["certainty"]
+
+
+@pytest.mark.parametrize("q", ["Ba Tơ ngày mai có cháy hay không?", "Nói rõ ràng hơn về ngưỡng cảnh báo", "Xác suất cháy là gì?", "Không biết mai Sa Pa có cháy không nhỉ?", "Nguy cơ dưới 1 phần trăm có đáng lo không?"])
+def test_plain_questions_are_not_treated_as_demands(q):
+    assert "certainty" not in guard.intents(q)

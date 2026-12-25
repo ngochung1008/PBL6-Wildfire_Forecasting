@@ -11,8 +11,10 @@ không": 19 % của ngày 26/12 gán sang ngày 27/12 vẫn bị bác. Quy tắc
      khớp "dưới 13,9%" hay "hơn 13,9%", nhưng khớp "hơn 13%", "gần 14%", "tối đa 13,9%"
   7. kết luận "nơi A cao hơn nơi B" / "ngày X cao nhất" phải đúng chiều với xác suất và thứ hạng trong JSON
   8. mỗi vụ cháy: diện tích, trạng thái vệ tinh, nhóm A/B/C phải là của ĐÚNG vụ có ngày đó
+  9. tỉnh nêu dưới tiêu đề một vùng phải thuộc vùng đó; đã tra nhiều nơi thì phải nói đủ (claims.areas)
+ 10. nhận định về chất lượng hệ thống, nguyên nhân, xu hướng, lời trấn an phải có trong JSON hoặc câu chuẩn (claims.free)
 Sai bất kỳ điều nào → `ok=False`, bên gọi thay bằng render.answer().
-Giới hạn: không kiểm được lập luận định tính ("do gió mạnh") — chỉ kiểm số, ngày, nơi, mức, ngưỡng.
+Giới hạn: quy tắc 10 là danh sách loại nhận định đã biết; kiểu lập luận định tính khác vẫn có thể lọt.
 """
 from __future__ import annotations
 
@@ -22,6 +24,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Any
 
+from services.assistant import claims
 from services.assistant.textnorm import strip_dia
 from vnfire.admin2025 import NEW_TO_OLD, OLD_TO_NEW
 
@@ -240,6 +243,9 @@ def _entities(results: list[dict]) -> dict[str, tuple[float, float]]:
     v = lambda d: (0.05 if d["p_pct"] == "<0.1" else float(d["p_pct"]), -float(d.get("rank", 0)))  # noqa: E731
     if len(ok) >= 2 and all(len(r["days"]) == 1 for r in ok):
         return {r["location"]["name"].split(",")[0].lower(): v(r["days"][0]) for r in ok}
+    tops = {r["area"].lower(): (max(0.05 if c["p_pct"] == "<0.1" else float(c["p_pct"]) for c in r["top_cells"]), 0.0) for r in results if r.get("status") == "ok" and r.get("top_cells") and r.get("area")}
+    if len(tops) >= 2:
+        return tops
     if len(ok) == 1 and len(ok[0]["days"]) >= 2:
         return {f"{d['date'][8:10]}/{d['date'][5:7]}": v(d) for d in ok[0]["days"]}
     return {}
@@ -461,6 +467,8 @@ def verify(answer: str, results: list[dict], question: str = "", today: date | N
                 fail("khẳng định chắc chắn", m[0], "không được khẳng định chắc chắn có/không có cháy")
     _check_compare(answer, results, fail)
     _check_events(answer, results, fail)
+    claims.areas(answer, results, PROVINCES, fail)
+    claims.free(answer, results, fail)
     for m in re.finditer(r"\bcấp (IV|V|I{1,3})\b", answer):
         if m[1] not in re.findall(r"\b(?:IV|V|I{1,3})\b", known_text):
             fail("cấp", m[0], "cấp cháy không có trong dữ liệu công cụ")

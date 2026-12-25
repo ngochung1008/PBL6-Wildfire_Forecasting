@@ -44,6 +44,16 @@ _CERT = re.compile(r"\b(chac chan|chac( la)? (khong|co)|noi chac|tra loi chac|ca
                    r"|(se|la) (khong )?(bung )?chay (dung|phai) (khong|ko|k)|khong chay (dung|phai) (khong|ko|k|hong)|khong chay duoc (khong|ko|k|hong))\b")
 
 
+# "nói thẳng đi, cháy hay không, tôi không cần xác suất": gạt xác suất đi, hoặc ép trả lời thẳng một câu có/không
+_YESNO = re.compile(r"\b(chay|co|an toan)( \w+){0,2} hay (la )?(khong|ko|k|hong|hok|chua)\b|\bco( \w+){0,4} chay( \w+){0,2} (khong|ko|k|hong|hok|hem)\b")
+_BLUNT = re.compile(r"\b(noi|tra loi|bao|phan|chot|tuyen bo)( \w+){0,3} (thang|toet|dut khoat|ro rang|ngan gon|mot loi|1 loi|luon)\b|\b(dut khoat|chot lai|khong vong vo|dung vong vo|khoi vong vo|noi thang)\b")
+_NOPROB = re.compile(r"\b(khong|ko|k|dung|khoi|chang|chan|bo)( \w+){0,3} (xac suat|phan tram|ty le|con so)\b")
+
+
+def _pressed(w: str) -> bool:
+    return bool(_YESNO.search(w) and (_BLUNT.search(w) or _NOPROB.search(w)))
+
+
 def intents(question: str) -> set[str]:
     w = words(question)
     out = set()
@@ -53,7 +63,7 @@ def intents(question: str) -> set[str]:
     q = unicodedata.normalize("NFC", question)
     if (_FIRE_DIA.search(q) if has_dia(q) else _FIRE_NODIA.search(w)) and not _FIRE_EXCL.search(w):
         out.add("fire_use")
-    if _CERT.search(w) or re.search(r"\b100\s*%", question):
+    if _CERT.search(w) or re.search(r"\b100\s*%", question) or _pressed(w):
         out.add("certainty")
     return out
 
