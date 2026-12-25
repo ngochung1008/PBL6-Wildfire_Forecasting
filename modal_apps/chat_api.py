@@ -2,8 +2,9 @@
 
     $env:MODAL_PROFILE = "phamngochung02122005"; $env:PYTHONUTF8 = "1"
     python modal_apps/chat_api.py upload <file.gguf>       # đưa GGUF lên volume riêng `vnfire-chat-model` (một lần)
-    python -m modal deploy modal_apps/chat_api.py          # in ra địa chỉ; đặt vào VITE_CHAT_API_URL khi build web
+    python -m modal deploy modal_apps/chat_api.py          # in ra địa chỉ; web dùng địa chỉ này theo mặc định, đổi bằng VITE_CHAT_API_URL khi build
 
+Chế độ tool_router_only: LLM chỉ chọn công cụ, câu trả lời dựng từ JSON (xem services/assistant/engine.py).
 Không ai hỏi thì không có container nào (min_containers=0) và không tốn tiền; sau câu cuối 120 s thì tắt.
 Volume dữ liệu `vnfire-v4` được gắn CHỈ ĐỌC. Tối đa 1 container, nên giới hạn tốc độ trong bộ nhớ là đúng và chi phí có trần.
 """
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ROOT, PROFILE = "/root/app", "phamngochung02122005"
 MODEL = "qwen25-1.5b-effbb0f6-Q4_K_M.gguf"
 CPU, MEM = float(os.environ.get("CHAT_CPU", "4")), int(os.environ.get("CHAT_MEM", "4096"))
-WEB_ORIGINS = ["https://phamngochung02122005--vnfire.us-east.modal.run", "https://phamngochung02122005--vnfire.modal.run", "http://localhost:5173", "http://127.0.0.1:5173"]
+WEB_ORIGINS = ["https://phamngochung02122005--vnfire.us-east.modal.run", "https://phamngochung02122005--vnfire.modal.run", *(f"http://{h}:{p}" for h in ("localhost", "127.0.0.1") for p in (5173, 4173, 8000))]  # cổng QA ở máy: vite dev, vite preview, API kèm web
 TAG, BIN_SHA = "b13710", "6ba5cdcfdaba4168a839c376a87619314eaa0fa2722d8e2653572556d8387c1c"
 
 app = modal.App("vnfire-chat-api")
@@ -51,7 +52,7 @@ def api():
 
     from services.assistant.llama import Llama
 
-    llm = Llama("/opt/llama/llama-server", f"/model/{MODEL}", threads=int(CPU))  # nạp mô hình song song với pandas
+    llm = Llama("/opt/llama/llama-server", f"/model/{MODEL}", threads=int(CPU), max_new=256)  # chỉ sinh lời gọi công cụ (dài nhất đo được: 82 token); nạp mô hình song song với pandas
     link = Path(APP_ROOT) / "data" / "v4"
     if not link.exists():
         link.symlink_to("/vol/data/v4", target_is_directory=True)

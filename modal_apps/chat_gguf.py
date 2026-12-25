@@ -1,7 +1,7 @@
 """Giai đoạn 4, bước 2: W' = W + ΔW → GGUF Q4_K_M, rồi đo trên CPU Modal (tốc độ, RAM, câu trả lời để chấm lại).
 
     $env:MODAL_PROFILE = "ngocthaodn0109"; $env:PYTHONUTF8 = "1"
-    python -m modal run modal_apps/chat_gguf.py --job build                       # gộp + kiểm logits + lượng tử hoá (một lần)
+    python -m modal run modal_apps/chat_gguf.py --job build                       # gộp + kiểm logits + lượng tử hoá (một lần; $env:CHAT_QUANT = "Q8_0" để dựng bản khác)
     python -m modal run modal_apps/chat_gguf.py --job gen --prompts job1.jsonl     # sinh câu, chia nhiều container CPU, mỗi container chạy tuần tự
     python -m modal run modal_apps/chat_gguf.py --job chain --prompts job2.jsonl   # hai bước liền nhau, đo thời gian trọn một câu hỏi
     python -m modal run modal_apps/chat_gguf.py --job cold --n 3                   # khởi động lạnh, đo từ phía người gọi
@@ -25,7 +25,8 @@ OUT = ROOT / "reports" / "chat" / "phase4"
 PROFILE = "ngocthaodn0109"
 RUN = "qwen25-1.5b-effbb0f6"
 BASE, BASE_REV = "Qwen/Qwen2.5-1.5B-Instruct", "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"
-GGUF = f"/vol/gguf/{RUN}-Q4_K_M.gguf"
+QUANT = os.environ.get("CHAT_QUANT", "Q4_K_M")  # hoặc Q8_0; chỉ đọc ở máy cục bộ rồi truyền vào hàm
+gguf = "/vol/gguf/{}-{}.gguf".format
 TAG = "b13710"
 BIN_SHA = "6ba5cdcfdaba4168a839c376a87619314eaa0fa2722d8e2653572556d8387c1c"
 CPU, MEM = float(os.environ.get("CHAT_CPU", "4")), int(os.environ.get("CHAT_MEM", "4096"))
@@ -50,8 +51,9 @@ build_image = (
 
 
 @app.function(image=build_image, volumes={"/vol": vol}, cpu=(4.0, 4.0), memory=16384, timeout=20 * 60, max_containers=1)
-def build_fn(texts: list[str]) -> dict:
-    """Gộp ở float32, so logits trước/sau gộp trên prompt THẬT, đổi GGUF F16 → Q4_K_M."""
+def build_fn(texts: list[str], quant: str) -> dict:
+    """Gộp ở float32, so logits trước/sau gộp trên prompt THẬT, đổi GGUF F16 → `quant`."""
+    path = gguf(RUN, quant)
     import sys
 
     sys.path.insert(0, "/root")
@@ -79,17 +81,17 @@ def build_fn(texts: list[str]) -> dict:
     del m, w, a, b
     Path("/vol/gguf").mkdir(exist_ok=True)
     subprocess.run(["python", "/opt/src/convert_hf_to_gguf.py", str(md), "--outtype", "f16", "--outfile", "/tmp/f16.gguf"], check=True)
-    subprocess.run(["/opt/llama/llama-quantize", "/tmp/f16.gguf", GGUF, "Q4_K_M", "4"], check=True)
-    h = hashlib.sha256(Path(GGUF).read_bytes()).hexdigest()
+    subprocess.run(["/opt/llama/llama-quantize", "/tmp/f16.gguf", path, quant, "4"], check=True)
+    h = hashlib.sha256(Path(path).read_bytes()).hexdigest()
     vol.commit()
-    return {"logits": diff, "gguf": GGUF, "mb": round(Path(GGUF).stat().st_size / 2**20), "sha256": h, "sec": round(time.time() - t0)}
+    return {"logits": diff, "gguf": path, "mb": round(Path(path).stat().st_size / 2**20), "sha256": h, "sec": round(time.time() - t0)}
 
 
-def _start(threads: int, extra: list[str]) -> tuple[subprocess.Popen, float]:
+def _start(path: str, threads: int, extra: list[str]) -> tuple[subprocess.Popen, float]:
     import urllib.request
 
     t0 = time.time()
-    p = subprocess.Popen(["/opt/llama/llama-server", "-m", GGUF, "-c", "4096", "-np", "1", "-t", str(threads), "-tb", str(threads), "--host", "127.0.0.1", "--port", "8081", "--no-webui", *extra],
+    p = subprocess.Popen(["/opt/llama/llama-server", "-m", path, "-c", "4096", "-np", "1", "-t", str(threads), "-tb", str(threads), "--host", "127.0.0.1", "--port", "8081", "--no-webui", *extra],
                          stdout=subprocess.DEVNULL, stderr=open("/tmp/llama.log", "w"))
     while True:
         try:
@@ -127,9 +129,9 @@ def _cpu() -> str:
 
 
 @app.function(image=serve_image, volumes={"/vol": vol}, cpu=(CPU, CPU), memory=MEM, timeout=15 * 60, max_containers=SHARDS, scaledown_window=2)
-def gen_fn(items: list[dict], warm: str, threads: int, extra: list[str]) -> dict:
+def gen_fn(items: list[dict], warm: str, path: str, threads: int, extra: list[str]) -> dict:
     """Một container, một luồng hỏi, đúng như phục vụ một người dùng. `warm` = phần đầu prompt chung (system + 4 công cụ), nạp sẵn vào cache."""
-    p, load = _start(threads, extra)
+    p, load = _start(path, threads, extra)
     try:
         w = _complete(warm, 1)
         rows = []
@@ -143,10 +145,10 @@ def gen_fn(items: list[dict], warm: str, threads: int, extra: list[str]) -> dict
 
 
 @app.function(image=serve_image, volumes={"/vol": vol}, cpu=(CPU, CPU), memory=MEM, timeout=180, max_containers=1, scaledown_window=2)
-def cold_fn(prompt: str, threads: int, extra: list[str]) -> dict:
+def cold_fn(prompt: str, path: str, threads: int, extra: list[str]) -> dict:
     """Token đầu tiên của câu hỏi đầu tiên sau khi thức dậy (chưa nạp cache gì)."""
     t0 = time.time()
-    p, load = _start(threads, extra)
+    p, load = _start(path, threads, extra)
     a = _complete(prompt, 1)
     p.kill()
     return {"inside_s": round(time.time() - t0, 2), "load_s": round(load, 2), "first_token_s": a["sec"], "cpu": _cpu()}
@@ -174,14 +176,14 @@ def main(job: str, prompts: str = "", threads: int = 0, extra: str = "", n: int 
     rate = CPU * R_CPU + MEM / 1024 * R_MEM
     if job == "build":
         print(f"Trần: 20 phút × {4 * R_CPU + 16 * R_MEM:.6f} = ${1200 * (4 * R_CPU + 16 * R_MEM):.2f}")
-        r = build_fn.remote([render(x["messages"]) for x in base[::60]])
-        (OUT / "build.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
+        r = build_fn.remote([render(x["messages"]) for x in base[::60]], QUANT)
+        (OUT / f"build{'' if QUANT == 'Q4_K_M' else '_' + QUANT}.json").write_text(json.dumps(r, indent=1), encoding="utf-8")
         print(json.dumps(r, indent=1))
     elif job == "cold":
         rs = []
         for i in range(n):
             t0 = time.time()
-            r = cold_fn.remote(render(base[i * 40]["messages"]), threads, ex)
+            r = cold_fn.remote(render(base[i * 40]["messages"]), gguf(RUN, QUANT), threads, ex)
             rs.append(r | {"caller_s": round(time.time() - t0, 2)})
             print(rs[-1])
             time.sleep(12)  # để container cũ tắt hẳn
@@ -193,7 +195,7 @@ def main(job: str, prompts: str = "", threads: int = 0, extra: str = "", n: int 
         k, m = min(SHARDS, len(items)), -(-len(items) // min(SHARDS, len(items)))
         print(f"{len(items)} prompt, {k} container × {CPU:g} lõi / {MEM} MiB, {threads} luồng; trần ${k * 900 * rate:.2f}")
         t0, warm = time.time(), render(base[0]["messages"][:1]).rsplit("<|im_start|>assistant", 1)[0]
-        rs = list(gen_fn.map([items[i * m:(i + 1) * m] for i in range(k) if items[i * m:(i + 1) * m]], kwargs={"warm": warm, "threads": threads, "extra": ex}))
+        rs = list(gen_fn.map([items[i * m:(i + 1) * m] for i in range(k) if items[i * m:(i + 1) * m]], kwargs={"warm": warm, "path": gguf(RUN, QUANT), "threads": threads, "extra": ex}))
         rows = [y for r in rs for y in r.pop("rows")]
         name = Path(prompts).stem + tag
         (OUT / f"{name}.gguf.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in rows), encoding="utf-8", newline="\n")

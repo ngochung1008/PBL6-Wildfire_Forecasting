@@ -42,8 +42,8 @@ def _ask(c, q="Gia Lai ngày mai có cháy không?", **h):
 def test_chat_returns_the_answer_and_every_transparency_field():
     r = _ask(_client(CALL, "Gia Lai ngày mai cháy 91,7%."))
     z = r.json()
-    assert r.status_code == 200 and {"answer", "evidence_card", "corrections", "replaced", "warnings_added", "verified", "sec"} <= set(z)
-    assert z["replaced"] and "91,7" not in z["answer"] and z["evidence_card"][0]["data"]["days"][0]["date"] == "2026-12-26"
+    assert r.status_code == 200 and {"answer", "evidence_card", "corrections", "replaced", "warnings_added", "verified", "sec", "mode"} <= set(z)
+    assert z["mode"] == "tool_router_only" and "91,7" not in z["answer"] and z["evidence_card"][0]["data"]["days"][0]["date"] == "2026-12-26"
 
 
 @pytest.mark.parametrize("body", [{}, {"messages": []}, {"messages": [{"role": "system", "content": "x"}]}, {"messages": [{"role": "user", "content": ""}]}, {"messages": [{"role": "assistant", "content": "x"}]},

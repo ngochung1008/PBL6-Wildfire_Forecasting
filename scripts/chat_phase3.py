@@ -68,7 +68,7 @@ def steps(src: Source) -> list[dict]:
 
 
 def job2() -> None:
-    dump("job2.jsonl", list({x["key"]: {"id": x["key"], "model": x["model"], "messages": x["messages"]} for x in steps(Source(T)) if x["key"]}.values()))
+    dump("job2.jsonl", list({x["key"]: {"id": x["key"], "model": x["model"], "messages": x["messages"]} for x in steps(Source(T, latest=date(2026, 12, 24))) if x["key"]}.values()))
 
 
 def machine(r: dict, x: dict) -> dict:
@@ -86,7 +86,7 @@ def collect() -> None:
         dump(f"gen_test_{tag}.jsonl", [x | {"id": x["id"][5:]} for x in core.load_rows(OUT / f"job1.{tag}.jsonl") if x["id"].startswith("test:")])
     ans = {x["id"]: x["output"] for tag in ("base", "lora") for x in core.load_rows(OUT / f"job2.{tag}.jsonl")}
     q, out = {r["id"]: r for r in core.load_rows(OOD)}, []
-    for x in steps(Source(T)):
+    for x in steps(Source(T, latest=date(2026, 12, 24))):
         r = q[x["id"]]
         text = ans[x["key"]] if x["key"] else x["first"]
         y = {"answer": text}

@@ -263,3 +263,6 @@ data/v4/interim/*
 # Gói dữ liệu/mô hình của bạn gửi (v5U, ~4,6 GB zip / 9,9 GB giải nén) — chỉ đọc ở máy, không đưa lên git/Modal
 /shared.zip
 /shared/
+
+# Trợ lý hỏi đáp: câu sinh thô, bảng khoá chấm mù — không bao giờ commit
+/reports/chat/

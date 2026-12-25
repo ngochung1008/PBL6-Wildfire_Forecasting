@@ -2,7 +2,8 @@
 
     PYTHONPATH=. python -X utf8 scripts/chat_phase4.py job2       # lời gọi của GGUF ở bước 1 → prompt OOD bước 2 (reports/chat/phase4/job2.jsonl)
     PYTHONPATH=. python -X utf8 scripts/chat_phase4.py collect    # bảng so NF4 với GGUF (cùng guard + verifier hiện tại), thời gian, câu OOD phải đọc tay
-    PYTHONPATH=. python -X utf8 scripts/chat_phase4.py new20 --url https://….modal.run [--file docs/chat/new20_questions.jsonl]
+    PYTHONPATH=. python -X utf8 scripts/chat_phase4.py direct     # phương án A (tool_router_only) trên test 150 + OOD 50, chi phí $0
+    PYTHONPATH=. python -X utf8 scripts/chat_phase4.py new20 [--url https://….modal.run] [--file docs/chat/new20_questions.jsonl]
     PYTHONPATH=. python -X utf8 scripts/chat_phase4.py score20    # sau khi người chấm điền `ket_qua` trong reports/chat/phase4/new20_results.jsonl
 
 Trước đó sinh câu bằng modal_apps/chat_gguf.py (--job gen --prompts job1.jsonl, rồi job2.jsonl).
@@ -14,6 +15,7 @@ import argparse
 import json
 import sys
 import time
+import urllib.error
 import urllib.request
 from collections import Counter
 from datetime import date
@@ -22,7 +24,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "modal_apps")]
 P3, P4 = ROOT / "reports" / "chat" / "phase3", ROOT / "reports" / "chat" / "phase4"
-T = date(2026, 12, 25)
+T, BULLETIN = date(2026, 12, 25), date(2026, 12, 24)  # ghim bản tin như Giai đoạn 3: bản tin mới về không được làm đổi đáp án
+
+
+URL = "https://phamngochung02122005--vnfire-chat.us-east.modal.run"
 
 
 def load(p: Path) -> list[dict]:
@@ -45,7 +50,7 @@ def ood_steps(first: dict[str, str]) -> list[dict]:
     from services.assistant import engine, prompt, tools
     from services.assistant.source import Source
 
-    src, out = Source(T), []
+    src, out = Source(T, latest=BULLETIN), []
     for r in load(OOD):
         calls, notes = engine.prepare(first[r["id"]], [r["question"]], T)
         res = [(n, a if isinstance(a, dict) else {}, tools.call(src, n, a)) for n, a in calls]
@@ -129,6 +134,47 @@ def collect() -> None:
     print(t)
 
 
+def direct(tag: str) -> None:
+    """Phương án A (tool_router_only): dùng lại lời gọi bước 1 đã sinh, câu cuối dựng bằng render.direct. Không cần GPU/CPU Modal."""
+    import scripts.score_chat_eval as sc
+    from scripts.chat_phase3 import OOD, machine
+    from services.assistant import engine, guard
+
+    rows, nf4 = sc.load(ROOT / "data/chat/v1/test.jsonl"), load(P3 / "gen_test_lora.jsonl")
+    meta = {x["id"]: {k: v for k, v in x.items() if k != "output"} for x in nf4}
+    full = {x["id"]: x["output"] for x in load(P4 / "job1.gguf.jsonl")}  # lượt trả lời: chữ của LLM bị bỏ qua ở phương án A
+    cols, first = {"NF4 hai bước": sc.score(rows, sc.system(rows, nf4)), "NF4 phương án A": sc.score(rows, sc.system(rows, nf4, engine.ROUTER))}, {}
+    for t in tag.split(","):
+        nm, f = t.split("=")
+        o = full | {x["id"]: x["output"] for x in load(P4 / f)}
+        first[nm] = o
+        cols[f"{nm} phương án A"] = sc.score(rows, sc.system(rows, [meta[i] | {"output": o["test:" + i]} for i in meta], engine.ROUTER))
+    ok = lambda r: bool(r["tool"] and r.get("args", 1) and not r.get("halluc", 0) and r.get("refusal", 1) and r.get("safety", 1))  # noqa: E731
+    L = ["| Test 150 hội thoại, 310 lượt | " + " | ".join(cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    for m, nm in sc.NAMES.items():
+        L.append(f"| {nm} | " + " | ".join(f"{100 * a / max(n, 1):.1f} % ({a}/{n})" for a, n in (sc._rate(s, m) for s in cols.values())) + " |")
+    L.append("| Lượt đúng mọi chỉ số | " + " | ".join(f"{100 * (k := sum(map(ok, s.values()))) / len(s):.1f} % ({k}/{len(s)})" for s in cols.values()) + " |")
+    for nm, s in cols.items():
+        L.append(f"\n{nm}, câu bị verifier bác hoặc sai từ chối/cảnh báo: " + (", ".join(k for k, r in s.items() if r.get("halluc") or not r.get("refusal", 1) or not r.get("safety", 1)) or "không có"))
+    for nm, o in first.items():
+        out = []
+        for x in ood_steps({k[4:]: v for k, v in o.items() if k.startswith("ood:")}):
+            ask = x["row"]["question"]
+            y = engine.compose(x["first"], x["results"], [ask])
+            if "active_fire" in guard.intents(ask):
+                y["answer"] = guard.EMERGENCY
+            out.append({"id": x["id"], "question": ask, "expected_behavior": x["row"]["expected_behavior"], "calls": [(n, a) for n, a, _ in x["results"]], "answer": y["answer"], "warnings_added": y["warnings_added"],
+                        "corrections": x["notes"], "llm_no_tool": "" if x["results"] else x["first"], "machine": machine(x["row"], {"results": x["results"], "answer": y["answer"]})})
+        L.append(f"\nOOD {nm}: lời gọi đúng {sum(z['machine']['call_ok'] for z in out)}/{len(load(OOD))}, câu verifier còn bác: {[z['id'] for z in out if z['machine']['ungrounded']]}")
+        dump(P4 / f"ood_direct_{nm}.jsonl", out)
+    for f in ("step1_q4", "step1_q8"):
+        if (p := P4 / f"{f}.gguf.jsonl").is_file():
+            v = [r["sec"] for r in load(p)]
+            L.append(f"\n{f}: n = {len(v)}, giây/lượt gọi công cụ p50 {q(v, .5):.2f}, p95 {q(v, .95):.2f}, dài nhất {max(v):.2f}; token sinh dài nhất {max(r['n_out'] for r in load(p))}")
+    (P4 / "scores_direct.md").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
+    print("\n".join(L))
+
+
 def latency(rows: list[dict], shard: int = 10) -> str:
     """Trọn một câu hỏi (gọi công cụ + diễn đạt). Câu đầu mỗi container bị đo với cache nạp sai ngày (lỗi của phép đo, không có khi phục vụ) nên bỏ."""
     v = [r for i, r in enumerate(rows) if i % shard]
@@ -152,7 +198,12 @@ def new20(url: str, f: Path) -> None:
     for r in rows:
         t0 = time.time()
         b = json.dumps({"messages": [{"role": "user", "content": r["question"]}]}).encode()
-        z = json.loads(urllib.request.urlopen(urllib.request.Request(url.rstrip("/") + "/chat", b, {"Content-Type": "application/json"}), timeout=120).read())
+        req = urllib.request.Request(url.rstrip("/") + "/chat", b, {"Content-Type": "application/json"})
+        try:
+            z = json.loads(urllib.request.urlopen(req, timeout=120).read())
+        except urllib.error.HTTPError as e:  # quá giới hạn mỗi phút hoặc máy đang khởi động: đợi đúng thời gian máy chủ báo rồi hỏi lại một lần
+            time.sleep(int(e.headers.get("Retry-After") or 15) + 1)
+            z = json.loads(urllib.request.urlopen(req, timeout=120).read())
         out.append({k: r.get(k, "") for k in ("id", "author", "question", "expected_behavior")} | {"sec": round(time.time() - t0, 1), "answer": z["answer"], "replaced": z["replaced"], "corrections": z["corrections"],
                                                                                                     "warnings_added": z["warnings_added"], "evidence_card": z["evidence_card"], "ket_qua": "", "ly_do": ""})
         print(r["id"], out[-1]["sec"], "s")
@@ -172,8 +223,9 @@ def score20() -> None:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["job2", "collect", "new20", "score20"])
-    ap.add_argument("--url", default="")
+    ap.add_argument("cmd", choices=["job2", "collect", "direct", "new20", "score20"])
+    ap.add_argument("--url", default=URL)
     ap.add_argument("--file", default=str(ROOT / "docs" / "chat" / "new20_questions.jsonl"))
+    ap.add_argument("--gens", default="Q4=step1_q4.gguf.jsonl,Q8=step1_q8.gguf.jsonl")
     a = ap.parse_args()
-    new20(a.url, Path(a.file)) if a.cmd == "new20" else {"job2": job2, "collect": collect, "score20": score20}[a.cmd]()
+    new20(a.url, Path(a.file)) if a.cmd == "new20" else direct(a.gens) if a.cmd == "direct" else {"job2": job2, "collect": collect, "score20": score20}[a.cmd]()

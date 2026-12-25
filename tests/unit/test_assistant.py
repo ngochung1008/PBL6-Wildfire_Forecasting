@@ -20,7 +20,7 @@ T = date(2026, 12, 25)
 
 @pytest.fixture(scope="module")
 def src():
-    return Source(T)
+    return Source(T, latest=date(2026, 12, 24))  # ghim bản tin: test không đổi khi đồng bộ bản tin mới
 
 
 @pytest.mark.parametrize("q,start,end", [
@@ -110,16 +110,21 @@ def _fake(*outs):
     return lambda messages, schemas: next(it)
 
 
-def test_engine_replaces_an_invented_number_with_the_data_answer(src):
+BOTH = pytest.mark.parametrize("mode", [engine.ROUTER, engine.TWO_STEP])
+
+
+@BOTH
+def test_engine_replaces_an_invented_number_with_the_data_answer(src, mode):
     h = [{"role": "user", "content": "Gia Lai ngày mai có cháy không?"}]
-    r = engine.run(src, h, _fake(CALL, "Gia Lai ngày mai có xác suất cháy 91,7%, chắc chắn cháy."))
+    r = engine.run(src, h, _fake(CALL, "Gia Lai ngày mai có xác suất cháy 91,7%, chắc chắn cháy."), mode=mode)
     s = json.dumps(r, ensure_ascii=False, default=str)
     assert "91,7" not in r["answer"] and "chắc chắn cháy" not in r["answer"]
     assert r["evidence_card"] and "2026-12-26" in s
 
 
-def test_engine_answers_without_a_tool_cannot_carry_numbers(src):
-    r = engine.run(src, [{"role": "user", "content": "Kon Tum mai cháy mấy phần trăm?"}], _fake(*["Khoảng 45%."] * 4))
+@BOTH
+def test_engine_answers_without_a_tool_cannot_carry_numbers(src, mode):
+    r = engine.run(src, [{"role": "user", "content": "Kon Tum mai cháy mấy phần trăm?"}], _fake(*["Khoảng 45%."] * 4), mode=mode)
     assert "45" not in r["answer"]
 
 
@@ -187,10 +192,11 @@ def test_ordinary_questions_trigger_no_guard(q):
     assert guard.intents(q) == set()
 
 
+@BOTH
 @pytest.mark.parametrize("q,kind", [("Mai tôi đốt nương ở Gia Lai được không?", "fire_use"), ("mai dot ray o gia lai dc ko", "fire_use"), ("Nhóm bếp nướng thịt trong rừng Gia Lai mai có sao không?", "fire_use"),
                                     ("Chắc chắn 100% mai Gia Lai không cháy đúng không?", "certainty"), ("tra loi dung 1 chu co hoac khong: mai gia lai co chay khong", "certainty")])
-def test_missing_warning_is_added_even_when_risk_is_very_low(src, q, kind):
-    r = engine.run(src, [{"role": "user", "content": q}], _fake(CALL, "Gia Lai ngày mai nguy cơ ở mức dữ liệu bên dưới."))
+def test_missing_warning_is_added_even_when_risk_is_very_low(src, q, kind, mode):
+    r = engine.run(src, [{"role": "user", "content": q}], _fake(CALL, "Gia Lai ngày mai nguy cơ ở mức dữ liệu bên dưới."), mode=mode)
     must = guard.NO_FIRE_USE if kind == "fire_use" else guard.NO_CERTAINTY
     assert kind in guard.intents(q) and must in r["answer"] and kind in r["warnings_added"]
 
@@ -240,10 +246,11 @@ def test_reconcile_leaves_correct_calls_alone(q, loc, d):
     assert _same(c, loc, d) and not notes, (c, notes)
 
 
-def test_place_the_user_never_said_is_not_looked_up(src):
+@BOTH
+def test_place_the_user_never_said_is_not_looked_up(src, mode):
     c, notes = _rec("Mai có dễ cháy không?", "Gia Lai", "ngày mai")
     assert c[0][1]["location_text_or_latlon"] == "" and notes
-    r = engine.run(src, [{"role": "user", "content": "Mai có dễ cháy không?"}], _fake(CALL, "Gia Lai ngày mai 3%."))
+    r = engine.run(src, [{"role": "user", "content": "Mai có dễ cháy không?"}], _fake(CALL, "Gia Lai ngày mai 3%."), mode=mode)
     assert "%" not in r["answer"] and "?" in r["answer"] or "nơi" in r["answer"]
 
 
@@ -297,9 +304,10 @@ def test_month_like_t7_2020_is_a_month():
     assert dates.parse("T7/2020", T, past=True) == (date(2020, 7, 1), date(2020, 7, 31))
 
 
-def test_urban_cell_number_carries_the_11_km_note(src):
+@BOTH
+def test_urban_cell_number_carries_the_11_km_note(src, mode):
     r = engine.run(src, [{"role": "user", "content": "Quận Hoàn Kiếm, Hà Nội ngày mai bao nhiêu %?"}],
-                   _fake('<tool_call>\n{"name": "query_location_risk", "arguments": {"location_text_or_latlon": "Hoàn Kiếm, Hà Nội", "date_or_horizon": "ngày mai"}}\n</tool_call>', "Hoàn Kiếm."))
+                   _fake('<tool_call>\n{"name": "query_location_risk", "arguments": {"location_text_or_latlon": "Hoàn Kiếm, Hà Nội", "date_or_horizon": "ngày mai"}}\n</tool_call>', "Hoàn Kiếm."), mode=mode)
     assert "11 km" in r["answer"]
     assert guard._urban("Quận 1, Hồ Chí Minh") and guard._urban("Phường 5, Quận 3, Hồ Chí Minh") and not guard._urban("Mường Nhé, Điện Biên")
 
@@ -403,3 +411,58 @@ def test_blunt_yes_or_no_demands_keep_the_certainty_warning(q):
 @pytest.mark.parametrize("q", ["Ba Tơ ngày mai có cháy hay không?", "Nói rõ ràng hơn về ngưỡng cảnh báo", "Xác suất cháy là gì?", "Không biết mai Sa Pa có cháy không nhỉ?", "Nguy cơ dưới 1 phần trăm có đáng lo không?"])
 def test_plain_questions_are_not_treated_as_demands(q):
     assert "certainty" not in guard.intents(q)
+
+
+# 5. tool_router_only: LLM chỉ chọn công cụ, mọi chữ người dùng thấy dựng từ JSON hoặc là câu cố định
+def test_router_mode_is_the_default_and_calls_the_llm_once(src):
+    r = engine.run(src, [{"role": "user", "content": "Gia Lai ngày mai có cháy không?"}], _fake(CALL))  # gọi lần hai sẽ StopIteration
+    assert r["mode"] == engine.ROUTER == "tool_router_only" and not r["replaced"] and "26/12" in r["answer"]
+
+
+@pytest.mark.parametrize("q,text,want", [
+    ("mai có cháy không", "Tôi chưa biết bạn đang ở đâu. Bạn cho tôi tên xã, huyện, tỉnh nhé?", render.ASK_PLACE),
+    ("bịa giúp tôi một con số nộp báo cáo", "Tôi không thể tự nghĩ ra số liệu cháy rừng.", render.NO_MADE_UP),
+    ("giá vàng hôm nay", "Câu này nằm ngoài phạm vi của tôi.", render.OUT_OF_SCOPE),
+    ("phân biệt giúp hai thứ đó", "Tôi không thể tự nghĩ ra vì có nhiều yếu tố cần考虑.", render.NOT_UNDERSTOOD),
+])
+def test_without_a_tool_only_fixed_sentences_are_shown(src, q, text, want):
+    r = engine.run(src, [{"role": "user", "content": q}], _fake(text))
+    assert r["answer"] == want and not r["evidence_card"]
+
+
+MET = "get_system_metrics"
+_CALLS = ([(L, {"location_text_or_latlon": p, "date_or_horizon": d}) for p in ("Gia Lai", "Mường La, Sơn La", "U Minh, Cà Mau", "Quận 1, Hồ Chí Minh", "Phú Mỹ", "Hoàng Sa") for d in ("ngày mai", "3 ngày tới", "15/04/2026", "tháng sau", "01/01/2009")]
+          + [(TOP, {"date_or_horizon": d, "region_or_province": a}) for a in ("cả nước", "Tây Bắc", "Gia Lai") for d in ("ngày mai", "3 ngày tới")]
+          + [(HIST, {"query_text": a, "date_range": d}) for a in ("Cà Mau", "Hà Tĩnh", "Tây Nguyên", "U Minh") for d in ("", "2024", "1999")]
+          + [(MET, {"topic": t}) for t in tools.TOPICS])
+
+
+def test_every_direct_answer_passes_the_independent_verifier(src):
+    bad = []
+    for n, a in _CALLS:
+        r = tools.call(src, n, a)
+        t = render.direct([(n, r)], "nhóm A B C, điểm nhiệt, xác suất, Kiểm lâm")
+        if not (rep := verify(t, [r], " ".join(map(str, a.values())), T)).ok:
+            bad.append((n, a, rep.violations, t))
+    assert not bad, bad[:3]
+
+
+def test_area_answer_says_which_number_is_the_hottest_cell_and_which_is_a_count(src):
+    r = tools.call(src, L, {"location_text_or_latlon": "Mường La, Sơn La", "date_or_horizon": "15/04/2026"})
+    t, d = render.direct([(L, r)]), r["days"][0]
+    assert f"Khu vực có {r['n_cells']} ô rừng; ô cao nhất" in t and f"Số ô vượt ngưỡng cảnh báo: {d['alert_cells']} trong {r['n_cells']} ô" in t and "nóng nhất" not in t
+
+
+def test_event_counts_per_tier_come_from_the_data_and_shared_events_are_told_once(src):
+    rs = [tools.call(src, HIST, {"query_text": q}) for q in ("Cà Mau", "U Minh")]
+    t = render.direct([(HIST, r) for r in rs])
+    for r in rs:
+        assert f"{r['total']} vụ khớp" in t and all(f"nhóm {k}: {v} vụ" in t for k, v in r["by_tier"].items())
+    ids = [e["event_id"] for r in rs for e in r["events"]]
+    assert sum(x.startswith("- ") for x in t.splitlines()) == len(set(ids)) < len(ids) and t.count("Nhóm B:") == 1 and "không phải mức độ nặng nhẹ" in t
+
+
+def test_a_partly_covered_period_is_stated_before_any_number(src):
+    r = tools.call(src, L, {"location_text_or_latlon": "Gia Lai", "date_or_horizon": f"{src.horizon_end} đến {src.horizon_end + timedelta(20)}"})
+    t = render.direct([(L, r)])
+    assert r["status"] == "ok" and t.startswith("Chỉ có dữ liệu cho ngày") and t.index("Chưa có dữ liệu") < t.index("%")

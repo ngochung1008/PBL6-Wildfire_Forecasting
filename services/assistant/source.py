@@ -55,16 +55,17 @@ def _hindcast(target: date, lead: int, kind: str) -> Day | None:
 
 class Source:
     """today = ngày hiện tại (giờ VN). simulate=True: giả lập 'hôm nay' trong quá khứ để sinh dữ liệu huấn luyện, dùng
-    hindcast as-of (today − 1) làm 'bản tin', không bao giờ đọc gì phát hành sau today."""
+    hindcast as-of (today − 1) làm 'bản tin', không bao giờ đọc gì phát hành sau today.
+    latest: chỉ dùng bản tin phát hành đến ngày này (để test và lần chấm lại không đổi khi có bản tin mới)."""
 
-    def __init__(self, today: date, simulate: bool = False, pred_dir: Path = V4_PRED) -> None:
+    def __init__(self, today: date, simulate: bool = False, pred_dir: Path = V4_PRED, latest: date | None = None) -> None:
         self.today, self.simulate, self.dir = today, simulate, pred_dir
         if simulate:
             self.issued = [today - timedelta(1)]
         else:
             self.issued = sorted(date.fromisoformat(p.name) for p in pred_dir.iterdir()
                                  if p.is_dir() and (p / "cells.parquet").is_file()) if pred_dir.is_dir() else []
-            self.issued = [d for d in self.issued if d <= today]
+            self.issued = [d for d in self.issued if d <= min(today, latest or today)]
         if not self.issued:
             raise RuntimeError("Chưa có bản tin dự báo nào")
         self.as_of = self.issued[-1]

@@ -141,8 +141,8 @@ def as_calls(calls: list[tuple[str, dict]]) -> str:
     return "\n".join(f"<tool_call>\n{json.dumps({'name': n, 'arguments': a}, ensure_ascii=False)}\n</tool_call>" for n, a in calls)
 
 
-def system(rows: list[dict], gens: list[dict]) -> list[dict]:
-    """Cho câu thô đi qua đúng mã phục vụ (engine.prepare / engine.finish) → câu người dùng thật sự thấy."""
+def system(rows: list[dict], gens: list[dict], mode: str = engine.TWO_STEP) -> list[dict]:
+    """Cho câu thô đi qua đúng mã phục vụ (engine.prepare, rồi engine.finish hoặc engine.compose) → câu người dùng thật sự thấy."""
     by, out = {x["id"]: x for x in rows}, []
     for g in gens:
         x = by[g["row"]]
@@ -155,7 +155,7 @@ def system(rows: list[dict], gens: list[dict]) -> list[dict]:
         if calls:
             out.append(g | {"output": as_calls(calls), "replaced": False, "notes": notes})
         else:
-            f = engine.finish(g["output"], res, us, today)
+            f = engine.compose(g["output"], res, us) if mode == engine.ROUTER else engine.finish(g["output"], res, us, today)
             out.append(g | {"output": f["answer"], "replaced": f["replaced"], "notes": f["warnings_added"], "violations": f["violations"]})
     return out
 
