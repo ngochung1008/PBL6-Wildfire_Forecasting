@@ -226,7 +226,11 @@ hh/
 
 Data2/
 PBL6-Wildfire_Data_Share/
-apps/
+# apps/: only the web dashboard sources are tracked (no node_modules, no build output)
+/apps/*
+!/apps/web/
+/apps/web/node_modules/
+/apps/web/dist/
 experiments/
 data3/
 # shared bundle (data/models ~11 GB): keep only the README in git

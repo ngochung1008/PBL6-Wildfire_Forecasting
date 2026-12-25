@@ -8,7 +8,7 @@ Repo gồm hai phần:
 
 | Phần | Lưới | Trạng thái | Mã nguồn chính |
 |---|---|---|---|
-| **Dự báo cháy lưới 0,1°: mô hình X5s** (mục 1) | 0,1° (≈ 11 km), 2.793 ô đất liền | Mô hình tốt nhất hiện tại. Đang ở giai đoạn huấn luyện, **chưa nối vào API / web** | `ml_pipeline/06_grid010/`, `vnfire/` |
+| **Dự báo cháy lưới 0,1°: mô hình X5s** (mục 1) | 0,1° (≈ 11 km), 2.793 ô đất liền | Mô hình tốt nhất hiện tại. Có trên web (tab **Dự báo X5s**, chế độ chạy lại quá khứ, mục 1.4) | `ml_pipeline/06_grid010/`, `vnfire/` |
 | Hệ thống đa phương thức 6 nhánh và bản demo web (mục 2) | 0,25°, 460 ô | Bản demo trước đây (FastAPI + dashboard) | `ml_pipeline/01_…` → `05_…`, `services/`, `models/` |
 
 ---
@@ -125,6 +125,17 @@ df, info = m.predict("2024-03-15")   # mỗi ô một dòng: p_lgb, p_unet, p_gn
 
 Trên CPU, nạp mô hình mất khoảng 8 giây, dự báo 1 ngày mất 1–2 giây. Mặc định, dự báo thời tiết 3 ngày tới được lấy từ khối dữ liệu (tức là chạy lại quá khứ). Khi vận hành thật, truyền dự báo Open-Meteo qua tham số `fc=`.
 
+**Xem trên web:** chạy `uvicorn services.api.main:app --port 8000`, mở http://localhost:8000. Tab đầu tiên là **Dự báo X5s (0,1°)**:
+- bản đồ xác suất cháy 24h / 48h / 72h cho 2.793 ô, kèm tầng A, các vùng tầng B và ô cháy thật để đối chứng;
+- chi tiết từng ô: xác suất của 3 họ mô hình, thời tiết, chuỗi 14 ngày;
+- chọn được ngày phát bản tin từ 2012-03-01 đến 2026-12-07.
+
+Cần biết:
+- Đây là chế độ chạy lại quá khứ, nên thời tiết 3 ngày tới là dự báo hoàn hảo.
+- Bản F5 đã học dữ liệu đến hết 2025, nên đối chứng chỉ phản ánh đúng năng lực ở các ngày sau 2026-07. Web có ghi rõ ngày đang xem thuộc giai đoạn nào.
+- API: `/api/v1/x5s/meta`, `/api/v1/x5s/daily?date=…&op=fp_v5|f1`, `/api/v1/x5s/cell/{grid_id}?date=…` (mã trong `services/api/services/forecast/x5s_service.py`).
+- Máy chủ tự nạp X5s ở luồng nền khi khởi động. Nếu thiếu dữ liệu, tab X5s báo thiếu gì, còn các tab khác vẫn chạy.
+
 ### 1.5 Huấn luyện lại
 
 Chạy theo thứ tự sau, các script nằm trong `ml_pipeline/06_grid010/`:
@@ -159,7 +170,7 @@ Danh sách đầy đủ và các gợi ý tiếp theo có ở [shared2/README.md
 
 ## 2. Hệ thống đa phương thức 6 nhánh (lưới 0,25°) và bản demo web
 
-Đây là hệ thống trước đây, gồm 6 nhánh mô hình, hợp nhất qua kiến trúc phễu 3 tầng. API và dashboard demo đang dùng các mô hình của hệ thống này. Trọng số của chúng nằm trong `models/`.
+Đây là hệ thống trước đây, gồm 6 nhánh mô hình, hợp nhất qua kiến trúc phễu 3 tầng. Các tab còn lại của dashboard (bản đồ tác chiến, Top-K, khói, đối chứng thực địa, hiệu năng) vẫn dùng các mô hình của hệ thống này. Trọng số của chúng nằm trong `models/`.
 
 | Nhánh (`ml_pipeline/`) | Nhiệm vụ | Mô hình |
 |---|---|---|

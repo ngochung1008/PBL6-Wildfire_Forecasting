@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import threading
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Dict
 
@@ -21,8 +22,10 @@ from services.api.routers.assets import router as assets_router
 from services.api.routers.auth import router as auth_router
 from services.api.routers.forecast_routes import router as forecast_router
 from services.api.routers.system_routes import router as system_router
+from services.api.routers.x5s_routes import router as x5s_router
 from services.api.services.forecast.data_loader import get_base_dataset
 from services.api.services.forecast.geo_utils import get_grid_spatial_index
+from services.api.services.forecast.x5s_service import get_x5s_service
 
 FRONTEND_DIST_DIR = PROJECT_ROOT / "apps" / "web" / "dist"
 FRONTEND_DIR = FRONTEND_DIST_DIR if (FRONTEND_DIST_DIR / "index.html").is_file() else (PROJECT_ROOT / "apps" / "web")
@@ -35,6 +38,8 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     get_model_bundle()
     get_grid_spatial_index()
     get_base_dataset()
+    # X5s (lưới 0,1°): nạp ở luồng nền (~10 s) để máy chủ lên ngay; thiếu dữ liệu thì chỉ ghi cảnh báo
+    threading.Thread(target=get_x5s_service().warm_up, name="x5s-warmup", daemon=True).start()
     yield
 
 
@@ -66,6 +71,7 @@ def create_app() -> FastAPI:
     app.include_router(assets_router)
     app.include_router(forecast_router)
     app.include_router(system_router)
+    app.include_router(x5s_router)
 
     if FRONTEND_DIR.is_dir() and (FRONTEND_DIR / "index.html").is_file():
         app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
