@@ -6,6 +6,7 @@ TÀI KHOẢN: luôn chạy trên profile huấn luyện, không đổi profile m
     python modal_apps/train_chat_qlora.py estimate                          # ước tính, không chạm Modal, $0
     python -m modal run --detach modal_apps/train_chat_qlora.py --go --smoke  # chạy thử 12 bước (trần $0,25)
     python -m modal run --detach modal_apps/train_chat_qlora.py --go          # huấn luyện thật
+    python -m modal run --detach modal_apps/train_chat_qlora.py --go --eval-split test   # Giai đoạn 3
 Lệnh in ra "ap-…" rồi thoát; tắt máy được ngay. Bật máy lại thì xem:
     python -m modal app list
     python -m modal app logs ap-XXXX --tail 200        (thêm -f để xem trực tiếp khi còn chạy)
@@ -32,9 +33,9 @@ DATA = ROOT / "data" / "chat" / "v1"
 PROFILE = "ngocthaodn0109"
 VOL = os.environ.get("VNFIRE_CHAT_VOL", "/vol")  # đổi được để thử ở máy
 CAP_USD = 4.0        # trần cho CẢ huấn luyện + chấm (yêu cầu của người dùng)
-TRAIN_CAP_USD = 2.6  # trong đó phần huấn luyện dừng ở đây, chừa phần còn lại cho Giai đoạn 3
+TRAIN_CAP_USD = 2.5  # dừng êm ở đây; luồng canh (_watch) tắt hẳn container ở +0,06 → không vượt $2,60. trong đó phần huấn luyện dừng ở đây, chừa phần còn lại cho Giai đoạn 3
 SMOKE_CAP_USD = 0.25
-TIMEOUT = 75 * 60    # một lần chạy; hết giờ thì retry tự tiếp tục từ checkpoint. Treo máy tệ nhất: 2 × 75 phút ≈ $3,0
+TIMEOUT = 110 * 60   # đo thật: ~52 phút train + sinh val; tiền do sổ chi phí + _watch chặn, không dựa vào timeout
 GPU, CPU, MEM_MIB = "A10", 2.0, 16384
 # modal.com/pricing, xem 25/12/2026. Volume miễn phí tới 1 TiB.
 RATE_GPU = {"A10": 0.000275, "L4": 0.000206}
@@ -43,8 +44,8 @@ MODELS = {  # revision ghim cứng
     "1.5b": ("Qwen/Qwen2.5-1.5B-Instruct", "989aa7980e4cf806f80c7fef2b1adb7bc71aa306"),
     "3b": ("Qwen/Qwen2.5-3B-Instruct", "aa8e72537993ba99e69dfaafa59ed015b17504d1"),
 }
-# (token/giây khi huấn luyện, thấp–cao): ƯỚC LƯỢNG chưa đo; chạy --smoke để có số thật
-TOK_S = {"1.5b": (2200, 4000), "3b": (1200, 2200)}
+# (token/giây khi huấn luyện, thấp–cao): 1.5b đo ngày 25/12/2026 trên A10 (10,1 s/bước ≈ 1.940 token/s); 3b chỉ là suy ra ~ 1/2
+TOK_S = {"1.5b": (1850, 2050), "3b": (900, 1100)}
 
 app = modal.App("vnfire-chat-train")
 vol = modal.Volume.from_name("vnfire-chat", create_if_missing=True)
@@ -82,6 +83,24 @@ class Spend:
         return self.prev + u
 
 
+def _watch(sp: Spend, limit: float, every: float = 15.0) -> None:
+    """Chặn cứng kể cả khi vòng lặp treo: quá `limit` thì ghi sổ và tắt container. Lần retry thấy sổ đã đầy nên không chạy nữa."""
+    import threading
+
+    def loop() -> None:
+        while sp.prev + (time.time() - sp.t0 + 25) * RATE_S < limit:
+            time.sleep(every)
+        print(f"LUỒNG CANH TIỀN: đã tới ${limit:.2f}, tắt container.", flush=True)
+        sp.last = 0
+        sp()
+        try:
+            vol.commit()
+        finally:
+            os._exit(1)
+
+    threading.Thread(target=loop, daemon=True).start()
+
+
 @app.function(image=image, volumes={"/vol": vol}, gpu=GPU, cpu=CPU, memory=MEM_MIB, timeout=TIMEOUT, max_containers=1,
               retries=modal.Retries(max_retries=1, initial_delay=10.0))
 def train_fn(size: str, run: str, over: dict, smoke: bool, gen: bool, sha: dict) -> dict:
@@ -97,6 +116,7 @@ def train_fn(size: str, run: str, over: dict, smoke: bool, gen: bool, sha: dict)
     if sp() >= cap:
         print(f"Đã tiêu ${sp.prev:.2f} ≥ trần ${cap:.2f}: không chạy.")
         return {"status": "refused_budget", "spent_usd": sp.prev}
+    _watch(sp, cap + 0.06)
     vol.commit()
     data = Path(f"{VOL}/data/{_key(sha)}")
     for k, h in sha.items():  # đúng bộ dữ liệu đã duyệt
@@ -200,9 +220,9 @@ def _profile() -> None:
 
 
 def _estimate(size: str, epochs: int) -> tuple[float, float]:
-    # 1.219 token/mẫu (đo bằng tokenizer thật); val: 1 lượt tính loss mỗi epoch ≈ 1/3 giá huấn luyện; +4 phút tải/khởi động; +5 phút sinh val
+    # 1.219 token/mẫu (đo bằng tokenizer thật); val: 1 lượt tính loss mỗi epoch ≈ 1/3 giá huấn luyện; +3 phút tải/khởi động/lưu; +12 phút sinh val (chưa đo)
     tok = 2500 * 1219 * epochs + 250 * 1219 * epochs / 3
-    return tuple((tok / v + 9 * 60) * RATE_S for v in reversed(TOK_S[size]))
+    return tuple((tok / v + 15 * 60) * RATE_S for v in reversed(TOK_S[size]))
 
 
 def _print_estimate(size: str, epochs: int, smoke: bool) -> None:
@@ -215,8 +235,16 @@ def _print_estimate(size: str, epochs: int, smoke: bool) -> None:
 
 
 @app.local_entrypoint()
-def main(size: str = "1.5b", epochs: int = 2, smoke: bool = False, go: bool = False, gen: bool = True) -> None:
+def main(size: str = "1.5b", epochs: int = 2, smoke: bool = False, go: bool = False, gen: bool = True, eval_split: str = "") -> None:
+    """Entrypoint DUY NHẤT của file, để `modal run file.py` không cần ::tên. --eval-split test: chấm W và W + ΔW (Giai đoạn 3)."""
     sha = _sha()
+    if eval_split:
+        print(f"Sinh câu của W và W+ΔW trên {eval_split}: ước tính $0,20–0,40; tổng mọi lần không vượt ${CAP_USD}")
+        if go:
+            _profile()
+            eval_fn.spawn(size, _run_name(size, sha, False), eval_split, sha)
+            print(f"Đã gửi. Log: python -m modal app logs {app.app_id} --tail 200")
+        return
     run = _run_name(size, sha, smoke)
     over = {"epochs": epochs} | ({"max_steps": 12, "log_every": 1, "save_every": 6, "eval_n": 32, "epochs": 1} if smoke else {})
     _print_estimate(size, epochs, smoke)
@@ -237,16 +265,6 @@ def main(size: str = "1.5b", epochs: int = 2, smoke: bool = False, go: bool = Fa
     c = train_fn.spawn(size, run, over, smoke, gen and not smoke, sha)  # lời gọi CUỐI CÙNG: detach giữ sống cái này
     print(f"\nĐã gửi {c.object_id}. TẮT MÁY ĐƯỢC NGAY nếu lệnh này chạy với --detach.\nXem log:  python -m modal app logs {app.app_id} --tail 200\n"
           f"Dừng:     python -m modal app stop {app.app_id}")
-
-
-@app.local_entrypoint()
-def evaluate(size: str = "1.5b", split: str = "test", go: bool = False) -> None:
-    sha = _sha()
-    print(f"Chấm W và W+ΔW trên {split}: ước tính ~$0,20–0,40; tổng mọi lần không vượt ${CAP_USD}")
-    if go:
-        _profile()
-        eval_fn.spawn(size, _run_name(size, sha, False), split, sha)
-        print(f"Đã gửi. Log: python -m modal app logs {app.app_id}")
 
 
 def status(size: str, smoke: bool) -> None:
