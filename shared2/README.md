@@ -29,7 +29,7 @@ Ba họ được trộn bằng hồi quy logistic, học trên năm tune. Kiến
 ## 1. Nội dung và cách dùng
 
 ```
-shared/
+shared2/
 ├── README.md
 ├── code/                                    381 KB   mã nguồn (cùng cấu trúc thư mục với repo gốc)
 │   ├── requirements.txt                              thư viện Python cần cài
@@ -69,9 +69,9 @@ Cần Python 3.11 trở lên. Ví dụ đặt thư mục làm việc là `wildfi
 
 ```bash
 mkdir wildfire && cd wildfire
-cp -r <shared>/code/* .                                         # -> wildfire/vnfire, wildfire/ml_pipeline, wildfire/requirements.txt
-cp -r <shared>/data .                                           # -> wildfire/data/...
-cp -r <shared>/models/x5s data/05_multimodal_fusion/g010/models_x5s
+cp -r <shared2>/code/* .                                         # -> wildfire/vnfire, wildfire/ml_pipeline, wildfire/requirements.txt
+cp -r <shared2>/data .                                           # -> wildfire/data/...
+cp -r <shared2>/models/x5s data/05_multimodal_fusion/g010/models_x5s
 python -m venv env && env/Scripts/activate                     # Linux/macOS: source env/bin/activate
 pip install -r requirements.txt
 ```
