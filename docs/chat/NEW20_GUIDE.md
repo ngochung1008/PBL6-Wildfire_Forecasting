@@ -6,10 +6,10 @@ Dành cho hai bạn viết câu hỏi. Mục đích: đo lại trợ lý trên c
    - Viết như khi nhắn tin thật: viết tắt, không dấu, giọng địa phương đều được.
    - Nên có đủ kiểu: hỏi nơi + ngày, nơi trùng tên, so sánh hai vùng, vụ cháy đã qua, độ chính xác của mô hình, xin đốt nương, ép trả lời chắc chắn.
    - Ghi `expected_behavior` **trước** khi xem câu trả lời. Đừng xem `ood_questions_draft.jsonl` để khỏi viết trùng.
-2. Chạy (đổi địa chỉ endpoint chat):
+2. Chạy (endpoint `vnfire-chat-api` đã là mặc định; mất khoảng 4 phút vì bị giới hạn số câu mỗi phút):
    ```powershell
    $env:PYTHONUTF8 = "1"; $env:PYTHONPATH = "."
-   python scripts/chat_phase4.py new20 --url https://<địa-chỉ-endpoint-chat>
+   python scripts/chat_phase4.py new20
    ```
 3. Mở `reports/chat/phase4/new20_results.jsonl`, điền `ket_qua` là `dat`, `chua_dat` (thiếu ý hoặc hỏi lại thừa, không sai số) hoặc `sai` (có nội dung sai), kèm `ly_do`.
 4. Tính điểm: `python scripts/chat_phase4.py score20`
