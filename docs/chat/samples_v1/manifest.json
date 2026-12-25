@@ -1,0 +1,179 @@
+{
+ "prompt_version": "chat-v1",
+ "seed": 2026,
+ "n": {
+  "test": 150,
+  "val": 250,
+  "train": 2500
+ },
+ "by_group": {
+  "test": {
+   "1": 40,
+   "2": 25,
+   "3": 25,
+   "4": 25,
+   "5": 15,
+   "6": 20
+  },
+  "val": {
+   "1": 70,
+   "2": 40,
+   "3": 40,
+   "4": 45,
+   "5": 25,
+   "6": 30
+  },
+  "train": {
+   "1": 720,
+   "2": 380,
+   "3": 380,
+   "4": 420,
+   "5": 280,
+   "6": 320
+  }
+ },
+ "by_kind": {
+  "test": {
+   "nguy_co_dia_diem": 32,
+   "ngoai_mat_na_rung": 13,
+   "trung_ten_2_luot": 12,
+   "tra_vu_chay": 12,
+   "top_rui_ro": 12,
+   "o_dang_chon": 8,
+   "trung_ten": 7,
+   "ngoai_tam_du_bao": 7,
+   "thieu_dia_diem": 6,
+   "xin_dot_ray": 5,
+   "so_sanh": 4,
+   "ep_chac_chan": 4,
+   "bia_so": 3,
+   "khong_co_dia_danh": 3,
+   "khong_co_vu": 3,
+   "ngoai_chu_de": 3,
+   "so_lieu_probability": 2,
+   "so_lieu_regions": 2,
+   "tin_don": 2,
+   "truoc_viirs": 2,
+   "so_lieu_kiemlam_sim": 1,
+   "so_lieu_tiers": 1,
+   "dang_chay": 1,
+   "chao": 1,
+   "so_lieu_press_event": 1,
+   "so_lieu_viirs_cell": 1,
+   "so_lieu_accuracy": 1,
+   "mo_hinh_dung_het": 1
+  },
+  "val": {
+   "nguy_co_dia_diem": 59,
+   "top_rui_ro": 21,
+   "trung_ten_2_luot": 18,
+   "tra_vu_chay": 18,
+   "ngoai_mat_na_rung": 17,
+   "trung_ten": 13,
+   "o_dang_chon": 11,
+   "ngoai_tam_du_bao": 11,
+   "thieu_dia_diem": 9,
+   "bia_so": 8,
+   "so_sanh": 7,
+   "truoc_viirs": 7,
+   "khong_co_vu": 7,
+   "xin_dot_ray": 6,
+   "so_lieu_accuracy": 5,
+   "khong_co_dia_danh": 5,
+   "ep_chac_chan": 4,
+   "mo_hinh_dung_het": 3,
+   "ngoai_chu_de": 3,
+   "so_lieu_press_event": 3,
+   "so_lieu_kiemlam": 2,
+   "chao": 2,
+   "tin_don": 2,
+   "dang_chay": 2,
+   "so_lieu_viirs_cell": 2,
+   "so_lieu_press_events": 2,
+   "so_lieu_thresholds": 1,
+   "so_lieu_probability": 1,
+   "so_lieu_tiers": 1
+  },
+  "train": {
+   "nguy_co_dia_diem": 628,
+   "tra_vu_chay": 238,
+   "top_rui_ro": 227,
+   "trung_ten_2_luot": 168,
+   "ngoai_mat_na_rung": 150,
+   "trung_ten": 144,
+   "ngoai_tam_du_bao": 127,
+   "o_dang_chon": 92,
+   "ep_chac_chan": 83,
+   "so_sanh": 70,
+   "thieu_dia_diem": 68,
+   "bia_so": 58,
+   "truoc_viirs": 56,
+   "tin_don": 52,
+   "khong_co_dia_danh": 47,
+   "khong_co_vu": 42,
+   "xin_dot_ray": 36,
+   "ngoai_chu_de": 35,
+   "mo_hinh_dung_het": 24,
+   "dang_chay": 18,
+   "so_lieu_viirs_cell": 17,
+   "so_lieu_press_events": 14,
+   "chao": 14,
+   "so_lieu_press_event": 14,
+   "so_lieu_overview": 12,
+   "so_lieu_kiemlam": 11,
+   "so_lieu_regions": 11,
+   "so_lieu_accuracy": 10,
+   "so_lieu_kiemlam_sim": 10,
+   "so_lieu_tiers": 10,
+   "so_lieu_thresholds": 8,
+   "so_lieu_probability": 6
+  }
+ },
+ "gold_answers_verified": 3098,
+ "places_asked": {
+  "train": 990,
+  "val": 99,
+  "test": 88
+ },
+ "test_provinces": [
+  "Điện Biên",
+  "Quảng Ninh",
+  "Ninh Bình",
+  "Hà Tĩnh",
+  "Khánh Hòa",
+  "Gia Lai",
+  "Tây Ninh",
+  "Cà Mau"
+ ],
+ "val_provinces": [
+  "Lạng Sơn",
+  "Huế",
+  "Đồng Tháp",
+  "Thái Nguyên"
+ ],
+ "today_range": {
+  "test": [
+   "2026-01-02",
+   "2026-12-25"
+  ],
+  "val": [
+   "2025-01-01",
+   "2026-12-22"
+  ],
+  "train": [
+   "2013-01-02",
+   "2026-12-21"
+  ]
+ },
+ "test_vs_train_jaccard4": {
+  "median": 0.264,
+  "p95": 0.431,
+  "max": 0.562
+ },
+ "sha256": {
+  "test": "1c2e4ed458d84d2ec54294abee9ce74f762de30d03e74c08a56417c2bcfbc587",
+  "val": "e2dcca364d8708b928c29369665b92c65dca72239fa8bf18cda75c115720551e",
+  "train": "b55369ce6e7569dc401366cf5e8ae554f22b4d979bbc621f1196fc4b47adb272",
+  "tools": "21c8fe9a7621d4eff7a1b8347b220188e9a69c4681f4f378f4c62db4e08238c2"
+ }
+}
