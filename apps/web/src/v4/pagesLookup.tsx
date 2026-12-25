@@ -167,7 +167,7 @@ export function LookupPage() {
         </span>
       </div>
 
-      <div className="grid min-h-0 grid-cols-1 gap-2 lg:grid-cols-[280px_minmax(0,1fr)_300px]">
+      <div className="grid min-h-0 grid-cols-1 gap-2 lg:grid-cols-[256px_minmax(0,1fr)_268px] 2xl:grid-cols-[280px_minmax(0,1fr)_300px]">
         <Card title={mode === 'catalog' ? 'Danh mục vụ cháy' : 'Cách dùng'} bodyRef={listRef} bodyClass="pr-2"
           help={<>Danh mục hợp nhất, chia nhóm theo độ tin cậy (chưa vụ nào được duyệt tay nội dung).<br />
             <b>A</b>: vụ nhập tay (50 + 25) hoặc catalog cũ có ngày theo ngày, vị trí tới xã / huyện (≤ 12 km) / toạ độ, link mở được (HTTP 200).<br />
@@ -179,7 +179,7 @@ export function LookupPage() {
             list === null ? <LoadState rows={8} /> : !list.length ? <Empty>Không có vụ nào khớp trong {GROUP[tier].short}.</Empty> : (
               <>
                 <div className="mb-1 line-clamp-2 text-[10.5px] leading-snug text-[#64748B]" title={GROUP[tier].cap}>
-                  <b className="text-[#334155]">{GROUP[tier].short}</b> · {GROUP[tier].cap} — <b className="font-mono-num text-[#334155]">{num(total)}</b>
+                  <b className="text-[#334155]">{GROUP[tier].short} · <span className="font-mono-num">{num(total)}</span> vụ</b> · {GROUP[tier].cap}
                 </div>
                 {pager.view.map((e) => (
                   <button key={e.event_id} type="button" onClick={() => runEvent(e)}
@@ -285,7 +285,7 @@ function ModelTable({ r }: { r: LookupResult }) {
     <Card className="shrink-0" title="Mô hình đã nói gì trước ngày cháy" help={
       <>Điểm “che dữ liệu” (hindcast strict): mô hình lõi, chỉ dùng dữ liệu tới ngày as-of, không dùng dự báo thời tiết (không có lưu trữ dự báo trước 2024). Hạng 1 = rủi ro nhất trong {num(n)} ô cả nước. Mốc ngẫu nhiên: ô chính xác trung vị 50 %; ô tốt nhất trong 9 ô quanh đó trung vị {r.baseline.best3x3_median_pct} % ({Math.round(r.baseline.best3x3_p_top5 * 100)} % khả năng lọt top 5 % dù chọn bừa).</>
     }>
-      <table className="w-full text-[11.5px] [&_td]:pr-2 [&_th]:pr-2">
+      <table className="w-full text-[11.5px] [&_td]:pr-1.5 [&_th]:pr-1.5 2xl:[&_td]:pr-2 2xl:[&_th]:pr-2">
         <thead className="text-left text-[10px] uppercase tracking-wide text-[#64748B]">
           <tr className="whitespace-nowrap"><th className="py-0.5">Mô hình</th><th>Trước</th><th>Xác suất</th><th title="Hạng trong 2.793 ô cả nước · phân vị (top %)">Hạng cả nước</th><th>Hạng tỉnh</th><th>Tầng</th><th title="Phân vị (top %) của ô xếp hạng tốt nhất trong 9 ô quanh vị trí (bù sai số vị trí)">Ô 3×3</th></tr>
         </thead>
