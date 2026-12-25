@@ -52,7 +52,8 @@ NATION = {"canuoc", "toanquoc", "vietnam", "nuocta", "khapcanuoc"}
 _LV = {"tinh": 0, "thanh pho": "tp", "tp": "tp", "huyen": 1, "quan": 1, "thi xa": 1, "tx": 1, "xa": 2, "phuong": 2,
        "thi tran": 2, "tt": 2}
 _PREFIX = re.compile(r"^(tinh|thanh pho|tp|huyen|quan|thi xa|tx|xa|phuong|thi tran|tt)\s+(.+)$")
-_FILLER = re.compile(r"^(o|tai|khu vuc|khu|vung|quanh|gan|dia ban|dia phan|rung|ben|mien nui)\s+(?=\S)")
+_FILLER = re.compile(r"^(vuon quoc gia|vqg|khu bao ton thien nhien|khu bao ton|khu du tru thien nhien|kbttn|kbt|rung (?:quoc gia|dac dung|phong ho|nguyen sinh|gia)|khu rung|khu du lich|kdl"
+                     r"|o|tai|khu vuc|khu|vung|quanh|gan|dia ban|dia phan|rung|ben|mien nui|tren|duoi|ngoai|trong|phia|cho|xu|miet|dan|ba con|nguoi dan)\s+(?=\S)")
 _LATLON = re.compile(r"(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*[NnBb]?\s*[,; ]\s*(-?\d{1,3}(?:[.,]\d+)?)\s*°?\s*[EeĐđ]?\s*$")
 
 
@@ -227,6 +228,7 @@ def _by_label(text: str) -> int | None:
 
 def _segments(text: str) -> list[str]:
     t = re.sub(r"\([^)]*\)", " ", text)
+    t = re.sub(r"(?<!\w)(?:(quận|quan|q)|(phường|phuong|p))[\s.]*(\d{1,2})(?!\w)", lambda m: f"{'Quận' if m[1] else 'Phường'} {m[3]},", t, flags=re.I).rstrip(", ")  # "q1 hcm"
     parts = re.split(r"[,;/]| - |\bthuộc\b|\bthuoc\b|\bở\b|\s(?=(?:tỉnh|tinh|huyện|huyen|thành phố|thanh pho|tp\.?|thị xã|thi xa)\s)", t, flags=re.I)
     return [p.strip(" .") for p in parts if p and p.strip(" .")]
 
@@ -240,6 +242,8 @@ def _strip(seg: str) -> tuple[Any, str, str]:
     while (m := _FILLER.match(w)) and words(raw.split(" ", len(m.group(1).split()))[-1]):
         raw = raw.split(" ", len(m.group(1).split()))[-1]
         w = words(raw)
+        if w.replace(" ", "") in _index()[0]:  # bỏ tiền tố tới khi còn đúng một tên thật
+            return None, raw, w
     hint = None
     if m := _PREFIX.match(w):
         n = len(m.group(1).split())
@@ -332,15 +336,21 @@ def resolve(text: str) -> dict[str, Any]:
     # 2) huyện / xã
     hit = _match(raw, w)
     if not len(hit) and not quals:  # "Châu Thành Long An": tách phần đuôi là tên tỉnh/huyện
-        tok, rt = w.split(), re.split(r"\s+", raw)
-        for i in range(1, len(tok)):
-            tail = "".join(tok[i:])
-            tail = fold(ALIAS.get(tail, tail))
-            h2 = _match(" ".join(rt[:i]), " ".join(tok[:i]))
-            h2 = h2[(h2["k_old"] == tail) | (h2["k_new"] == tail) | (h2["k_dist"] == tail)] if len(h2) else h2
-            if len(h2):
-                hit = h2
+        for raw_, w_ in dict.fromkeys([(raw, w), (segs[0], words(segs[0]))]):  # lần hai với cả cụm gốc: "Dân Lực Thanh Hóa" không phải "dân" + "Lực"
+            if len(hit):
                 break
+            tok, rt = w_.split(), re.split(r"\s+", raw_)
+            for i in range(1, len(tok)):
+                tail = "".join(tok[i:])
+                tail = fold(ALIAS.get(tail, tail))
+                h2 = _match(" ".join(rt[:i]), " ".join(tok[:i]))
+                if not len(h2) and "".join(tok[:i]) in ALIAS:  # "u minh ha ca mau"
+                    al2 = ALIAS["".join(tok[:i])].split(",")[0]
+                    h2 = _match(al2, words(al2))
+                h2 = h2[(h2["k_old"] == tail) | (h2["k_new"] == tail) | (h2["k_dist"] == tail)] if len(h2) else h2
+                if len(h2):
+                    hit = h2
+                    break
     if len(quals) and len(hit):
         hit = _qualify(hit, quals)
     if hint in (1, "tp"):

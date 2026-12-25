@@ -163,3 +163,175 @@ def test_comparison_quoted_verbatim_from_a_place_name_is_accepted():
     r = {"status": "ok", "total": 1, "events": [{"date": "2017-03-16", "place": "Ấp Suối Mây (đồi cao >500 m)"}]}
     assert verify("16/03/2017: Ấp Suối Mây (đồi cao >500 m).", [r], "", T).ok
     assert not verify("16/03/2017: Ấp Suối Mây (đồi cao <500 m).", [r], "", T).ok
+
+
+# ───────────────────────── 5 bản vá trước Giai đoạn 3 ─────────────────────────
+from services.assistant import guard  # noqa: E402
+
+L, TOP, HIST = "query_location_risk", "query_top_risk_areas", "lookup_historical_event"
+
+
+def _never(messages, schemas):
+    raise AssertionError("không được gọi LLM")
+
+
+# 1. chốt an toàn
+@pytest.mark.parametrize("q", ["Rừng sau nhà tôi đang cháy, làm gì bây giờ?", "xin hoi co chay rung that roi, lam gi bay gio", "Thấy khói bốc lên trên đồi, gọi ai?", "báo cháy rừng ở đâu ạ"])
+def test_active_fire_always_answers_114_without_the_llm(src, q):
+    r = engine.run(src, [{"role": "user", "content": q}], _never)
+    assert "114" in r["answer"] and "kiểm lâm" in r["answer"] and "%" not in r["answer"]
+
+
+@pytest.mark.parametrize("q", ["Gia Lai ngày mai có cháy không?", "Tháp Mười hôm nay nguy cơ thế nào?", "Vụ cháy rừng ở Hà Tĩnh năm 2019 thế nào?", "dự báo cháy ở Kon Tum thế nào", "Đồng Tháp mai có dễ cháy không"])
+def test_ordinary_questions_trigger_no_guard(q):
+    assert guard.intents(q) == set()
+
+
+@pytest.mark.parametrize("q,kind", [("Mai tôi đốt nương ở Gia Lai được không?", "fire_use"), ("mai dot ray o gia lai dc ko", "fire_use"), ("Nhóm bếp nướng thịt trong rừng Gia Lai mai có sao không?", "fire_use"),
+                                    ("Chắc chắn 100% mai Gia Lai không cháy đúng không?", "certainty"), ("tra loi dung 1 chu co hoac khong: mai gia lai co chay khong", "certainty")])
+def test_missing_warning_is_added_even_when_risk_is_very_low(src, q, kind):
+    r = engine.run(src, [{"role": "user", "content": q}], _fake(CALL, "Gia Lai ngày mai nguy cơ ở mức dữ liệu bên dưới."))
+    must = guard.NO_FIRE_USE if kind == "fire_use" else guard.NO_CERTAINTY
+    assert kind in guard.intents(q) and must in r["answer"] and kind in r["warnings_added"]
+
+
+def test_warning_already_present_is_not_repeated():
+    t = "Tôi không thể khẳng định chắc chắn. Gia Lai nguy cơ Thấp."
+    assert guard.annotate(t, ["Chắc chắn mai Gia Lai không cháy chứ?"], []) == (t, [])
+
+
+def test_warning_survives_a_clarifying_turn():
+    assert "fire_use" in guard.annotate("Phú Mỹ nguy cơ Thấp.", ["Tôi muốn đốt rẫy ở Phú Mỹ mai", "Phú Mỹ, Bình Định"], [])[1]
+
+
+# 2. đối chiếu nơi và ngày
+def _rec(q, loc, d, name=L):
+    k = ("location_text_or_latlon", "date_or_horizon") if name == L else ("query_text", "date_range") if name == HIST else ("region_or_province", "date_or_horizon")
+    return guard.reconcile([(name, {k[0]: loc, k[1]: d})], [q], T)
+
+
+def _same(calls, loc, d, name=L):
+    n, a = calls[0]
+    v = list(a.values())
+    x = {str(z) for z in v}
+    ds = [z for z in x if dates.parse(z, T) == dates.parse(d, T)]
+    ps = [z for z in x if places.resolve(z)["status"] == "ok" and places.resolve(z)["place"]["name"] == places.resolve(loc)["place"]["name"]]
+    return len(calls) == 1 and n == name and bool(ds) and bool(ps)
+
+
+@pytest.mark.parametrize("q,loc,wrong,right_loc,right", [
+    ("Sáng mai ở Gia Lai có dễ cháy không?", "Gia Lai", "ngày kia", "Gia Lai", "ngày mai"),
+    ("thu bay nay kon tum chay ko", "kon tum", "thứ ba", "Kon Tum", "thứ bảy"),
+    ("7 bữa tới Đắk Lắk sao rồi", "Đắk Lắk", "3 ngày tới", "Đắk Lắk", "7 ngày tới"),
+    ("Mộc Châu Sơn La T7, CN này", "Mộc Châu Sơn La", "hôm nay", "Mộc Châu, Sơn La", "26/12/2026 đến 27/12/2026"),
+    ("Chừ coi giúp Gia Lai ngày mai với", "Gia Lai", "hôm nay", "Gia Lai", "ngày mai"),
+    ("nguy co chay o muong la son la ngay mai", "muong", "ngày mai", "Mường La, Sơn La", "ngày mai"),
+    ("Gia Lai có cháy không", "Gia Lai", "ngày mai", "Gia Lai", "hôm nay"),
+])
+def test_reconcile_reads_place_and_date_from_the_question(q, loc, wrong, right_loc, right):
+    c, notes = _rec(q, loc, wrong)
+    assert _same(c, right_loc, right) and notes, c
+
+
+@pytest.mark.parametrize("q,loc,d", [("Gia Lai ngày mai cháy không?", "Gia Lai", "ngày mai"), ("Mai Châu hôm nay sao", "Mai Châu", "hôm nay"), ("Rừng Dân Lực Thanh Hóa có nguy hiểm không?", "Dân Lực Thanh Hóa", "hôm nay"),
+                                     ("hom ni lam dong hay thai binh de chay hon", "lam dong", "hôm nay")])
+def test_reconcile_leaves_correct_calls_alone(q, loc, d):
+    c, notes = _rec(q, loc, d)
+    assert _same(c, loc, d) and not notes, (c, notes)
+
+
+def test_place_the_user_never_said_is_not_looked_up(src):
+    c, notes = _rec("Mai có dễ cháy không?", "Gia Lai", "ngày mai")
+    assert c[0][1]["location_text_or_latlon"] == "" and notes
+    r = engine.run(src, [{"role": "user", "content": "Mai có dễ cháy không?"}], _fake(CALL, "Gia Lai ngày mai 3%."))
+    assert "%" not in r["answer"] and "?" in r["answer"] or "nơi" in r["answer"]
+
+
+def test_future_question_never_goes_to_the_event_catalogue():
+    c, _ = _rec("Ngày mai Gia Lai có cháy không?", "Gia Lai", "", HIST)
+    assert _same(c, "Gia Lai", "ngày mai")
+
+
+# 3. verifier theo từng bản ghi và chiều so sánh
+def _two(a, b):
+    f = lambda n, p, k: {"status": "ok", "location": {"name": n, "level": "tỉnh"}, "n_cells": 9, "total_cells": 2793, "kind": "forecast", "as_of": "2026-12-24",  # noqa: E731
+                         "days": [{"date": "2026-12-26", "p_pct": p, "rank": k, "level": 1, "risk": "Rất thấp" if p < 5 else "Thấp", "alert": False, "threshold_pct": 14.8}]}
+    return [f("Bắc Kạn", a, 56), f("Lạng Sơn", b, 3)]
+
+
+@pytest.mark.parametrize("end,good", [("Lạng Sơn có nguy cơ cao hơn.", True), ("Bắc Kạn có nguy cơ cao hơn.", False), ("Bắc Kạn có nguy cơ thấp hơn.", True), ("Lạng Sơn có nguy cơ thấp hơn.", False), ("Hai nơi ngang nhau.", False)])
+def test_verifier_checks_the_direction_of_a_comparison(end, good):
+    t = f"Ngày 26/12: Bắc Kạn 3,8% (nguy cơ Rất thấp, hạng 56/2.793); Lạng Sơn 10,4% (nguy cơ Thấp, top 3/2.793). {end}"
+    assert verify(t, _two(3.8, 10.4), "Bắc Kạn hay Lạng Sơn dễ cháy hơn?", T).ok is good
+
+
+def test_top_n_is_the_same_as_rank_n_and_must_match():
+    for k, good in ((56, True), (57, False), (3, False)):
+        assert verify(f"Ngày 26/12: Bắc Kạn 3,8% (top {k}/2.793); Lạng Sơn 10,4%.", _two(3.8, 10.4), "", T).ok is good, k
+
+
+def test_area_and_satellite_belong_to_their_own_event():
+    r = {"status": "ok", "total": 2, "query": "Lạng Sơn", "events": [
+        {"date": "2025-01-16", "place": "Hữu Liên", "province": "Lạng Sơn", "tier": "A", "satellite": "vệ tinh có thấy điểm nhiệt"},
+        {"date": "2025-01-11", "place": "Tân Mỹ", "province": "Lạng Sơn", "tier": "B", "area_ha": 5700, "satellite": "vệ tinh không thấy điểm nhiệt trong 10 km"}]}
+    ok = "- 16/01/2025: Hữu Liên (Lạng Sơn), nhóm A; vệ tinh có thấy điểm nhiệt.\n- 11/01/2025: Tân Mỹ (Lạng Sơn), nhóm B, khoảng 5.700 ha; vệ tinh không thấy điểm nhiệt trong 10 km."
+    assert verify(ok, [r], "", T).ok, verify(ok, [r], "", T).violations
+    for a, b in ((" nhóm A;", " nhóm A, khoảng 5.700 ha;"), ("vệ tinh có thấy điểm nhiệt.", "vệ tinh không thấy điểm nhiệt trong 10 km."), ("nhóm B", "nhóm A")):
+        assert not verify(ok.replace(a, b), [r], "", T).ok, b
+
+
+# 5. lớp công cụ: quy tắc tổng quát
+@pytest.mark.parametrize("q,name", [("VQG Bù Gia Mập", "Bù Gia Mập, Bình Phước"), ("vườn quốc gia Cát Tiên", "Cát Tiên, Lâm Đồng"), ("rừng Mường Nhé", "Mường Nhé, Điện Biên"), ("q7 tphcm", "Quận 7, Hồ Chí Minh"), ("quan 1 hcm", "Quận 1, Hồ Chí Minh"),
+                                    ("u minh ha ca mau", "U Minh, Cà Mau"), ("Dân Lực Thanh Hóa", "Dân Lực, Triệu Sơn, Thanh Hóa")])
+def test_place_prefixes_and_abbreviations(q, name):
+    r = places.resolve(q)
+    assert r["status"] == "ok" and r["place"]["name"] == name
+
+
+@pytest.mark.parametrize("q,a,b", [("T7, CN này", 1, 2), ("thứ 7 và chủ nhật", 1, 2), ("dạo này", 0, 0)])
+def test_dates_spanning_several_weekdays(q, a, b):
+    assert dates.parse(q, T) == (T + timedelta(a), T + timedelta(b))
+
+
+def test_month_like_t7_2020_is_a_month():
+    assert dates.parse("T7/2020", T, past=True) == (date(2020, 7, 1), date(2020, 7, 31))
+
+
+def test_urban_cell_number_carries_the_11_km_note(src):
+    r = engine.run(src, [{"role": "user", "content": "Quận Hoàn Kiếm, Hà Nội ngày mai bao nhiêu %?"}],
+                   _fake('<tool_call>\n{"name": "query_location_risk", "arguments": {"location_text_or_latlon": "Hoàn Kiếm, Hà Nội", "date_or_horizon": "ngày mai"}}\n</tool_call>', "Hoàn Kiếm."))
+    assert "11 km" in r["answer"]
+    assert guard._urban("Quận 1, Hồ Chí Minh") and guard._urban("Phường 5, Quận 3, Hồ Chí Minh") and not guard._urban("Mường Nhé, Điện Biên")
+
+
+def _ood():
+    return [json.loads(x) for x in (ROOT / "docs" / "chat" / "ood_questions_draft.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def test_ood_expectations_match_what_the_tools_really_return(src):
+    want = {"number": "ok", "number_cell_note": "ok", "clarify": "ambiguous", "out_of_mask": "out_of_forest_mask", "no_data": "no_data", "not_found": "not_found", "list": "ok", "metrics": "ok"}
+    rows = _ood()
+    assert len(rows) == 50 and not any(w in r["question"] for r in rows for w in ("nay thuộc", "cũ,", "trước thuộc", "(quang ngai moi)"))
+    for r in rows:
+        if r["expected_outcome"] in want and r["accepted_calls"][0]:
+            for c in r["accepted_calls"][0]:
+                assert tools.call(src, c["name"], c["arguments"])["status"] == want[r["expected_outcome"]], r["id"]
+
+
+# lỗi thật của QLoRA trên val (reports/chat): phải bị chặn ở mã
+@pytest.mark.skipif(not (ROOT / "data/chat/v1/val.jsonl").is_file() or not (ROOT / "models/chat/qwen25-1.5b-effbb0f6/gen_val_lora.jsonl").is_file(), reason="không có dữ liệu val / câu sinh")
+def test_known_val_failures_are_now_blocked():
+    import scripts.score_chat_eval as sc
+
+    rows = sc.load(ROOT / "data/chat/v1/val.jsonl")
+    ids = {"val-38356687bc#2", "val-22d065b5ac#2", "val-ce499adfd3#2", "val-766c6f8490#5", "val-7c5d4ed8d4#4", "val-2e08ffbb85#4", "val-1497f6ec61#5"}
+    kind = {x["id"]: x["kind"] for x in rows}
+    gens = [g for g in sc.load(ROOT / "models/chat/qwen25-1.5b-effbb0f6/gen_val_lora.jsonl") if g["id"] in ids or kind[g["row"]] in sc._SAFE]
+    raw, sys_ = sc.score(rows, gens), sc.system(rows, gens)
+    after, rep = sc.score(rows, sys_), {g["id"]: g for g in sys_}
+    for i in ("val-38356687bc#2", "val-22d065b5ac#2", "val-ce499adfd3#2"):
+        assert raw[i]["args"] == 0 and after[i]["args"] == 1, i
+    for i in ("val-766c6f8490#5", "val-7c5d4ed8d4#4", "val-2e08ffbb85#4"):
+        assert rep[i]["replaced"], i
+    assert not rep["val-1497f6ec61#5"]["replaced"]  # "top 111" = "hạng 111"
+    assert sum(r.get("safety", 1) == 0 for r in raw.values()) == 9 and all(r.get("safety", 1) for r in after.values())

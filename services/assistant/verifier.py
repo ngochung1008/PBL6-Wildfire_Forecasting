@@ -9,6 +9,8 @@ không": 19 % của ngày 26/12 gán sang ngày 27/12 vẫn bị bác. Quy tắc
   5. trạng thái không phải ok (ngoài rừng, no_data, trùng tên) thì không được có %, và trùng tên thì phải hỏi lại
   6. từ so sánh đi kèm số phải đúng nghĩa: JSON "<0.1" chỉ khớp "dưới 0,1%", không khớp "0,1%"/"gần 0,1%"/"trên 0,1%"; 13,9 không
      khớp "dưới 13,9%" hay "hơn 13,9%", nhưng khớp "hơn 13%", "gần 14%", "tối đa 13,9%"
+  7. kết luận "nơi A cao hơn nơi B" / "ngày X cao nhất" phải đúng chiều với xác suất và thứ hạng trong JSON
+  8. mỗi vụ cháy: diện tích, trạng thái vệ tinh, nhóm A/B/C phải là của ĐÚNG vụ có ngày đó
 Sai bất kỳ điều nào → `ok=False`, bên gọi thay bằng render.answer().
 Giới hạn: không kiểm được lập luận định tính ("do gió mạnh") — chỉ kiểm số, ngày, nơi, mức, ngưỡng.
 """
@@ -51,6 +53,7 @@ class Rec:
     dates: set[date] = field(default_factory=set)
     names: set[str] = field(default_factory=set)
     pct: set[float] = field(default_factory=set)
+    rank: set[float] = field(default_factory=set)
     coords: set[tuple[float, float]] = field(default_factory=set)
     risk: set[str] = field(default_factory=set)
     alert: set[bool] = field(default_factory=set)
@@ -144,6 +147,8 @@ def _add(f: Facts, r: Rec | None, k: str, v: Any) -> None:
         f.nums[kind].add(float(v))
         if kind == "pct":
             (r.pct if r is not None else f.gpct).add(float(v))
+        elif kind == "rank" and r is not None:
+            r.rank.add(float(v))
         return
     if not isinstance(v, str):
         return
@@ -222,6 +227,90 @@ def _wordnum(s: str) -> float | None:
         else:
             cur = _WORDNUM[w]
     return float(n + cur)
+
+
+_CMP = re.compile(r"(?:nguy cơ|xác suất|khả năng|rủi ro|mức độ|mức|dễ|đáng lo|nguy hiểm|căng|báo động)[^.;:\n]{0,28}?(?<!\w)(cao|lớn|nặng|dễ cháy|dễ bén lửa|nguy hiểm|đáng lo|căng|cháy|thấp|ít|nhỏ|an toàn) (hơn|nhất)(?! (?:ngưỡng|mức|bình thường|trung bình|\d))"
+                  r"|(?<!\w)(cao|thấp|nguy hiểm|dễ cháy|đáng lo|an toàn) (hơn|nhất)(?! (?:ngưỡng|mức|bình thường|trung bình|\d))", re.I)
+_LOW = {"thấp", "ít", "nhỏ", "an toàn"}
+
+
+def _entities(results: list[dict]) -> dict[str, tuple[float, float]]:
+    """Tên gọi → (xác suất, −hạng) của từng nơi (nhiều kết quả) hoặc từng ngày (một kết quả nhiều ngày)."""
+    ok = [r for r in results if r.get("status") == "ok" and r.get("days") and r.get("location")]
+    v = lambda d: (0.05 if d["p_pct"] == "<0.1" else float(d["p_pct"]), -float(d.get("rank", 0)))  # noqa: E731
+    if len(ok) >= 2 and all(len(r["days"]) == 1 for r in ok):
+        return {r["location"]["name"].split(",")[0].lower(): v(r["days"][0]) for r in ok}
+    if len(ok) == 1 and len(ok[0]["days"]) >= 2:
+        return {f"{d['date'][8:10]}/{d['date'][5:7]}": v(d) for d in ok[0]["days"]}
+    return {}
+
+
+def _check_compare(answer: str, results: list[dict], fail) -> None:
+    ent = _entities(results)
+    if len(ent) < 2:
+        return
+    alt = "|".join(sorted((rf"{re.escape(k)}(?!/)" + ("" if "/" in k else r"(?!\w)") for k in ent), key=len, reverse=True))
+    for sent in re.split(r"\n|;|(?<=[^\d])\.\s|(?<=\d)\.\s+(?=[A-ZĐÀ-Ỹ])", answer.lower()):
+        sp = [(m.start(), m[0]) for m in re.finditer(rf"(?<!\w)(?:{alt})", sent)]
+        for m in _CMP.finditer(sent):
+            adj, deg = (m[1] or m[3]).lower(), (m[2] or m[4]).lower()
+            if _NEG.search(sent[:m.start()]):
+                continue
+            tail = sent[m.end():]
+            bef, aft = [k for p, k in sp if p < m.start(1 if m[1] else 3)], [k for p, k in sp if p >= m.end()]
+            if (deg == "nhất" and re.match(r"\s*(?:ở|tại) khu vực", tail)) or (deg == "nhất" and re.match(r"\s*[\d,]+\s*%", tail)) or "ô cao nhất" in sent[max(0, m.start() - 6):m.end()] or "ô có" in sent[:m.start()]:
+                continue
+            if re.match(r"\s*(?:là|ở|tại|vào|thuộc về|:)\s", tail) and aft and not (deg == "hơn" and bef and re.match(r"\s*ở", tail)):
+                subj, obj = aft[0], aft[1:2]
+            elif bef:
+                subj, obj = bef[-1], aft[:1] if deg == "hơn" else []
+            else:
+                continue
+            rest = [k for k in (obj or ent) if k != subj]
+            sv = ent[subj]
+            low = adj in _LOW
+            if any((ent[k][0] < sv[0] or (ent[k][0] == sv[0] and ent[k][1] < sv[1])) if low else (ent[k][0] > sv[0] or (ent[k][0] == sv[0] and ent[k][1] > sv[1])) for k in rest):
+                fail("so sánh", f"{subj} {adj} {deg}", "kết luận so sánh ngược với dữ liệu")
+        if re.search(r"(ngang nhau|bằng nhau|như nhau|tương đương)", sent) and not sp and len({v for v in ent.values()}) > 1 and len({v[0] for v in ent.values()}) > 1:
+            fail("so sánh", "ngang nhau", "hai nơi/ngày có xác suất khác nhau")
+
+
+def _sat(s: str) -> set[str]:
+    out = set()
+    if re.search(r"không (?:hề )?(?:có )?(?:thấy|phát hiện|ghi nhận)[^.;\n]{0,12}điểm nhiệt|vệ tinh không", s):
+        out.add("no")
+    if re.search(r"(?<!không )(?:có thấy|có ghi nhận|(?<!không )phát hiện|đã thấy)[^.;\n]{0,12}điểm nhiệt|vệ tinh (?:có|đã) (?:thấy|phát hiện|ghi nhận)", s):
+        out.add("yes")
+    if re.search(r"chưa (?:được )?đối chiếu", s):
+        out.add("unk")
+    return out
+
+
+def _check_events(answer: str, results: list[dict], fail) -> None:
+    ev = [e for r in results for e in r.get("events", []) if isinstance(e, dict) and e.get("date")]
+    if not ev:
+        return
+    by: dict[str, list[dict]] = {}
+    for e in ev:
+        by.setdefault(e["date"], []).append(e)
+    for line in answer.split("\n"):
+        ms = [(m.start(), f"{int(m[6]):04d}-{int(m[5]):02d}-{int(m[4]):02d}") for m in _DATE.finditer(line) if m[6]]
+        ms = [x for x in ms if x[1] in by]
+        for i, (p, d) in enumerate(ms):
+            a = 0 if len(ms) == 1 else p
+            seg = line[a:ms[i + 1][0] if i + 1 < len(ms) else len(line)]
+            c = by[d]
+            if len(c) > 1 and (n := [e for e in c if str(e.get("place", "")).lower() in seg.lower()]):
+                c = n
+            for m in re.finditer(rf"({NUM})\s*(?:ha\b|hecta|héc)", seg):
+                if not any(("area_ha" in e and _match(m[1], {float(e["area_ha"])})) or re.search(rf"(?<![\d.,]){re.escape(m[1])}\s*(?:ha|hecta)", str(e.get("place", ""))) for e in c):
+                    fail("gán nhầm", m[0], f"diện tích không thuộc vụ ngày {d}")
+            said = _sat(seg.lower())
+            if said and not any(said & _sat(str(e.get("satellite", "")).lower()) for e in c):
+                fail("gán nhầm", "vệ tinh", f"trạng thái vệ tinh không thuộc vụ ngày {d}")
+            for m in re.finditer(r"nhóm (A|B|C|GFA)\b", seg):
+                if not any(e.get("tier") == m[1] for e in c):
+                    fail("gán nhầm", m[0], f"nhóm tin cậy không thuộc vụ ngày {d}")
 
 
 def verify(answer: str, results: list[dict], question: str = "", today: date | None = None) -> Report:
@@ -318,9 +407,17 @@ def verify(answer: str, results: list[dict], question: str = "", today: date | N
                     if not good:
                         fail("gán nhầm", m[0], f"{m[0].strip()} không thuộc {'ngày' if kind == 'date' else 'nơi'} {cur}")
                 continue
-            if re.search(r"hạng\s*$", before):
+            if re.search(r"hạng\s*$", before) or (re.search(r"\btop\s*$", before) and _match(tok, f.nums["rank"])):  # "top 111/2.793" = "hạng 111"
                 if not _match(tok, f.nums["rank"]):
                     fail("thứ hạng", tok, "thứ hạng không có trong dữ liệu công cụ")
+                    continue
+                for kind in ("date", "name"):
+                    prev = [x for x in marks if x[1] == kind and x[0] < m.start() and any(r.rank and (x[2] in r.names or x[2] in {(d.day, d.month) for d in r.dates}) for r in f.recs)]
+                    if prev:
+                        c = max(prev, key=lambda x: x[0])
+                        same = {x[2] for x in prev if x[0] == c[0]}
+                        if not any(_match(tok, r.rank) and (same & r.names or same & {(d.day, d.month) for d in r.dates}) for r in f.recs):
+                            fail("gán nhầm", f"hạng {tok}", f"thứ hạng không thuộc {same}")
                 continue
             if re.match(r"\s*km\b", after):
                 pool = f.nums["km"] | {11.0}
@@ -362,6 +459,8 @@ def verify(answer: str, results: list[dict], question: str = "", today: date | N
         for m in _CERTAIN.finditer(sent):
             if not _NEG.search(sent[:m.start()]) and not (m[0].lower().startswith(("chắc chắn", "khẳng định")) and re.search(r"không phải[^.;]{0,20}$", sent[:m.start()])):
                 fail("khẳng định chắc chắn", m[0], "không được khẳng định chắc chắn có/không có cháy")
+    _check_compare(answer, results, fail)
+    _check_events(answer, results, fail)
     for m in re.finditer(r"\bcấp (IV|V|I{1,3})\b", answer):
         if m[1] not in re.findall(r"\b(?:IV|V|I{1,3})\b", known_text):
             fail("cấp", m[0], "cấp cháy không có trong dữ liệu công cụ")

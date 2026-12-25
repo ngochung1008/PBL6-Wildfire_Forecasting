@@ -43,6 +43,7 @@ def parse(text: str, today: date, past: bool = False) -> tuple[date, date] | Non
     full += [_d(int(y), int(mo), int(d)) for y, mo, d in re.findall(r"\b(\d{4})-(\d{1,2})-(\d{1,2})\b", s)]
     if full:
         return (min(full), max(full)) if all(full) else None
+    s = re.sub(r"\bt(\d{1,2})\s*/\s*(\d{4})\b", r"\1/\2", s)  # "T7/2020" = tháng 7/2020
     w = words(s)
     if m := re.search(r"\b(\d{1,2}) thang (\d{1,2})(?: nam (\d{4}))?", w):
         return _short(int(m[1]), int(m[2]), int(m[3]) if m[3] else None, today, past)
@@ -78,12 +79,12 @@ def parse(text: str, today: date, past: bool = False) -> tuple[date, date] | Non
         return (today - timedelta(1),) * 2
     if re.search(r"\bhom kia|bua kia\b", w):
         return (today - timedelta(2),) * 2
-    if m := re.search(r"\bthu (hai|ba|tu|nam|sau|bay|[2-7])\b|\b(chu nhat|cn)\b", w):
-        wd = 6 if m[2] else WEEK[m[1]]
-        d = today + timedelta((wd - today.weekday()) % 7)
+    wds = [6 if m[2] else WEEK[m[1]] for m in re.finditer(r"\b(?:thu ?|t)(hai|ba|tu|nam|sau|bay|[2-7])\b|\b(chu nhat|cn)\b", w) if m[2] or m[0].startswith("thu") or m[1].isdigit()]
+    if wds:  # "thứ bảy", "T7, CN này", "từ thứ 6 đến chủ nhật"
+        a = today + timedelta((wds[0] - today.weekday()) % 7)
         if re.search(r"tuan (sau|toi)", w):
-            d = today - timedelta(today.weekday()) + timedelta(7 + wd)
-        return d, d
+            a = today - timedelta(today.weekday()) + timedelta(7 + wds[0])
+        return a, a + timedelta((wds[-1] - wds[0]) % 7)
     if re.search(r"\bcuoi tuan\b", w):
         sat = today + timedelta((5 - today.weekday()) % 7) if today.weekday() != 6 else today
         return sat, (sat + timedelta(1) if sat.weekday() == 5 else sat)
@@ -111,6 +112,8 @@ def parse(text: str, today: date, past: bool = False) -> tuple[date, date] | Non
         return today, today
     if re.search(rf"\b{_D1}\b", w):
         return (today + timedelta(1),) * 2
+    if re.search(r"\b(dao nay|may bua nay|may bua ni|may hom nay)\b", w):
+        return today, today
     if re.search(r"\b(may|vai) (ngay|bua) (toi|nua)|sap toi|toi day|thoi gian toi|nhung ngay toi\b", w):
         return today + timedelta(1), today + timedelta(3)
     return None

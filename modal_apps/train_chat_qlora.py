@@ -6,7 +6,7 @@ TÀI KHOẢN: luôn chạy trên profile huấn luyện, không đổi profile m
     python modal_apps/train_chat_qlora.py estimate                          # ước tính, không chạm Modal, $0
     python -m modal run --detach modal_apps/train_chat_qlora.py --go --smoke  # chạy thử 12 bước (trần $0,25)
     python -m modal run --detach modal_apps/train_chat_qlora.py --go          # huấn luyện thật
-    python -m modal run --detach modal_apps/train_chat_qlora.py --go --eval-split test   # Giai đoạn 3
+    python -m modal run --detach modal_apps/train_chat_qlora.py --go --prompts reports/chat/phase3/job1.jsonl   # Giai đoạn 3
 Lệnh in ra "ap-…" rồi thoát; tắt máy được ngay. Bật máy lại thì xem:
     python -m modal app list
     python -m modal app logs ap-XXXX --tail 200        (thêm -f để xem trực tiếp khi còn chạy)
@@ -35,6 +35,8 @@ VOL = os.environ.get("VNFIRE_CHAT_VOL", "/vol")  # đổi được để thử �
 CAP_USD = 4.0        # trần cho CẢ huấn luyện + chấm (yêu cầu của người dùng)
 TRAIN_CAP_USD = 2.5  # dừng êm ở đây; luồng canh (_watch) tắt hẳn container ở +0,06 → không vượt $2,60. trong đó phần huấn luyện dừng ở đây, chừa phần còn lại cho Giai đoạn 3
 SMOKE_CAP_USD = 0.25
+PHASE3_CAP_USD = 0.60    # trần riêng Giai đoạn 3 (người dùng duyệt 25/12/2026)
+PHASE3_LEDGER0 = 1.2749  # sổ chi phí ngay trước Giai đoạn 3
 TIMEOUT = 110 * 60   # đo thật: ~52 phút train + sinh val; tiền do sổ chi phí + _watch chặn, không dựa vào timeout
 GPU, CPU, MEM_MIB = "A10", 2.0, 16384
 # modal.com/pricing, xem 25/12/2026. Volume miễn phí tới 1 TiB.
@@ -150,9 +152,9 @@ def train_fn(size: str, run: str, over: dict, smoke: bool, gen: bool, sha: dict)
     return r
 
 
-@app.function(image=image, volumes={"/vol": vol}, gpu=GPU, cpu=CPU, memory=MEM_MIB, timeout=40 * 60, max_containers=1)
-def eval_fn(size: str, run: str, split: str, sha: dict) -> dict:
-    """Giai đoạn 3: cùng câu, cùng cách sinh (greedy, 4-bit) cho W và W + ΔW trong một container."""
+@app.function(image=image, volumes={"/vol": vol}, gpu=GPU, cpu=CPU, memory=MEM_MIB, timeout=25 * 60, max_containers=1)
+def eval_fn(size: str, run: str, name: str, psha: str, sha: dict) -> dict:
+    """Giai đoạn 3: sinh cho mọi prompt trong eval/<name>.jsonl; mục có `model` thì chỉ mô hình đó. W và W + ΔW cùng container, greedy, 4-bit."""
     import sys
 
     sys.path.insert(0, "/root")
@@ -162,25 +164,35 @@ def eval_fn(size: str, run: str, split: str, sha: dict) -> dict:
     from transformers import AutoTokenizer
 
     vol.reload()
-    sp = Spend(Path(f"{VOL}/spend.json"), f"eval-{run}-{split}")
-    if sp() + 40 * 60 * RATE_S > CAP_USD:  # kể cả khi chạy hết timeout vẫn không vượt trần
+    sp = Spend(Path(f"{VOL}/spend.json"), f"eval-{name}")
+    limit = min(CAP_USD, PHASE3_LEDGER0 + PHASE3_CAP_USD - 0.04)  # 0,04: sổ ghi thấp hơn hoá đơn ~2 % + một nhịp canh
+    if sp() + 0.05 > limit:
+        print(f"Đã tiêu ${sp.prev:.3f}, trần Giai đoạn 3 là ${limit:.3f}: không chạy.")
         return {"status": "refused_budget", "spent_usd": sp.prev}
-    data = Path(f"{VOL}/data/{_key(sha)}")
+    _watch(sp, limit, 5.0)
+    f, tf = Path(f"{VOL}/eval/{name}.jsonl"), Path(f"{VOL}/data/{_key(sha)}/tools.json")
+    for q, h in ((f, psha), (tf, sha["tools"])):
+        assert hashlib.sha256(q.read_bytes()).hexdigest() == h, f"{q.name} khác bản đã gửi"
     repo, rev = MODELS[size]
     mdir = snapshot_download(repo, revision=rev, allow_patterns=["*.json", "*.safetensors", "merges.txt", "vocab.json", "LICENSE"])
-    tok = AutoTokenizer.from_pretrained(mdir)
-    rows, tools = core.load_rows(data / f"{split}.jsonl"), json.loads((data / "tools.json").read_text())
-    base = core.load_base(mdir, True)
+    tok, items, tools = AutoTokenizer.from_pretrained(mdir), core.load_rows(f), json.loads(tf.read_text(encoding="utf-8"))
+    m = core.load_base(mdir, True)
+    for tag in ("base", "lora"):
+        out = Path(f"{VOL}/eval/{name}.{tag}.jsonl")
+        if tag == "lora":
+            m = PeftModel.from_pretrained(m, f"{VOL}/runs/{run}/final/adapter")
+        if out.is_file():  # container bị thu hồi rồi chạy lại: không sinh lại phần đã xong
+            continue
 
-    def dump(tag: str, m) -> None:
-        o = core.generate(m, tok, rows, tools)
-        Path(f"{VOL}/runs/{run}/gen_{split}_{tag}.jsonl").write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in o))
+        def log(t: str) -> None:
+            print(f"[{tag}]{t}, đã tiêu ~${sp():.3f}/{limit:.3f}", flush=True)
+
+        o = core.generate_prompts(m, tok, [{k: v for k, v in it.items() if k != "model"} for it in items if it.get("model", tag) == tag], tools, log=log)
+        out.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in o), encoding="utf-8")
         sp.last = 0
         sp()
         vol.commit()
-
-    dump("base", base)
-    dump("lora", PeftModel.from_pretrained(base, f"{VOL}/runs/{run}/final/adapter"))
+    print("XONG", round(sp(), 3), flush=True)
     return {"status": "done", "spent_total_usd": round(sp(), 3)}
 
 
@@ -235,14 +247,18 @@ def _print_estimate(size: str, epochs: int, smoke: bool) -> None:
 
 
 @app.local_entrypoint()
-def main(size: str = "1.5b", epochs: int = 2, smoke: bool = False, go: bool = False, gen: bool = True, eval_split: str = "") -> None:
-    """Entrypoint DUY NHẤT của file, để `modal run file.py` không cần ::tên. --eval-split test: chấm W và W + ΔW (Giai đoạn 3)."""
+def main(size: str = "1.5b", epochs: int = 2, smoke: bool = False, go: bool = False, gen: bool = True, prompts: str = "") -> None:
+    """Entrypoint DUY NHẤT của file, để `modal run file.py` không cần ::tên. --prompts file.jsonl: sinh câu của W và W + ΔW để chấm (Giai đoạn 3, scripts/chat_phase3.py)."""
     sha = _sha()
-    if eval_split:
-        print(f"Sinh câu của W và W+ΔW trên {eval_split}: ước tính $0,20–0,40; tổng mọi lần không vượt ${CAP_USD}")
+    if prompts:
+        f = Path(prompts)
+        raw = f.read_bytes()
+        print(f"Sinh {len(raw.splitlines())} prompt trong {f.name}; trần cứng Giai đoạn 3: ${PHASE3_CAP_USD}")
         if go:
             _profile()
-            eval_fn.spawn(size, _run_name(size, sha, False), eval_split, sha)
+            with vol.batch_upload() as b:  # không force: trùng tên thì báo lỗi, không đè kết quả cũ
+                b.put_file(str(f), f"/eval/{f.name}")
+            eval_fn.spawn(size, _run_name(size, sha, False), f.stem, hashlib.sha256(raw).hexdigest(), sha)
             print(f"Đã gửi. Log: python -m modal app logs {app.app_id} --tail 200")
         return
     run = _run_name(size, sha, smoke)
@@ -278,6 +294,15 @@ def status(size: str, smoke: bool) -> None:
 
 def fetch(size: str) -> None:
     _profile()
+    try:
+        for e in vol.listdir("eval"):
+            f = ROOT / "reports" / "chat" / "phase3" / Path(e.path).name
+            if e.type.name == "FILE" and not f.is_file():
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(b"".join(vol.read_file(e.path)))
+                print("đã tải", f.relative_to(ROOT))
+    except Exception as e:  # noqa: BLE001 — chưa có Giai đoạn 3
+        print("eval chưa có:", type(e).__name__)
     run = _run_name(size, _sha(), False)
     for sub, dst in (("final", ROOT / "models" / "chat" / run), ("", ROOT / "reports" / "chat" / "runs" / run)):
         base = f"runs/{run}/{sub}".rstrip("/")

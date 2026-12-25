@@ -298,13 +298,19 @@ def eval_items(rows: list[dict]) -> list[dict]:
     return out
 
 
-def generate(model, tok, rows: list[dict], tools: list[dict], bs: int = 16, max_new: int = 640, log: Callable[..., None] = print) -> list[dict]:
+def as_prompts(rows: list[dict]) -> list[dict]:
+    """eval_items kèm sẵn `messages` đứng trước lượt cần sinh."""
+    by = {x["id"]: x for x in rows}
+    return [it | {"messages": by[it["row"]]["messages"][: it["msg"]]} for it in eval_items(rows)]
+
+
+def generate_prompts(model, tok, items: list[dict], tools: list[dict], bs: int = 16, max_new: int = 640, log: Callable[..., None] = print) -> list[dict]:
+    """Sinh greedy cho từng {id, messages}; trả lại mục đó (bỏ messages) kèm output, n_new."""
     import torch
 
-    by = {x["id"]: x for x in rows}
-    items = eval_items(rows)
-    txt = {it["id"]: tok.apply_chat_template(by[it["row"]]["messages"][: it["msg"]], tools=tools, tokenize=False, add_generation_prompt=True) for it in items}
-    items.sort(key=lambda it: len(txt[it["id"]]))
+    txt = {it["id"]: tok.apply_chat_template(it["messages"], tools=tools, tokenize=False, add_generation_prompt=True) for it in items}
+    assert len(txt) == len(items), "id trùng nhau"
+    items = sorted(({k: v for k, v in it.items() if k != "messages"} for it in items), key=lambda it: len(txt[it["id"]]))
     tok.padding_side = "left"
     model.eval()
     model.config.use_cache = True
@@ -320,6 +326,10 @@ def generate(model, tok, rows: list[dict], tools: list[dict], bs: int = 16, max_
             it["n_new"] = int((z != tok.pad_token_id).sum())
         log(f"  sinh {min(i + bs, len(items))}/{len(items)} ({time.time() - t0:.0f}s)")
     return items
+
+
+def generate(model, tok, rows: list[dict], tools: list[dict], bs: int = 16, max_new: int = 640, log: Callable[..., None] = print) -> list[dict]:
+    return generate_prompts(model, tok, as_prompts(rows), tools, bs, max_new, log)
 
 
 def merge(model_dir: str, adapter_dir: str, out_dir: str) -> dict:

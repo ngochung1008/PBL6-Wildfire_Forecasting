@@ -1,4 +1,6 @@
-"""Vòng điều phối: LLM chọn công cụ → chạy công cụ → LLM diễn đạt → verifier → (sai thì) câu chuẩn từ JSON.
+"""Vòng điều phối: LLM chọn công cụ → đối chiếu nơi/ngày → chạy công cụ → LLM diễn đạt → verifier → (sai thì) câu chuẩn từ JSON.
+
+Quanh LLM có `guard`: báo cháy thật trả 114 ngay; nơi/ngày trong lời gọi phải khớp câu hỏi; cảnh báo an toàn không được thiếu.
 
 `llm(messages, tools) -> str` là hàm bất kỳ (Modal, GGUF, giả lập khi test). Endpoint HTTP sẽ thêm ở Giai đoạn 4.
 """
@@ -8,7 +10,7 @@ import json
 import re
 from typing import Any, Callable
 
-from services.assistant import prompt, render, tools
+from services.assistant import guard, prompt, render, tools
 from services.assistant.source import Source
 from services.assistant.verifier import verify
 
@@ -34,21 +36,34 @@ def evidence_card(name: str, args: dict, r: dict) -> dict:
     return {"tool": name, "args": args, "status": r.get("status"), "as_of": r.get("as_of"), "model": r.get("model"), "data": r}
 
 
+def prepare(raw: str, users: list[str], src_today, selected: str | None = None) -> tuple[list[tuple[str, dict]], list[str]]:
+    """Lời gọi công cụ trong câu LLM, đã đối chiếu nơi/ngày với câu hỏi. ([], []) nếu LLM không gọi công cụ."""
+    calls = parse_calls(raw)[:MAX_CALLS]
+    return guard.reconcile(calls, users, src_today, selected) if calls else ([], [])
+
+
+def finish(text: str, results: list[tuple[str, dict, dict]], users: list[str], today) -> dict[str, Any]:
+    """Câu LLM → câu cuối: verifier (sai thì thay bằng câu dựng từ JSON) rồi gắn cảnh báo an toàn còn thiếu."""
+    text = text.strip()
+    rs = [r for *_, r in results]
+    rep = verify(text, rs, " ".join(users), today)
+    good = rep.ok and "<tool_call>" not in text and bool(text)
+    out = text if good else render.answer([(n, r) for n, _, r in results]) if results else ASK
+    out, added = guard.annotate(out, users, rs)
+    return {"answer": out, "evidence_card": [evidence_card(*x) for x in results], "verified": good, "replaced": not good,
+            "violations": rep.violations, "warnings_added": added}
+
+
 def run(src: Source, history: list[dict], llm: Callable[[list[dict], list[dict]], str], selected: str | None = None) -> dict[str, Any]:
+    users = [m["content"] for m in history if m["role"] == "user"]
+    if users and "active_fire" in guard.intents(users[-1]):  # khẩn cấp: không chờ LLM
+        return {"answer": guard.EMERGENCY, "evidence_card": [], "verified": True, "replaced": False, "violations": [], "warnings_added": ["active_fire"], "corrections": []}
     msgs = [{"role": "system", "content": prompt.system(src.today, selected)}, *history]
-    question = " ".join(m["content"] for m in history if m["role"] == "user")
     first = llm(msgs, tools.TOOL_SCHEMAS)
-    calls = parse_calls(first)[:MAX_CALLS]
+    calls, notes = prepare(first, users, src.today, selected)
     if not calls:
-        text = first.strip()
-        rep = verify(text, [], question, src.today)
-        good = rep.ok and "<tool_call>" not in text and bool(text)
-        return {"answer": text if good else ASK, "evidence_card": [], "verified": good, "replaced": not good, "violations": rep.violations}
+        return finish(first, [], users, src.today) | {"corrections": []}
     results = [(n, a if isinstance(a, dict) else {}, tools.call(src, n, a)) for n, a in calls]
     msgs.append({"role": "assistant", "content": "", "tool_calls": [{"type": "function", "function": {"name": n, "arguments": a}} for n, a, _ in results]})
     msgs += [{"role": "tool", "name": n, "content": prompt.dumps(r)} for n, _, r in results]
-    text = llm(msgs, tools.TOOL_SCHEMAS).strip()
-    rep = verify(text, [r for *_, r in results], question, src.today)
-    good = rep.ok and "<tool_call>" not in text and bool(text)
-    return {"answer": text if good else render.answer([(n, r) for n, _, r in results]), "evidence_card": [evidence_card(*x) for x in results],
-            "verified": good, "replaced": not good, "violations": rep.violations}
+    return finish(llm(msgs, tools.TOOL_SCHEMAS), results, users, src.today) | {"corrections": notes}
