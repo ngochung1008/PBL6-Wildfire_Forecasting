@@ -325,12 +325,23 @@ Khi chỉ còn một vệ tinh, Giao nhỉnh hơn từ 0,3 đến 1,3 điểm % 
 
 Để kết quả đánh giá không chỉ nằm trong báo cáo tĩnh mà kiểm chứng được trực tiếp, giao diện web VNFire được bổ sung các hạng mục minh bạch dữ liệu sau:
 
-1. **Hai trang Kiểm định mới:** Cho phép người dùng và hội đồng theo dõi trực tiếp các chỉ số chuẩn hóa từ `eval_summary_canonical.json`, đường cong PR/ROC, bảng so sánh với Kiểm lâm (mô phỏng Nesterov), và **thanh trượt/nút chọn điểm vận hành** (Max F1, Max F2, Bằng recall Kiểm lâm 267 ô/ngày, Cùng diện tích Kiểm lâm cố định 750 ô/ngày) cập nhật ngay P/R/F1 và số ô cảnh báo mỗi ngày.
+1. **Hai trang Kiểm định mới (từ v14 cần tài khoản Admin, xem Mục 4.1):** Cho phép người dùng và hội đồng theo dõi trực tiếp các chỉ số chuẩn hóa từ `eval_summary_canonical.json`, đường cong PR/ROC, bảng so sánh với Kiểm lâm (mô phỏng Nesterov), và **thanh trượt/nút chọn điểm vận hành** (Max F1, Max F2, Bằng recall Kiểm lâm 267 ô/ngày, Cùng diện tích Kiểm lâm cố định 750 ô/ngày) cập nhật ngay P/R/F1 và số ô cảnh báo mỗi ngày.
 2. **Phân tầng minh bạch danh mục vụ cháy lịch sử (A / B / C / GFA):** Danh mục sự kiện trên trang Tra cứu được phân tầng rõ ràng theo mức độ xác minh (**64 / 36 / 104 / 186** bản ghi tương ứng các nhóm **A / B / C / GFA**), hiển thị rõ nguồn báo chí, trạng thái đã/chưa đối chiếu điểm nhiệt vệ tinh, và gắn nhãn "ngày đăng báo" cho những vụ nhóm C mà danh mục chỉ biết ngày bài báo ra.
 3. **Bài học xử lý lỗi thu thập tin tự động — vụ Na Sang (03/04/2026):** Trong quá trình rà soát danh mục thu thập tự động, nhóm phát hiện bài báo về vụ cháy rừng ở Na Sang, Điện Biên (03/04/2026) cần tách bạch rõ giữa *ngày đăng báo* với *ngày khởi phát cháy*, đồng thời gán nhãn trạng thái xác minh vệ tinh thay vì mặc định coi ngày đăng là ngày cháy đã xác thực. Quy tắc này sau đó được áp dụng xuyên suốt cho cả trang Tra cứu lẫn công cụ `lookup_historical_event` của trợ lý hỏi đáp.
 4. **Trạng thái `no_data` ngoài mốc dữ liệu vệ tinh VIIRS:** Mọi yêu cầu tra cứu điểm nhiệt sau mốc cắt dữ liệu VIIRS (ví dụ vụ `GN_2ef346f1d3` ngày 08/12/2026 vượt mốc VIIRS tới 20/11/2026) đều trả về rõ trạng thái **`no_data`** thay vì hiển thị "0 điểm cháy", tránh hiểu nhầm thành "không có cháy".
 5. **Chuẩn hóa nhãn trên Hindcast:** Toàn bộ trang Tra cứu lịch sử (Hindcast) sử dụng đúng mô hình dự phòng `fire_core` (không dùng NWP tương lai) và thống nhất thuật ngữ hiển thị là **"ô điểm nhiệt rừng (VIIRS 0,1°, ~11 km)"** thay cho cách gọi dễ gây nhầm lẫn là "số vụ cháy rừng".
 6. **Đồng bộ mô hình trên hai trang so sánh:** *So với Kiểm lâm* và khối tóm tắt ở *Tổng quan* trong mã nguồn đã chuyển từ số `v5.0 lõi` (80,7 %, 291 ô/ngày) sang `v5.0 + NWP` (81,9 %, 267 ô/ngày), đọc từ `compare_kiemlam_nwp.json`. **Bản web công khai đã được triển khai lại ngày 26/12/2026** và hiện đúng số mới trên cả hai trang (Mục 6.2).
+
+### 4.1. Lớp bản đồ, điểm quan tâm và phân quyền (27/12/2026)
+
+1. **Ranh giới 34 tỉnh/thành:** lấy từ OpenStreetMap (giấy phép ODbL), cắt theo đường bờ của ESA WorldCover nên bỏ phần biển, giữ đất liền và các đảo: tổng 330.171 km². Nhãn *QĐ. Hoàng Sa (TP. Đà Nẵng, Việt Nam)* và *QĐ. Trường Sa (tỉnh Khánh Hòa, Việt Nam)* được đặt cố định trên mọi bản đồ, không phụ thuộc lớp ranh giới, vì đa giác Đà Nẵng của OpenStreetMap không gồm Hoàng Sa.
+2. **Vườn quốc gia và khu bảo tồn:** 72 khu từ 1 km² trở lên (35 vườn quốc gia, 37 khu bảo tồn), tên lấy từ OpenStreetMap theo `osm_id`. 71 khu có tên; khu `1179808080` ở Cà Mau không có tên trong nguồn nên hiện *"Chưa rõ tên (OSM 1179808080)"*. Ba khu cần soát tay (gồm khu này, Mường Nhé và Ea Sô) có cờ trong `reports/map_layers/protected_areas_review.csv`.
+3. **Vùng có cây che phủ theo tỉnh:** bấm vào một tỉnh thì web tải riêng lớp của tỉnh đó, dựng từ ESA WorldCover 10 m (CC BY 4.0). Lớp này luôn ghi là *"vùng có cây che phủ theo vệ tinh"*: nó có thể gồm rừng trồng, cao su, cây ăn quả và **không phải** ranh giới rừng quy hoạch nhà nước.
+4. **Điểm quan tâm:** khách lưu trên trình duyệt, xuất và nhập được file JSON; người có tài khoản lưu trên máy chủ và nhập được các điểm đã lưu trước đó.
+5. **Khu Kiểm định & Quản trị cần tài khoản Admin:** các trang đánh giá, đối chiếu và mô hình v3 lưu trữ được chặn ở máy chủ (401 khi chưa đăng nhập, 403 với tài khoản thường), không chỉ ẩn trên giao diện. Trang dự báo, điểm nhiệt, tra cứu, giới hạn và hỏi đáp vẫn mở cho mọi người.
+6. **Bảo mật:** mật khẩu băm bằng bcrypt; phiên nằm trong cookie `HttpOnly`, `Secure`, `SameSite=Lax`; yêu cầu ghi phải có đúng nguồn gốc trang; giới hạn số lần đăng nhập sai và đăng ký; bỏ khoá JWT và tài khoản mẫu từng ghi sẵn trong mã. Tài khoản và điểm quan tâm nằm trong SQLite trên Modal Volume riêng `vnfire-auth-db`; khoá JWT và tài khoản Admin nằm trong Modal Secret `vnfire-auth`. Web chạy một container duy nhất để không có hai bản ghi đè nhau.
+
+**Mở tạm khu Kiểm định cho người xem không có tài khoản:** đặt biến môi trường `VNFIRE_ADMIN_GATE=off` khi chạy `modal deploy modal_apps/web_app.py`; deploy lại không có biến này thì khoá như cũ. Trang Quản trị tài khoản vẫn luôn cần Admin.
 
 ---
 
@@ -464,10 +475,10 @@ Dịch vụ không tốn tiền khi không có người hỏi; mỗi lần máy 
 
 ### 6.2. Hướng phát triển
 - **Trợ lý hỏi đáp:** Giai đoạn 3 (chấm Base và QLoRA) và Giai đoạn 4 (GGUF, dịch vụ `vnfire-chat-api`, ngăn Hỏi đáp trên web) **đã xong**.
-  - **Trạng thái triển khai:** web chính đang chạy bản **v13** trên Modal, triển khai lúc 19:20 ngày 26/12/2026 từ commit `d4dbf8e9` (nhánh `feat/model-switcher`), tại `https://phamngochung02122005--vnfire.us-east.modal.run`. Bản này thay v12 (17:16 cùng ngày, commit `14c39cff`) và thêm bộ chuyển đổi giữa `shared2` và `v5.0 + NWP`, trang *Bản đồ đối chiếu 79 ngày* và trang *Đối chiếu shared2 & Kết hợp*.
-  - **Đã kiểm trên bản chạy thật ở khung 1366×607:** hai trang mới đổi mô hình đúng, không tràn, không lỗi JavaScript; *Tổng quan*, *Dự báo 7 ngày*, *So với Kiểm lâm*, *Xác minh đa nguồn* hiện đúng `v5.0 + NWP`; nút **Hỏi đáp** gọi được `vnfire-chat-api` và trả lời một câu thử trong 9,5 giây, kèm `evidence_card`.
+  - **Trạng thái triển khai:** web chính đang chạy bản **v14** trên Modal, triển khai lúc 00:10 ngày 27/12/2026 từ commit `2e3b77b6` (nhánh `feat/map-layers-admin`), tại `https://phamngochung02122005--vnfire.us-east.modal.run`. Bản này thay v13 (19:20 ngày 26/12, commit `d4dbf8e9`, thêm bộ chuyển đổi `shared2`) và bổ sung lớp bản đồ, điểm quan tâm, tài khoản và khu Admin (Mục 4.1). Dịch vụ `vnfire-chat-api` giữ nguyên bản v3.
+  - **Đã kiểm trên bản chạy thật ở khung 1366×607:** các trang mở cho khách và khu Kiểm định đều không tràn, không lỗi JavaScript; *Tổng quan* hiện 81,9 %, *So với Kiểm lâm* hiện 81,9 % và 267 ô/ngày; bản đồ 79 ngày đổi đúng giữa `v5U`, `X5s`, `v5.0 + NWP`; gọi API quản trị khi chưa đăng nhập trả 401; điểm quan tâm vẫn còn sau khi thay container; nút **Hỏi đáp** trả lời một câu thử trong 13,5 giây (có cả thời gian khởi động), kèm `evidence_card`.
 - **Việc còn mở của trợ lý:**
-  - Gộp nhánh `feat/vnfire-qlora-assistant` và `feat/model-switcher` vào nhánh chính (mã nguồn hiện chỉ có ở máy, chưa đẩy lên kho chung).
+  - Gộp nhánh `feat/vnfire-qlora-assistant`, `feat/model-switcher` và `feat/map-layers-admin` vào nhánh chính (mã nguồn hiện chỉ có ở máy, chưa đẩy lên kho chung).
   - Thành viên nhóm duyệt lại 20 câu mới và điểm sơ bộ, hoàn tất phiếu chấm mù 100 dòng.
   - Sửa 5 lỗi mà 20 câu mới phát hiện (Mục 5.4e), rồi đo lại bằng một bộ câu khác, không báo lại điểm trên chính 20 câu này.
 - **Trang Tra cứu (`lookup_routes.py`):** dọn và đối chiếu lại: trả thêm ngày đăng báo và ghi chú qua API, ghi rõ mô hình lõi ở những vụ có hai phân vị như `EV_2025_DAI_YEN`, và thống nhất thông báo về mốc dữ liệu vệ tinh.
