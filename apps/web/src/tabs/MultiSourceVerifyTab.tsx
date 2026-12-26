@@ -54,7 +54,7 @@ const SOURCE_LABEL: Record<string, string> = {
   iot: 'Cảm biến khói IoT',
   satellite: 'Điểm nóng vệ tinh VIIRS / MODIS',
   aerosol: 'Khí dung CAMS (PM2.5)',
-  v4: 'Dự báo nguy cơ v4',
+  v4: 'Dự báo nguy cơ', // 'v4' là khoá API; tên mô hình lấy từ bản tin (sourceTitle)
   landcover: 'Lớp phủ đất ~1 km',
   error: 'Lỗi nguồn dữ liệu',
 }
@@ -74,6 +74,20 @@ const FINDING_BADGE: Record<string, { label: string; cls: string }> = {
   missing_input: { label: 'Thiếu đầu vào', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
   no_data: { label: 'Chưa có dữ liệu', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
   error: { label: 'Lỗi', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+}
+
+/** Tên nguồn; dự báo kèm đúng mô hình đã phát hành bản tin đang xem (bản tin cũ có thể không phải v5.0). */
+function sourceTitle(s: VerifySource): string {
+  const model = s.name === 'v4' ? s.details.model_label : null
+  return `${SOURCE_LABEL[s.name] ?? s.name}${typeof model === 'string' ? ` ${model}` : ''}`
+}
+
+/** Khung giờ đã quét điểm nóng vệ tinh, vd "24/12 14:00 → 25/12 20:00". Kết quả âm tính đã ghi khung giờ trong câu tóm tắt. */
+function scanWindow(s: VerifySource): string | null {
+  const w = s.details.window_vn
+  if (s.name !== 'satellite' || s.finding !== 'positive' || !Array.isArray(w) || w.length !== 2) return null
+  const [a, b] = w.map((x) => /^\d{4}-(\d{2})-(\d{2})[ T](\d{2}:\d{2})/.exec(String(x)))
+  return a && b ? `${a[2]}/${a[1]} ${a[3]} → ${b[2]}/${b[1]} ${b[3]}` : null
 }
 
 function nowVnLocalInput(): string {
@@ -277,7 +291,7 @@ export const MultiSourceVerifyTab: React.FC = () => {
         {!result && !loading && (
           <div className="rounded-lg border border-dashed border-[#CBD5E1] bg-white p-6 text-center text-sm text-[#64748B]">
             Chọn ảnh và/hoặc vị trí rồi bấm <b>Xác minh đa nguồn</b>. Mỗi nguồn chạy độc lập. Kết luận chung chỉ dựa trên các nguồn
-            phát hiện (ảnh, vệ tinh, cảm biến, khí dung); dự báo v4 và lớp phủ đất chỉ là bối cảnh. Cần ≥ 2 nguồn phát hiện độc lập
+            phát hiện (ảnh, vệ tinh, cảm biến, khí dung); dự báo nguy cơ (v5.0 + NWP) và lớp phủ đất chỉ là bối cảnh. Cần ≥ 2 nguồn phát hiện độc lập
             mới kết luận xác nhận cháy.
           </div>
         )}
@@ -305,18 +319,24 @@ function VerifyResult({ result }: { result: VerifyResponse }) {
       <div className="grid min-h-0 flex-1 grid-cols-3 grid-rows-2 gap-2">
         {pager.view.map((s, i) => {
           const badge = FINDING_BADGE[s.status === 'ran' ? s.finding : s.status] ?? FINDING_BADGE.no_data
+          const win = scanWindow(s)
           return (
             <div key={i} className="flex min-h-0 flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white p-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <div className="text-[13px] font-bold">{SOURCE_LABEL[s.name] ?? s.name}</div>
+                  <div className="text-[13px] font-bold">{sourceTitle(s)}</div>
                   <div className="text-[10px] uppercase tracking-wide text-[#94A3B8]">{s.kind === 'detection' ? 'Phát hiện' : 'Bối cảnh'}</div>
                 </div>
                 <span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}>{badge.label}</span>
               </div>
-              <p className="mt-1 line-clamp-4 text-xs leading-snug text-[#1E293B]" title={s.summary_vi}>{s.summary_vi}</p>
+              <p className="mt-1 line-clamp-4 shrink-0 text-xs leading-snug text-[#1E293B]" title={s.summary_vi}>{s.summary_vi}</p>
+              {win && (
+                <p className="mt-1 shrink-0 truncate text-[11px] text-[#64748B]" title="Khung giờ quét: chỉ tính điểm nóng vệ tinh từ 24 giờ trước đến 6 giờ sau thời điểm cần xác minh (giờ Việt Nam).">
+                  Quét: <span className="font-medium text-[#1E293B]">{win}</span>
+                </p>
+              )}
               {s.needs.length > 0 && <p className="mt-1 line-clamp-2 text-[11px] text-[#64748B]">Cần: {s.needs.join('; ')}</p>}
-              {s.reliability_vi && <p className="mt-auto line-clamp-2 border-t border-[#EEF2F7] pt-1 text-[11px] text-[#64748B]" title={s.reliability_vi}>Độ tin cậy: {s.reliability_vi}</p>}
+              {s.reliability_vi && <p className={`mt-auto border-t border-[#EEF2F7] pt-1 text-[11px] text-[#64748B] ${win ? 'line-clamp-1' : 'line-clamp-2'}`} title={s.reliability_vi}>Độ tin cậy: {s.reliability_vi}</p>}
             </div>
           )
         })}

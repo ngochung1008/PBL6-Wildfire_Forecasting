@@ -363,7 +363,7 @@ export const apiV4 = {
   skill: () => getJson<V4SkillResponse>('/api/v4/skill'),
   limits: () => getJson<V4LimitsResponse>('/api/v4/limits'),
   provinceMatrix: (asOf?: string) => getJson<V4ProvinceMatrix>(`/api/v4/province-matrix${q({ as_of: asOf })}`),
-  report: <T,>(name: 'compare_kiemlam' | 'f1_explain' | 'fire_capture_check') => getJson<T & { served_model?: ServedModel }>(`/api/v4/reports/${name}`),
+  report: <T,>(name: 'compare_kiemlam_nwp' | 'f1_explain' | 'fire_capture_check') => getJson<T & { served_model?: ServedModel }>(`/api/v4/reports/${name}`),
   lookupMeta: () => getJson<LookupMeta>('/api/v4/lookup/meta'),
   lookupEvents: (qs: string, year?: number, kind: 'press' | 'satellite_gfa' | 'all' = 'press', limit = 80, tier?: LookupTier | 'all') =>
     getJson<{ items: LookupEvent[]; total: number; tier?: string; tier_counts?: LookupTierCounts }>(

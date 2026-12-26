@@ -373,20 +373,22 @@ def limits(lead: int = Query(1, ge=1, le=30)) -> dict[str, Any]:
     return out
 
 
-REPORTS_WHITELIST = {"compare_kiemlam", "f1_explain", "fire_capture_check"}
+REPORTS_WHITELIST = {"compare_kiemlam", "compare_kiemlam_nwp", "f1_explain", "fire_capture_check"}
 
 
 def _report_model(name: str, r: dict) -> dict:
     """Báo cáo tính sẵn được chấm bằng mô hình NÀO? Không tin nhãn ghi trong file (f1_explain.json ghi cứng "v4.2");
-    so con số của báo cáo với mô hình đang phục vụ: ngưỡng F1 lead 1 của fire_core (compare_kiemlam, fire_capture_check)
+    so con số của báo cáo với mô hình đang phục vụ: ngưỡng F1 lead 1 của fire_nwp (compare_kiemlam_nwp) hoặc fire_core
+    (compare_kiemlam, fire_capture_check)
     hoặc F1 dòng A với F1 fire_core lead 1 trong evaluation_v4.json (f1_explain)."""
     meta = _model_meta()
     rel = meta.get("release") or "v4"
+    nwp = name == "compare_kiemlam_nwp"
     try:
-        thr_now = float(meta["thresholds"]["fire_core"]["1"])
+        thr_now = float(meta["thresholds"]["fire_nwp" if nwp else "fire_core"]["1"])
     except (KeyError, TypeError, ValueError):
         thr_now = None
-    thr = (r.get("v4_nguong_F1") or {}).get("threshold") if name == "compare_kiemlam" else r.get("threshold")
+    thr = (r.get("v4_nguong_F1") or {}).get("threshold") if name.startswith("compare_kiemlam") else r.get("threshold")
     match = None
     if thr is not None and thr_now is not None:
         match = abs(float(thr) - thr_now) < 5e-4
@@ -396,6 +398,9 @@ def _report_model(name: str, r: dict) -> dict:
         rows = list((r.get("rows") or {}).values())
         if f1_now is not None and rows:
             match = abs(float(rows[0].get("f1", -1)) - float(f1_now)) < 1e-3 and ev.get("release") == rel
+    if match and nwp:
+        return {"release": rel, "label": f"{rel} + NWP", "verified": True,
+                "note": f"Tính bằng mô hình {rel} + NWP (fire_nwp); đã đối chiếu với mô hình đang phục vụ."}
     if match:
         return {"release": rel, "label": f"{rel} lõi", "verified": True,
                 "note": f"Tính bằng mô hình {rel} lõi (fire_core, không NWP); đã đối chiếu với mô hình đang phục vụ."}
@@ -407,9 +412,10 @@ def _report_model(name: str, r: dict) -> dict:
 def report(name: str) -> dict[str, Any]:
     if name not in REPORTS_WHITELIST:
         raise HTTPException(404, f"Không có báo cáo {name}")
-    r = _read_json(REPORTS_V4 / f"{name}.json")
+    nwp = name == "compare_kiemlam_nwp"  # bản v5.0 + NWP nằm cạnh eval_summary_canonical.json
+    r = _read_json((EVAL_DIR if nwp else REPORTS_V4) / f"{name}.json")
     if r is None:
-        raise HTTPException(404, f"Chưa chạy scripts/{name}.py")
+        raise HTTPException(404, f"Chưa chạy scripts/{'stage3_build_compare_kiemlam' if nwp else name}.py")
     return {**r, "served_model": _report_model(name, r)}
 
 

@@ -34,7 +34,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
       RISK_SCALE,
       'Xác suất 10–20% đã là CAO với cháy rừng: cháy là sự kiện hiếm, phần lớn ô trong phần lớn ngày không có cháy. Hãy so với "× khí hậu" (gấp bao nhiêu lần mức bình thường của ô đó cùng thời điểm trong năm).',
       'Ít ô cảnh báo vào mùa mưa là bình thường. Mô hình không cố "báo cho có".',
-      'Cảnh báo chỉ phủ khoảng 1,8% diện tích nên chỉ bắt được khoảng 1/4 số đám cháy. Bảng "Diện tích theo dõi" trong chú giải bản đồ cho biết: theo dõi 5% ô rủi ro nhất thì bắt khoảng 1/3, bằng diện tích Kiểm lâm mô phỏng báo cấp ≥ III (~27%) thì bắt khoảng 4/5. Không có cảnh báo KHÔNG có nghĩa là an toàn.',
+      'Cảnh báo chỉ phủ khoảng 1,9% diện tích nên chỉ bắt được khoảng 28% số ô có điểm nhiệt rừng. Bảng "Diện tích theo dõi" trong chú giải bản đồ cho biết: theo dõi 5% ô rủi ro nhất thì bắt khoảng 38%, bằng diện tích Kiểm lâm mô phỏng báo cấp ≥ III (~27%) thì bắt khoảng 82%. Không có cảnh báo KHÔNG có nghĩa là an toàn.',
     ],
   },
   'v4-forecast': {

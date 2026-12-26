@@ -9,6 +9,7 @@ const FIRE_CELL_HELP = 'Số ô lưới 0,1° (~11 km) có ≥ 1 điểm nhiệt
 const KL_NOTE = 'Kiểm lâm (mô phỏng) = công thức Nesterov cấp I–V tái lập trên ô 0,1°, không phải bản tin chính thức của Cục Kiểm lâm'
 
 type Score = { o_canh_bao_moi_ngay: number; ty_le_dien_tich: number; bat_duoc: number; recall: number; precision: number; f1: number }
+// reports/v6/stage2/compare_kiemlam_nwp.json: khoá 'v4_*' là tên cũ, số là của v5.0 + NWP (khớp eval_summary_canonical.json).
 interface CompareKL {
   test: [string, string]
   o_ngay_chay: number
@@ -26,13 +27,14 @@ const V4 = '#EF4444'
 
 // ------------------------------------------------------------------------------------------------ So với Kiểm lâm
 export function KiemLamPage() {
-  const r = useLoad(() => apiV4.report<CompareKL>('compare_kiemlam'), [])
-  if (!r.data) return <LoadState err={r.err} hint="chạy: python -X utf8 scripts/compare_kiemlam.py" rows={12} />
+  const r = useLoad(() => apiV4.report<CompareKL>('compare_kiemlam_nwp'), [])
+  if (!r.data) return <LoadState err={r.err} hint="chạy: python -X utf8 scripts/stage3_build_compare_kiemlam.py" rows={12} />
   const d = r.data
   const levels = Object.entries(d.rows)
   const months = Object.entries(d.theo_thang_cap3)
   const maxKL = Math.max(...months.map(([, m]) => m.kl_o_canh_bao_ngay))
   const g3 = d.rows['≥ cấp III']
+  const quiet = months.filter(([, m]) => m.v4_o_canh_bao_ngay < 10).map(([m]) => m)
   // Tên mô hình lấy từ backend (đối chiếu ngưỡng của báo cáo với mô hình đang phục vụ), không ghi cứng "v4".
   const M = d.served_model?.label ?? 'Mô hình'
   return (
@@ -41,8 +43,8 @@ export function KiemLamPage() {
         <div className="grid grid-cols-3 gap-2">
           <Kpi label="Cùng diện tích" value={`${g3?.v4_bat_them ?? '—'}`.replace('.', ',')} tone="red" hint="so với KL mô phỏng ≥ III" help="Cho mô hình cảnh báo đúng bằng số ô mà Kiểm lâm mô phỏng (Nesterov) xếp cấp ≥ III mỗi ngày, rồi đếm số ô-ngày có điểm nhiệt rừng VIIRS mà mỗi bên bắt được. Con số = mô hình bắt nhiều hơn bao nhiêu." />
           <Kpi help="Để bắt được số ô điểm nhiệt bằng Kiểm lâm mô phỏng, mô hình chỉ cần cảnh báo bấy nhiêu phần trăm diện tích so với Kiểm lâm. Ít diện tích hơn = lực lượng tuần tra tập trung hơn." label="Bắt bằng, chỉ cần" value={`${pct(g3?.v4_bat_bang_dien_tich_bang, 0)} diện tích`} tone="green"
-            hint={`${g3?.v4_bat_bang_chi_can_o_moi_ngay} so với ${num(g3?.kiem_lam_nesterov.o_canh_bao_moi_ngay)} ô/ngày`} />
-          <Kpi help="Trong các ô được cảnh báo, bao nhiêu % có điểm nhiệt rừng VIIRS (precision). Số trước: mô hình (ở ngưỡng cảnh báo); số sau: Kiểm lâm mô phỏng cấp ≥ III." label="Cảnh báo đúng (P)" value={`${pct(d.v4_nguong_F1.precision, 0)} / ${pct(g3?.kiem_lam_nesterov.precision, 1)}`}
+            hint={`${g3?.v4_bat_bang_chi_can_o_moi_ngay} so với ${num(g3?.kiem_lam_nesterov.o_canh_bao_moi_ngay, 1)} ô/ngày`} />
+          <Kpi help="Trong các ô được cảnh báo, bao nhiêu % có điểm nhiệt rừng VIIRS (precision). Số trước: mô hình (ở ngưỡng cảnh báo); số sau: Kiểm lâm mô phỏng cấp ≥ III." label="Cảnh báo đúng (P)" value={`${pct(d.v4_nguong_F1.precision, 1)} / ${pct(g3?.kiem_lam_nesterov.precision, 1)}`}
             hint={`${M} / KL mô phỏng`} />
         </div>
         <Card title="Cùng số ô cảnh báo mỗi ngày, mỗi bên bắt được bao nhiêu % ô-ngày có điểm nhiệt rừng?" help="So sánh công bằng: hai bên cảnh báo cùng một diện tích. Thanh dài hơn = bắt được nhiều ô điểm nhiệt rừng hơn. Tính trên dữ liệu kiểm tra từ 2025 (mô hình chưa từng thấy khi huấn luyện), điểm nhiệt lấy từ vệ tinh VIIRS. Kiểm lâm ở đây là công thức Nesterov tái lập, không phải bản tin chính thức của Cục Kiểm lâm.">
@@ -51,13 +53,13 @@ export function KiemLamPage() {
               <div key={name}>
                 <div className="flex justify-between text-xs">
                   <b>KL mô phỏng {name}</b>
-                  <span className="truncate pl-2 text-[#64748B]">{num(row.kiem_lam_nesterov.o_canh_bao_moi_ngay)} ô/ngày ({pct(row.kiem_lam_nesterov.ty_le_dien_tich, 0)} diện tích)</span>
+                  <span className="truncate pl-2 text-[#64748B]">{num(row.kiem_lam_nesterov.o_canh_bao_moi_ngay, 1)} ô/ngày ({pct(row.kiem_lam_nesterov.ty_le_dien_tich, 0)} diện tích)</span>
                 </div>
                 <div className="mt-1 space-y-1">
                   <div className="grid grid-cols-[132px_1fr] items-center gap-2 text-[11px]"><span title={KL_NOTE}>KL (mô phỏng)</span>
-                    <Bar value={row.kiem_lam_nesterov.recall} max={1} color={KL} label={pct(row.kiem_lam_nesterov.recall, 0)} /></div>
+                    <Bar value={row.kiem_lam_nesterov.recall} max={1} color={KL} label={pct(row.kiem_lam_nesterov.recall, 1)} /></div>
                   <div className="grid grid-cols-[132px_1fr] items-center gap-2 text-[11px]"><span className="font-semibold" title={d.served_model?.note}>{M} (cùng số ô)</span>
-                    <Bar value={row.v4_cung_dien_tich.recall} max={1} color={V4} label={pct(row.v4_cung_dien_tich.recall, 0)} /></div>
+                    <Bar value={row.v4_cung_dien_tich.recall} max={1} color={V4} label={pct(row.v4_cung_dien_tich.recall, 1)} /></div>
                 </div>
               </div>
             ))}
@@ -66,9 +68,9 @@ export function KiemLamPage() {
         <div className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-[11px] leading-snug text-[#64748B]">
           <b className="text-[#0F172A]">Cách so (Kiểm lâm mô phỏng, không phải bản tin chính thức của Cục Kiểm lâm):</b> pcccr.vn (Cục Lâm nghiệp và Kiểm lâm) cảnh báo cấp III–V theo xã. Bản tin của họ
           viết "nhiều ngày không mưa, khô hanh kéo dài", tức chỉ số Nesterov. Danh sách tỉnh cấp IV của họ ngày 21/12/2026 trùng
-          với Nesterov tái lập ở đây. Tái lập trên ô 0,1° có rừng, cùng ngày as-of với mô hình {M} (không dùng dự báo thời tiết NWP). Tập kiểm tra {d.test[0]} → {d.test[1]}
-          ({num(d.so_ngay)} ngày, {num(d.o_ngay_chay)} ô-ngày cháy rừng VIIRS), dự báo cho ngày mai. Nguồn:
-          <code className="mx-1">scripts/compare_kiemlam.py</code>.
+          với Nesterov tái lập ở đây. Tái lập trên ô 0,1° có rừng, cùng ngày as-of với {M} (thời tiết dự báo khi đánh giá là mô phỏng: ERA5 + sai số
+          Open-Meteo). Kiểm tra {d.test[0]} → {d.test[1]} ({num(d.so_ngay)} ngày, {num(d.o_ngay_chay)} ô-ngày cháy VIIRS), dự báo cho ngày mai.
+          Nguồn: <code>compare_kiemlam_nwp.json</code>.
         </div>
       </div>
       <Card title="Theo tháng: KL mô phỏng (cấp ≥ III) cảnh báo rất nhiều ô nhưng ít ô có điểm nhiệt" help={`Từng tháng: Kiểm lâm mô phỏng (Nesterov) cảnh báo bao nhiêu ô, bao nhiêu ô có điểm nhiệt rừng VIIRS, và mô hình ${M} cảnh báo/đúng bao nhiêu ở ngưỡng cảnh báo của nó. ${KL_NOTE}.`}>
@@ -94,8 +96,8 @@ export function KiemLamPage() {
           </tbody>
         </table>
         <p className="pt-2 text-[11px] leading-snug text-[#64748B]">
-          "Đúng" = tỉ lệ ô cảnh báo có điểm nhiệt rừng VIIRS. Tháng 11–1, ngưỡng cảnh báo của {M} gần như không bật (ít cháy). Khi đó dùng
-          <b> danh sách tuần tra</b> (1% ô rủi ro nhất mỗi ngày) ở tab Dự báo 7 ngày.
+          "Đúng" = tỉ lệ ô cảnh báo có điểm nhiệt rừng VIIRS. {quiet.length > 0 && <>Tháng {quiet.join(', ')}: {M} cảnh báo dưới 10 ô/ngày (ít cháy). Khi đó dùng
+          <b> danh sách tuần tra</b> (1% ô rủi ro nhất mỗi ngày) ở tab Dự báo 7 ngày.</>}
         </p>
       </Card>
     </div>

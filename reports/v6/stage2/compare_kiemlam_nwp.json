@@ -1,0 +1,272 @@
+{
+ "model": "v5.0 + NWP",
+ "model_component": "fire_nwp",
+ "model_trained_at_vn": "2026-12-21T23:47:57.385123+07:00",
+ "generated_by": "scripts/stage3_build_compare_kiemlam.py",
+ "sources": [
+  "data/v4/diag/test_lead1_nwp_2025-01-01_2026-12-10_release.parquet",
+  "data/v4/cube/feat/nesterov_log.npy"
+ ],
+ "checked_against": [
+  "reports/v6/stage2/eval_summary_canonical.json",
+  "reports/v4/compare_kiemlam.json (chỉ phần Kiểm lâm)"
+ ],
+ "notes": {
+  "khoa_v4": "Khoá 'v4_*' là tên cũ giữ để cùng cấu trúc với reports/v4/compare_kiemlam.json; số là của mô hình ghi ở 'model'.",
+  "kiemlam": "Mô phỏng phương pháp Nesterov (cấp I–V theo số ngày khô hanh), không phải bản tin chính thức của Cục Kiểm lâm.",
+  "nwp": "Trong đánh giá, thời tiết dự báo = ERA5 thật + sai số Open-Meteo 2024 bốc mẫu (seed 99), vì không lưu được dự báo quá khứ"
+ },
+ "test": [
+  "2025-01-01",
+  "2026-12-10"
+ ],
+ "lead": 1,
+ "o_ngay_chay": 31838,
+ "so_ngay": 648,
+ "rows": {
+  "≥ cấp III": {
+   "kiem_lam_nesterov": {
+    "o_canh_bao_moi_ngay": 750.2,
+    "ty_le_dien_tich": 0.2686,
+    "bat_duoc": 17134,
+    "recall": 0.538162,
+    "precision": 0.035244,
+    "f1": 0.066155
+   },
+   "v4_cung_dien_tich": {
+    "o_canh_bao_moi_ngay": 750.2,
+    "ty_le_dien_tich": 0.2686,
+    "bat_duoc": 26091,
+    "recall": 0.819492,
+    "precision": 0.053668,
+    "f1": 0.100738
+   },
+   "v4_bat_them": "1.52×",
+   "v4_bat_bang_chi_can_o_moi_ngay": 267,
+   "v4_bat_bang_dien_tich_bang": 0.356
+  },
+  "≥ cấp IV": {
+   "kiem_lam_nesterov": {
+    "o_canh_bao_moi_ngay": 479.7,
+    "ty_le_dien_tich": 0.1718,
+    "bat_duoc": 12784,
+    "recall": 0.401533,
+    "precision": 0.041125,
+    "f1": 0.074609
+   },
+   "v4_cung_dien_tich": {
+    "o_canh_bao_moi_ngay": 479.7,
+    "ty_le_dien_tich": 0.1718,
+    "bat_duoc": 22114,
+    "recall": 0.694579,
+    "precision": 0.071139,
+    "f1": 0.129059
+   },
+   "v4_bat_them": "1.73×",
+   "v4_bat_bang_chi_can_o_moi_ngay": 155,
+   "v4_bat_bang_dien_tich_bang": 0.323
+  },
+  "cấp V": {
+   "kiem_lam_nesterov": {
+    "o_canh_bao_moi_ngay": 279.2,
+    "ty_le_dien_tich": 0.1,
+    "bat_duoc": 9119,
+    "recall": 0.286419,
+    "precision": 0.050402,
+    "f1": 0.08572
+   },
+   "v4_cung_dien_tich": {
+    "o_canh_bao_moi_ngay": 279.2,
+    "ty_le_dien_tich": 0.1,
+    "bat_duoc": 17071,
+    "recall": 0.536183,
+    "precision": 0.094354,
+    "f1": 0.16047
+   },
+   "v4_bat_them": "1.87×",
+   "v4_bat_bang_chi_can_o_moi_ngay": 91,
+   "v4_bat_bang_dien_tich_bang": 0.326
+  }
+ },
+ "v4_nguong_F1": {
+  "threshold": 0.154525,
+  "o_canh_bao_moi_ngay": 52.2,
+  "ty_le_dien_tich": 0.0187,
+  "bat_duoc": 9008,
+  "recall": 0.282932,
+  "precision": 0.266202,
+  "f1": 0.274312
+ },
+ "theo_thang_cap3": {
+  "1": {
+   "kl_o_canh_bao_ngay": 1457.2,
+   "kl_precision": 0.031,
+   "o_chay_ngay": 72.9,
+   "v4_o_canh_bao_ngay": 57.0,
+   "v4_precision": 0.275
+  },
+  "2": {
+   "kl_o_canh_bao_ngay": 1144.9,
+   "kl_precision": 0.034,
+   "o_chay_ngay": 54.8,
+   "v4_o_canh_bao_ngay": 77.5,
+   "v4_precision": 0.273
+  },
+  "3": {
+   "kl_o_canh_bao_ngay": 1243.9,
+   "kl_precision": 0.058,
+   "o_chay_ngay": 117.6,
+   "v4_o_canh_bao_ngay": 184.0,
+   "v4_precision": 0.281
+  },
+  "4": {
+   "kl_o_canh_bao_ngay": 1385.8,
+   "kl_precision": 0.054,
+   "o_chay_ngay": 102.7,
+   "v4_o_canh_bao_ngay": 143.9,
+   "v4_precision": 0.26
+  },
+  "5": {
+   "kl_o_canh_bao_ngay": 451.7,
+   "kl_precision": 0.033,
+   "o_chay_ngay": 41.8,
+   "v4_o_canh_bao_ngay": 33.2,
+   "v4_precision": 0.187
+  },
+  "6": {
+   "kl_o_canh_bao_ngay": 364.1,
+   "kl_precision": 0.017,
+   "o_chay_ngay": 23.3,
+   "v4_o_canh_bao_ngay": 12.7,
+   "v4_precision": 0.218
+  },
+  "7": {
+   "kl_o_canh_bao_ngay": 225.9,
+   "kl_precision": 0.016,
+   "o_chay_ngay": 12.8,
+   "v4_o_canh_bao_ngay": 2.0,
+   "v4_precision": 0.183
+  },
+  "8": {
+   "kl_o_canh_bao_ngay": 318.8,
+   "kl_precision": 0.028,
+   "o_chay_ngay": 20.6,
+   "v4_o_canh_bao_ngay": 5.8,
+   "v4_precision": 0.194
+  },
+  "9": {
+   "kl_o_canh_bao_ngay": 187.5,
+   "kl_precision": 0.009,
+   "o_chay_ngay": 25.6,
+   "v4_o_canh_bao_ngay": 15.8,
+   "v4_precision": 0.268
+  },
+  "10": {
+   "kl_o_canh_bao_ngay": 587.1,
+   "kl_precision": 0.016,
+   "o_chay_ngay": 29.3,
+   "v4_o_canh_bao_ngay": 19.5,
+   "v4_precision": 0.354
+  },
+  "11": {
+   "kl_o_canh_bao_ngay": 303.3,
+   "kl_precision": 0.009,
+   "o_chay_ngay": 26.3,
+   "v4_o_canh_bao_ngay": 13.9,
+   "v4_precision": 0.198
+  },
+  "12": {
+   "kl_o_canh_bao_ngay": 940.5,
+   "kl_precision": 0.015,
+   "o_chay_ngay": 29.5,
+   "v4_o_canh_bao_ngay": 6.7,
+   "v4_precision": 0.269
+  }
+ },
+ "theo_thang_cap4": {
+  "1": {
+   "kl_o_canh_bao_ngay": 1046.5,
+   "kl_precision": 0.033,
+   "o_chay_ngay": 72.9,
+   "v4_o_canh_bao_ngay": 57.0,
+   "v4_precision": 0.275
+  },
+  "2": {
+   "kl_o_canh_bao_ngay": 981.1,
+   "kl_precision": 0.038,
+   "o_chay_ngay": 54.8,
+   "v4_o_canh_bao_ngay": 77.5,
+   "v4_precision": 0.273
+  },
+  "3": {
+   "kl_o_canh_bao_ngay": 811.7,
+   "kl_precision": 0.065,
+   "o_chay_ngay": 117.6,
+   "v4_o_canh_bao_ngay": 184.0,
+   "v4_precision": 0.281
+  },
+  "4": {
+   "kl_o_canh_bao_ngay": 1127.5,
+   "kl_precision": 0.058,
+   "o_chay_ngay": 102.7,
+   "v4_o_canh_bao_ngay": 143.9,
+   "v4_precision": 0.26
+  },
+  "5": {
+   "kl_o_canh_bao_ngay": 214.6,
+   "kl_precision": 0.032,
+   "o_chay_ngay": 41.8,
+   "v4_o_canh_bao_ngay": 33.2,
+   "v4_precision": 0.187
+  },
+  "6": {
+   "kl_o_canh_bao_ngay": 205.8,
+   "kl_precision": 0.02,
+   "o_chay_ngay": 23.3,
+   "v4_o_canh_bao_ngay": 12.7,
+   "v4_precision": 0.218
+  },
+  "7": {
+   "kl_o_canh_bao_ngay": 86.3,
+   "kl_precision": 0.019,
+   "o_chay_ngay": 12.8,
+   "v4_o_canh_bao_ngay": 2.0,
+   "v4_precision": 0.183
+  },
+  "8": {
+   "kl_o_canh_bao_ngay": 165.3,
+   "kl_precision": 0.038,
+   "o_chay_ngay": 20.6,
+   "v4_o_canh_bao_ngay": 5.8,
+   "v4_precision": 0.194
+  },
+  "9": {
+   "kl_o_canh_bao_ngay": 20.3,
+   "kl_precision": 0.015,
+   "o_chay_ngay": 25.6,
+   "v4_o_canh_bao_ngay": 15.8,
+   "v4_precision": 0.268
+  },
+  "10": {
+   "kl_o_canh_bao_ngay": 276.9,
+   "kl_precision": 0.009,
+   "o_chay_ngay": 29.3,
+   "v4_o_canh_bao_ngay": 19.5,
+   "v4_precision": 0.354
+  },
+  "11": {
+   "kl_o_canh_bao_ngay": 140.0,
+   "kl_precision": 0.004,
+   "o_chay_ngay": 26.3,
+   "v4_o_canh_bao_ngay": 13.9,
+   "v4_precision": 0.198
+  },
+  "12": {
+   "kl_o_canh_bao_ngay": 286.0,
+   "kl_precision": 0.013,
+   "o_chay_ngay": 29.5,
+   "v4_o_canh_bao_ngay": 6.7,
+   "v4_precision": 0.269
+  }
+ }
+}

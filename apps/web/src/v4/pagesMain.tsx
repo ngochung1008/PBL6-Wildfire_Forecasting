@@ -37,21 +37,25 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   return { data, err, loading }
 }
 
-// ---- 3 tầng diện tích → tỉ lệ bắt cháy thật (test 2025→, đọc từ báo cáo nên tự cập nhật khi đổi mô hình)
+// ---- 3 tầng diện tích → tỉ lệ bắt cháy thật (test 2025→, đọc từ eval_summary_canonical.json = trang Đánh giá mô hình)
 type Tier = { name: string; area: number; cap: number; color: string; note: string }
-let tiersCache: Promise<Tier[] | null> | null = null
-function loadTiers(): Promise<Tier[] | null> {
+type Tiers = { model: string; test: string[]; rows: Tier[] }
+const GRID_CELLS = 2793 // số ô 0,1° có rừng của lưới
+let tiersCache: Promise<Tiers | null> | null = null
+function loadTiers(): Promise<Tiers | null> {
   if (!tiersCache) {
-    tiersCache = Promise.all([apiV4.report<any>('fire_capture_check'), apiV4.report<any>('compare_kiemlam')])
-      .then(([f, k]) => {
-        const kl = k?.rows?.['≥ cấp III']?.v4_cung_dien_tich
-        const cells = kl ? kl.o_canh_bao_moi_ngay / kl.ty_le_dien_tich : 2793
-        const out: Tier[] = [
-          { name: 'Cảnh báo', area: f.alerts_per_day / cells, cap: f.all.alert, color: RISK_COLORS[4], note: 'ô vượt ngưỡng (màu cam/đỏ trên bản đồ)' },
-          { name: '5% rủi ro nhất', area: 0.05, cap: f.all.top5, color: RISK_COLORS[3], note: '5% ô rủi ro nhất cả nước mỗi ngày' },
-        ]
-        if (kl) out.push({ name: `${Math.round(kl.ty_le_dien_tich * 100)}% rủi ro nhất`, area: kl.ty_le_dien_tich, cap: kl.recall, color: RISK_COLORS[2], note: 'bằng diện tích Kiểm lâm mô phỏng (Nesterov) báo cấp ≥ III' })
-        return out
+    tiersCache = apiV4.evalSummary()
+      .then((s) => {
+        const op = s.headline.test.op_F1
+        const top5 = s.candidates.find((c) => c.key === 'v50')
+        const kl = s.kiemlam.test.find((r) => r.level === '>=III')
+        const rows: Tier[] = [{ name: 'Cảnh báo', area: op.cells_day / GRID_CELLS, cap: op.R, color: RISK_COLORS[4], note: 'ô vượt ngưỡng (màu cam/đỏ trên bản đồ)' }]
+        if (top5) rows.push({ name: '5% rủi ro nhất', area: 0.05, cap: top5.top5_test, color: RISK_COLORS[3], note: '5% ô rủi ro nhất cả nước mỗi ngày' })
+        if (kl) {
+          const area = kl.kl_cells_day / GRID_CELLS
+          rows.push({ name: `${Math.round(area * 100)}% rủi ro nhất`, area, cap: kl.v50_R, color: RISK_COLORS[2], note: 'mỗi ngày bằng đúng số ô Kiểm lâm mô phỏng (Nesterov) báo cấp ≥ III' })
+        }
+        return { model: `${s.model.release} + NWP`, test: s.model.splits.test, rows }
       })
       .catch(() => null)
   }
@@ -59,7 +63,7 @@ function loadTiers(): Promise<Tier[] | null> {
 }
 
 function CaptureTiers() {
-  const [t, setT] = useState<Tier[] | null>(null)
+  const [t, setT] = useState<Tiers | null>(null)
   useEffect(() => {
     let alive = true
     loadTiers().then((x) => alive && setT(x))
@@ -67,16 +71,16 @@ function CaptureTiers() {
   }, [])
   if (!t) return null
   return (
-    <div title="Tính trên dữ liệu kiểm tra 2025→ (mô hình chưa từng thấy), dự báo trước 1 ngày. Diện tích theo dõi càng rộng càng bắt được nhiều đám cháy, nhưng phải đi kiểm tra nhiều ô hơn.">
-      <div className="mb-0.5 text-[10.5px] font-semibold text-[#1F2937]">Diện tích theo dõi → % ô điểm nhiệt rừng bắt được</div>
-      {t.map((x) => (
+    <div title={`Mô hình ${t.model}, dữ liệu kiểm tra ${t.test.join(' → ')} (mô hình chưa từng thấy), dự báo trước 1 ngày. Diện tích theo dõi càng rộng càng bắt được nhiều đám cháy, nhưng phải đi kiểm tra nhiều ô hơn.`}>
+      <div className="mb-0.5 text-[10.5px] font-semibold text-[#1F2937]">Diện tích theo dõi → % ô điểm nhiệt rừng bắt được ({t.model})</div>
+      {t.rows.map((x) => (
         <div key={x.name} className="flex items-center gap-1.5 leading-[15px]" title={x.note}>
           <span className="w-[86px] shrink-0 truncate text-[#374151]">{x.name}</span>
-          <span className="w-[34px] shrink-0 text-right font-mono-num">{(x.area * 100).toFixed(x.area < 0.02 ? 1 : 0)}%</span>
+          <span className="w-[34px] shrink-0 text-right font-mono-num">{pct(x.area, x.area < 0.02 ? 1 : 0)}</span>
           <span className="relative h-1.5 w-[60px] shrink-0 rounded-full bg-[#EEF0F3]">
             <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${x.cap * 100}%`, background: x.color }} />
           </span>
-          <span className="font-mono-num font-semibold text-[#1F2937]">{Math.round(x.cap * 100)}%</span>
+          <span className="font-mono-num font-semibold text-[#1F2937]">{pct(x.cap, 1)}</span>
         </div>
       ))}
     </div>

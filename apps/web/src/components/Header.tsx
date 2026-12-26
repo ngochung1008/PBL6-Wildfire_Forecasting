@@ -36,7 +36,7 @@ const TAB_TITLES: Partial<Record<TabId, { title: string; subtitle: string }>> = 
     subtitle: 'Kiểm chứng cột khói & lõi lửa bằng tổ hợp YOLO11s + ConvNeXt-Small (Nhánh 02a)',
   },
   'multi-verify': {
-    title: 'Xác minh Đa nguồn — Ảnh/Webcam + Vệ tinh + Khí dung + Dự báo v4',
+    title: 'Xác minh Đa nguồn — Ảnh/Webcam + Vệ tinh + Khí dung + Dự báo v5.0 + NWP',
     subtitle: 'Mỗi nguồn chạy độc lập, ghi rõ nguồn thiếu dữ liệu; ≥2 nguồn phát hiện độc lập mới kết luận xác nhận cháy',
   },
   'real-fires': {

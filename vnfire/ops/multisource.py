@@ -11,7 +11,8 @@ Sources
     * iot       : smoke-sensor ensemble (only if a reading is supplied)
     * aerosol   : CAMS PM2.5 / AOD anomaly for the 0.10° cell (weak evidence: smoke drifts, haze is common)
   context (is a fire plausible here?)
-    * v4        : issued v4 forecast for the cell and day (probability, risk level, province shortlist)
+    * v4        : issued forecast for the cell and day (probability, risk level, province shortlist); "v4" is only the
+                  API key, the model is read from the bulletin (now v5.0 + NWP)
     * landcover : ESA WorldCover / Hansen at the nearest ~1 km pixel (forest vs cropland)
 
 There is no labelled set of (photo, place, time, truth) to train a fusion model, so the combination is a rule
@@ -20,6 +21,7 @@ There is no labelled set of (photo, place, time, truth) to train a fusion model,
 
 from __future__ import annotations
 
+import json
 import math
 import time
 from dataclasses import dataclass, field
@@ -30,22 +32,39 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from vnfire.config import V4_INTERIM, V4_PRED, V4_STATIC
+from vnfire.config import MODELS_V4, REPORTS_V4, V4_INTERIM, V4_PRED, V4_STATIC
 
 RADIUS_KM = 5.0
 WINDOW_BEFORE_H = 24.0
 WINDOW_AFTER_H = 6.0
 VN_BBOX = (8.0, 24.0, 102.0, 110.0)  # lat_min, lat_max, lon_min, lon_max
 
-# measured reliability, shown next to each result (sources: reports/02a_smoke_real_check.md, docs/v4/MODEL_CARD_V4.md)
+# measured reliability, shown next to each result (source: reports/02a_smoke_real_check.md;
+# the forecast model's numbers are read from the canonical evaluation JSON, see _forecast_reliability)
 RELIABILITY = {
     "image": "Ảnh camera thật (200 ảnh Pyronear): bắt 70% ảnh có khói, báo nhầm 32% ảnh sạch ở mức CRITICAL.",
     "satellite": "VIIRS 375 m / MODIS 1 km, 2–4 lượt bay mỗi ngày: không thấy cháy nhỏ, cháy dưới tán, cháy khi có mây hoặc giữa hai lượt bay.",
     "iot": "Mô hình cảm biến khói train trên dữ liệu cảm biến trong nhà (phòng thí nghiệm); chưa kiểm chứng ngoài rừng.",
     "aerosol": "CAMS ~40 km, mô hình hoá: khói trôi xa và mù khô theo mùa đều làm PM2.5 tăng. Chỉ là bằng chứng yếu.",
-    "v4": "Dự báo nguy cơ, không phải phát hiện. Test 2025–2026, lead 1: PR-AUC 0,17; danh sách ưu tiên bắt 37% ô-ngày cháy.",
     "landcover": "ESA WorldCover 2021 + Hansen treecover 2000, ô ~1 km gần nhất.",
 }
+
+
+@lru_cache(maxsize=1)
+def _forecast_reliability() -> str:
+    """Served forecast model, test set, lead 1. Numbers come from eval_summary_canonical.json (same file as the
+    "Đánh giá mô hình" page), never typed in here; without the file no number is shown."""
+    base = "Dự báo nguy cơ, không phải phát hiện."
+    p = REPORTS_V4.parent / "v6" / "stage2" / "eval_summary_canonical.json"
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        t, (a, b) = d["headline"]["test"], d["model"]["splits"]["test"]
+        pr, rec, prec = (x.replace(".", ",") for x in (
+            f"{t['pr_auc_v50']:.3f}", f"{t['op_F1']['R'] * 100:.1f}", f"{t['op_F1']['P'] * 100:.1f}"))
+        return (f"{base} {d['model']['release']} + NWP, test {a[:4]}–{b[:4]}, trước 1 ngày: PR-AUC {pr}; "
+                f"ngưỡng cảnh báo bắt {rec}% ô-ngày cháy, đúng {prec}%.")
+    except (OSError, KeyError, TypeError, ValueError):
+        return base
 
 
 @dataclass
@@ -60,7 +79,8 @@ class Source:
 
     def as_dict(self) -> dict:
         return {"name": self.name, "kind": self.kind, "status": self.status, "finding": self.finding,
-                "summary_vi": self.summary_vi, "needs": self.needs, "reliability_vi": RELIABILITY.get(self.name, ""),
+                "summary_vi": self.summary_vi, "needs": self.needs,
+                "reliability_vi": _forecast_reliability() if self.name == "v4" else RELIABILITY.get(self.name, ""),
                 "details": self.details}
 
 
@@ -213,7 +233,18 @@ def check_satellite(lat: float, lon: float, t_vn: datetime, radius_km: float = R
                   f"lúc {pd.Timestamp(w['vn_datetime'].iloc[0]):%d/%m %H:%M}.", details=details)
 
 
-# ----------------------------------------------------------------------------- v4 forecast context
+# ----------------------------------------------------------------------------- forecast context
+def _bulletin_model(kind: str, lead: int, threshold: float) -> str | None:
+    """Model that issued a bulletin row, e.g. "v5.0 + NWP"; None when its threshold is not the served model's
+    (bulletins issued before v5.0 are kept as issued). cells.parquet stores thresholds rounded to 5 decimals."""
+    try:
+        meta = json.loads((MODELS_V4 / "meta.json").read_text(encoding="utf-8"))
+        same = abs(float(meta["thresholds"][kind][str(lead)]) - threshold) < 2e-5
+        return f"{meta['release']} {'+ NWP' if kind == 'fire_nwp' else 'lõi (không NWP)'}" if same else None
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+
+
 def check_v4(lat: float, lon: float, day: pd.Timestamp) -> Source:
     gid = cell_of(lat, lon)
     day = pd.Timestamp(day).normalize()
@@ -222,7 +253,7 @@ def check_v4(lat: float, lon: float, day: pd.Timestamp) -> Source:
     cand = [a for a in issued if 1 <= (day - a).days <= 90]
     if not cand:
         return Source("v4", "context", "no_data", "n/a",
-                      f"Không có bản tin v4 nào phát hành trước ngày {day:%d/%m/%Y} trong vòng 90 ngày.",
+                      f"Không có bản tin dự báo nào phát hành trước ngày {day:%d/%m/%Y} trong vòng 90 ngày.",
                       details={"grid_id": gid})
     a = max(cand)
     lead = int((day - a).days)
@@ -244,11 +275,14 @@ def check_v4(lat: float, lon: float, day: pd.Timestamp) -> Source:
     lvl = int(r["risk_level"])
     n_prov = int((df[(df["lead"] == lead) & (df["province"] == r["province"])]).shape[0])
     finding = "positive" if (lvl >= 4 or int(r.get("shortlist", 0)) == 1) else ("weak" if lvl >= 3 else "negative")
-    txt = (f"Bản tin phát hành {a:%d/%m} (dự báo trước {lead} ngày): P(cháy) = {float(r['p_fire']) * 100:.1f}%, mức rủi ro {lvl}/5, "
+    model = _bulletin_model(str(r.get("model")), lead, float(r["threshold"]))
+    p_txt = f"{float(r['p_fire']) * 100:.1f}".replace(".", ",")
+    txt = (f"Bản tin phát hành {a:%d/%m} (dự báo trước {lead} ngày{'' if model else ', do bản mô hình cũ phát hành'}): "
+           f"P(cháy) = {p_txt}%, mức rủi ro {lvl}/5, "
            f"hạng {int(r['rank_in_province'])}/{n_prov} trong tỉnh {r['province']}"
            + ("; nằm trong danh sách ưu tiên tuần tra." if int(r.get("shortlist", 0)) == 1 else "."))
     return Source("v4", "context", "ran", finding, txt, details={
-        "grid_id": gid, "as_of": str(a.date()), "lead_days": lead, "p_fire": round(float(r["p_fire"]), 5),
+        "grid_id": gid, "as_of": str(a.date()), "lead_days": lead, "model_label": model, "p_fire": round(float(r["p_fire"]), 5),
         "threshold": round(float(r["threshold"]), 5), "risk_level": lvl, "province": r["province"],
         "rank_in_province": int(r["rank_in_province"]), "cells_in_province": n_prov,
         "shortlist": int(r.get("shortlist", 0)), "climatology": round(float(r["climatology"]), 5),
@@ -354,7 +388,7 @@ def combine(sources: list[Source]) -> dict:
     elif len(strong) == 1:
         level, title = "SUSPECTED", "NGHI CÓ CHÁY — cần xác minh"
         why = f"Chỉ 1 nguồn phát hiện dương tính ({names[strong[0]]})"
-        why += (", tại nơi mô hình v4 đánh giá nguy cơ cao: ưu tiên xác minh ngay." if risky else
+        why += (", tại nơi mô hình dự báo đánh giá nguy cơ cao: ưu tiên xác minh ngay." if risky else
                 ". Các nguồn khác không xác nhận hoặc thiếu dữ liệu; có thể là báo nhầm.")
     elif weak:
         level, title = "WATCH", "THEO DÕI"
@@ -370,8 +404,8 @@ def combine(sources: list[Source]) -> dict:
     missing = [{"source": s.name, "needs": s.needs} for s in sources if s.status == "missing_input"]
     return {"level": level, "title_vi": title, "explanation_vi": why, "positive_detections": strong, "weak_detections": weak,
             "missing_sources": missing,
-            "rule_vi": "≥2 nguồn phát hiện độc lập dương tính = xác nhận; 1 nguồn = nghi (ưu tiên nếu v4 nguy cơ cao); "
-                       "chỉ bằng chứng yếu = theo dõi. Bối cảnh (v4, lớp phủ) không tự kết luận có cháy."}
+            "rule_vi": "≥2 nguồn phát hiện độc lập dương tính = xác nhận; 1 nguồn = nghi (ưu tiên nếu dự báo nguy cơ cao); "
+                       "chỉ bằng chứng yếu = theo dõi. Bối cảnh (dự báo, lớp phủ) không tự kết luận có cháy."}
 
 
 def assess(*, image_result: dict | None, iot_result: dict | None, lat: float | None, lon: float | None,
