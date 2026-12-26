@@ -54,6 +54,20 @@
   font-size: 10.5px;
   font-weight: 500;
 }
+.sovereignty-wrap {
+  display: flex;
+  align-items: center;
+}
+/* Mức xem toàn quốc trở ra: hộp gọn hơn, chữ vẫn đủ. */
+.map-far .sovereignty-label {
+  border-radius: 8px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+.map-far .sovereignty-label small {
+  font-size: 9.5px;
+}
 
 /* Pulsing beacon for CRITICAL wildfire cells */
 @keyframes criticalBeacon {

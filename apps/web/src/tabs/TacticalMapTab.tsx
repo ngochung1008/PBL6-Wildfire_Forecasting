@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import L from 'leaflet'
-import { BASEMAP_ATTRIBUTION, BASEMAP_IMAGERY_URL, BASEMAP_TOPO_URL } from '../lib/basemap'
+import { BASEMAP_ATTRIBUTION, BASEMAP_IMAGERY_URL, BASEMAP_TOPO_URL, compactLabelsWhenFar } from '../lib/basemap'
 import {
   Activity,
   AlertOctagon,
@@ -282,7 +282,7 @@ export const TacticalMapTab: React.FC<TacticalMapTabProps> = ({
     tileLayerRef.current = initialLayer
 
     const hoangSaIcon = L.divIcon({
-      className: '',
+      className: 'sovereignty-wrap',
       html: '<div class="sovereignty-label">Quần đảo Hoàng Sa<small>TP. Đà Nẵng, Việt Nam</small></div>',
       iconSize: [200, 40],
       iconAnchor: [100, 20],
@@ -290,13 +290,14 @@ export const TacticalMapTab: React.FC<TacticalMapTabProps> = ({
     L.marker([16.5, 112.0], { icon: hoangSaIcon, interactive: false }).addTo(map)
 
     const truongSaIcon = L.divIcon({
-      className: '',
+      className: 'sovereignty-wrap',
       html: '<div class="sovereignty-label">Quần đảo Trường Sa<small>tỉnh Khánh Hòa, Việt Nam</small></div>',
       iconSize: [205, 40],
       iconAnchor: [102, 20],
     })
     L.marker([10.5, 114.4], { icon: truongSaIcon, interactive: false }).addTo(map)
 
+    compactLabelsWhenFar(map)
     gridLayerRef.current = L.layerGroup().addTo(map)
     subgridLayerRef.current = L.layerGroup().addTo(map)
     mapInstanceRef.current = map

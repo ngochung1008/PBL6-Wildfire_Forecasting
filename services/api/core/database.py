@@ -4,7 +4,7 @@ Engine SQLAlchemy, khởi tạo bảng, tài khoản Admin đầu tiên và quy 
 
 Trên Modal, file SQLite nằm ở Volume riêng `vnfire-auth-db`. Ba điều giữ cho dữ liệu không mất và không hỏng:
 - `journal_mode=DELETE`: WAL cần bộ nhớ chia sẻ mà Volume không có.
-- Mọi thao tác ghi đi qua `write_session()`: một khoá chung, commit, đóng kết nối, rồi mới lưu Volume (hook), nên bản lưu
+- Mọi thao tác ghi đi qua `write_session()`: một khóa chung, commit, đóng kết nối, rồi mới lưu Volume (hook), nên bản lưu
   không bao giờ chụp phải một giao dịch dở dang.
 - Web chỉ chạy một container (`max_containers=1`), nên không có hai bản SQLite ghi đè nhau.
 """
@@ -13,17 +13,19 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
 import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Callable, Iterator, Optional
 
 from sqlalchemy import create_engine, event, inspect, or_, select, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from services.api.core.config import get_api_settings, is_production
-from services.api.models.db_models import Base, Organization, User
+from services.api.models.db_models import AppSetting, Base, Organization, User
 
 log = logging.getLogger(__name__)
 
@@ -102,7 +104,7 @@ def get_db() -> Iterator[Session]:
 
 @contextmanager
 def write_session() -> Iterator[Session]:
-    """Mọi thao tác ghi: giữ khoá -> commit -> đóng kết nối -> lưu Volume."""
+    """Mọi thao tác ghi: giữ khóa -> commit -> đóng kết nối -> lưu Volume."""
     with _WRITE_LOCK:
         session = get_session_factory()()
         try:
@@ -148,8 +150,37 @@ def _upgrade_legacy_users(engine) -> None:
     log.warning("Đã nâng cấp bảng users của DB cũ và bỏ tài khoản mẫu.")
 
 
+def get_setting(db: Session, key: str) -> Optional[str]:
+    """Giá trị đã lưu, hoặc None nếu chưa từng đặt (kể cả khi DB chưa có bảng)."""
+    try:
+        return db.scalar(select(AppSetting.value).where(AppSetting.key == key))
+    except OperationalError:
+        db.rollback()
+        return None
+
+
+def put_setting(db: Session, key: str, value: str) -> None:
+    """Gọi bên trong `write_session()`."""
+    row = db.get(AppSetting, key)
+    if row is None:
+        db.add(AppSetting(key=key, value=value))
+    else:
+        row.value = value
+
+
+def new_token_version() -> int:
+    """Số ngẫu nhiên, vì SQLite dùng lại id của tài khoản đã xóa: phiên của người cũ không được khớp với người mới."""
+    return secrets.randbelow(2**31)
+
+
+ADMIN_SEED = "admin_seed_hash"
+
+
 def seed_admin() -> None:
-    """Tạo (hoặc đồng bộ mật khẩu của) tài khoản Admin từ biến môi trường. Không có biến thì không tạo gì, không có mật khẩu mặc định."""
+    """Tạo tài khoản Admin từ biến môi trường, hoặc đặt lại mật khẩu khi biến môi trường ĐỔI so với lần áp trước.
+
+    Mật khẩu đổi trên web không bị biến môi trường cũ ghi đè lúc khởi động lại. Không có biến thì không tạo gì, không có mật khẩu mặc định.
+    """
     from services.api.core.security import hash_password, verify_password
 
     username = os.environ.get("VNFIRE_ADMIN_USERNAME", "").strip().lower()
@@ -159,23 +190,33 @@ def seed_admin() -> None:
         if is_production():
             log.error("Thiếu VNFIRE_ADMIN_USERNAME hoặc VNFIRE_ADMIN_PASSWORD: chưa có tài khoản Admin nào được tạo.")
         return
-    if len(password) < 12:
-        raise RuntimeError("VNFIRE_ADMIN_PASSWORD phải có ít nhất 12 ký tự.")
     with _WRITE_LOCK:
         with get_session_factory()() as db:
+            has_admin = db.scalar(select(User.id).where(User.role == "admin", User.is_active.is_(True)).limit(1)) is not None
             user = db.scalar(select(User).where(User.username == username))
-            if user and user.role == "admin" and user.is_active and verify_password(password, user.password_hash):
-                return  # không đổi gì thì không ghi, không lưu Volume
+            applied = get_setting(db, ADMIN_SEED)
+        if len(password) < 12:
+            # Mật khẩu ngắn không bao giờ được dùng để tạo hay đặt lại Admin; đã có Admin thì web vẫn chạy với mật khẩu trong DB.
+            if has_admin:
+                log.warning("VNFIRE_ADMIN_PASSWORD ngắn hơn 12 ký tự: bỏ qua, giữ mật khẩu Admin đang có trong DB.")
+                return
+            raise RuntimeError("VNFIRE_ADMIN_PASSWORD phải có ít nhất 12 ký tự.")
+        if has_admin and applied and verify_password(password, applied):
+            return  # đã áp rồi: không ghi, không lưu Volume
         with write_session() as db:
+            pw_hash = hash_password(password)
+            put_setting(db, ADMIN_SEED, pw_hash)
+            if not applied and user and user.role == "admin" and user.is_active and verify_password(password, user.password_hash):
+                return  # DB có từ trước khi lưu vết: chỉ ghi vết, phiên đang mở vẫn dùng được
             user = db.scalar(select(User).where(or_(User.username == username, User.email == email) if email else User.username == username))
             if user is None:
                 org = db.scalar(select(Organization).where(Organization.slug == "vnfire-admin")) or Organization(name="Quản trị VNFire", slug="vnfire-admin")
-                user = User(organization=org, username=username, email=email, full_name="Quản trị viên", password_hash="", token_version=0)
+                user = User(organization=org, username=username, email=email, full_name="Quản trị viên", password_hash="", token_version=new_token_version())
                 db.add(user)
             else:
                 user.token_version += 1  # mật khẩu hoặc quyền vừa đổi: phiên cũ của tài khoản này hết hiệu lực
                 user.api_key_hash = user.api_key_prefix = None
-            user.role, user.is_active, user.password_hash = "admin", True, hash_password(password)
+            user.role, user.is_active, user.password_hash = "admin", True, pw_hash
 
 
 def init_db() -> None:

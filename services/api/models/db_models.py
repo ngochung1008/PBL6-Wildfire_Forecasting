@@ -104,6 +104,16 @@ class Bookmark(Base):
     user: Mapped["User"] = relationship(back_populates="bookmarks")
 
 
+class AppSetting(Base):
+    """Cài đặt đổi được lúc đang chạy (cổng Kiểm định, bật/tắt Điểm quan tâm) và vết của mật khẩu Admin đã áp từ biến môi trường."""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(String(255), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now, onupdate=_utc_now, nullable=False)
+
+
 class MonitoredAsset(Base):
     __tablename__ = "monitored_assets"
 

@@ -18,7 +18,8 @@ Secret:
 
 Tài khoản và điểm quan tâm: SQLite ở volume riêng `vnfire-auth-db` (/data/auth). Chỉ chạy một container để không có hai bản ghi đè nhau.
 
-Mở tạm khu Kiểm định không cần Admin (PowerShell; bỏ biến rồi deploy lại là khoá như cũ):
+Mở/khoá khu Kiểm định: gạt công tắc ở trang Quản trị tài khoản, có hiệu lực ngay và được ưu tiên hơn biến môi trường.
+Chỉ khi chưa ai gạt công tắc đó thì biến dưới đây mới có tác dụng (PowerShell):
     $env:VNFIRE_ADMIN_GATE='off'; modal deploy modal_apps/web_app.py; Remove-Item Env:VNFIRE_ADMIN_GATE
 """
 

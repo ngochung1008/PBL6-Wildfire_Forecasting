@@ -2,6 +2,7 @@
 import React, { useRef, useState } from 'react'
 import { Check as Tick, Download, MapPin, Pencil, Trash2, Upload, X } from 'lucide-react'
 import type { Bookmark } from '../lib/account'
+import type { TabId } from '../types/api'
 import { MapCanvas } from './MapCanvas'
 import { coord } from './mapLayers'
 import { parseBookmarkFile, useAuth, useBookmarks, type ImportResult } from './session'
@@ -24,6 +25,23 @@ function exportJson(items: Bookmark[]) {
   a.download = 'vnfire-diem-quan-tam.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/** Admin đã tắt tính năng: không hiện danh sách, nói rõ dữ liệu vẫn còn. */
+export function BookmarksOff({ onGo }: { onGo: (id: TabId) => void }) {
+  const { isAdmin } = useAuth()
+  return (
+    <div className="flex h-full items-center justify-center p-2">
+      <div className="w-[400px] max-w-full rounded-2xl border border-[#EEF0F3] bg-white p-5 text-center shadow-[0_10px_30px_-14px_rgba(17,24,39,0.25)]" data-testid="bookmarks-off">
+        <h2 className="text-[15px] font-extrabold text-[#1F2937]">Tính năng Điểm quan tâm đang tắt</h2>
+        <p className="mt-1 text-xs leading-snug text-[#4B5563]">Các điểm đã lưu vẫn còn nguyên và sẽ hiện lại khi tính năng được bật.</p>
+        <div className="mt-3.5 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => onGo('v4-overview')} className="rounded-xl bg-[#0B3D2E] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0F5640]">Về Tổng quan hôm nay</button>
+          {isAdmin && <button type="button" onClick={() => onGo('admin-users')} className="rounded-xl border border-[#E5E7EB] px-3 py-2 text-xs font-semibold hover:bg-[#F6F7F9]">Mở Quản trị tài khoản để bật lại</button>}
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export function BookmarksPage() {
@@ -116,7 +134,7 @@ export function BookmarksPage() {
                     </span>
                   </button>
                   <button type="button" aria-label={`Sửa ${b.label}`} title="Sửa tên, ghi chú" onClick={() => setEdit({ id: b.id, label: b.label, note: b.note })} className="rounded-lg p-1.5 text-[#4B5563] hover:bg-[#F3F4F6]"><Pencil className="h-3.5 w-3.5" /></button>
-                  <button type="button" aria-label={`Xoá ${b.label}`} title="Xoá điểm" disabled={busy} onClick={() => void run(async () => { await m.remove(b.id); return `Đã xoá “${b.label}”.` })} className="rounded-lg p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2]"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" aria-label={`Xóa ${b.label}`} title="Xóa điểm" disabled={busy} onClick={() => void run(async () => { await m.remove(b.id); return `Đã xóa “${b.label}”.` })} className="rounded-lg p-1.5 text-[#B91C1C] hover:bg-[#FEF2F2]"><Trash2 className="h-3.5 w-3.5" /></button>
                 </li>
               ))}
             </ul>
@@ -125,7 +143,7 @@ export function BookmarksPage() {
         )}
       </Card>
       <Card className="order-1 min-h-[320px] lg:order-2" bodyClass="!p-2">
-        <MapCanvas tools focus={focus} />
+        <MapCanvas tools bookmarksPage focus={focus} />
       </Card>
     </div>
   )

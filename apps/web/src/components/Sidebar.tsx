@@ -82,7 +82,7 @@ export const TAB_SUBTITLES: Partial<Record<TabId, string>> = {
   'multi-verify': 'Ảnh/webcam + vệ tinh + khí dung + dự báo: ≥ 2 nguồn độc lập mới kết luận',
   'smoke-verify': 'Nhận diện cột khói và lõi lửa trong ảnh camera/flycam',
   bookmarks: 'Những nơi bạn muốn theo dõi, xem lại trên bản đồ',
-  'admin-users': 'Danh sách tài khoản, khoá và mở khoá',
+  'admin-users': 'Tài khoản, vai trò, mật khẩu và công tắc tính năng',
   glossary: 'Từ điển chỉ số đánh giá, vật lý khí tượng rừng và quy chuẩn vận hành',
   'tactical-map': 'Mô hình v3: Kênh A thực tại + 24/48/72 giờ trên 2.793 ô 0,1°',
   'topk-watchlist': 'Mô hình v3: xếp hạng ô rủi ro, độ tin cậy Conformal, danh sách theo dõi riêng',
@@ -96,6 +96,8 @@ export const Sidebar: React.FC<{
   activeTab: TabId
   onSelectTab: (tab: TabId) => void
   onOpenChat: () => void
+  /** Tính năng Điểm quan tâm đang bật. */
+  bookmarksOn: boolean
   /** Khu Kiểm định & Quản trị đang cần đăng nhập Admin. */
   locked: boolean
   release?: string | null
@@ -105,7 +107,7 @@ export const Sidebar: React.FC<{
   /** Điện thoại: thanh bên là ngăn kéo phủ lên trang. */
   mobileOpen: boolean
   onCloseMobile: () => void
-}> = ({ activeTab, onSelectTab, onOpenChat, locked, release, collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) => {
+}> = ({ activeTab, onSelectTab, onOpenChat, bookmarksOn, locked, release, collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) => {
   // Trên điện thoại luôn hiện đủ chữ (ngăn kéo rộng 260 px); thu gọn chỉ áp dụng từ md trở lên.
   const mini = collapsed && !mobileOpen
   const inAdmin = isAdminTab(activeTab)
@@ -113,6 +115,10 @@ export const Sidebar: React.FC<{
   useEffect(() => {
     if (!locked || inAdmin) setAdminOpen(true)
   }, [locked, inAdmin])
+  // Nhóm v3 chỉ mở khi đang xem một trang v3, hoặc khi người dùng tự mở
+  const inArchive = ARCHIVE.some((x) => x.id === activeTab)
+  const [archiveOpen, setArchiveOpen] = useState(inArchive)
+  useEffect(() => setArchiveOpen(inArchive), [inArchive])
 
   const row = (id: string, label: string, Icon: Item['icon'], active: boolean, onClick: () => void) => (
     <button
@@ -135,6 +141,23 @@ export const Sidebar: React.FC<{
   )
   const items = (list: Item[]) => list.map((it) => row(it.id, it.label, it.icon, it.id === activeTab, () => onSelectTab(it.id)))
   const heading = `px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#6B7280] ${mini ? 'md:hidden' : ''}`
+  const toggle = (label: React.ReactNode, open: boolean, onClick: () => void) => (
+    <button
+      type="button"
+      onClick={(e) => {
+        onClick()
+        const el = e.currentTarget
+        // các mục vừa mở có thể nằm dưới mép menu: cuộn cho thấy ngay
+        if (!open) window.setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 0)
+      }}
+      aria-expanded={open}
+      title={open ? 'Thu gọn nhóm này' : 'Mở rộng nhóm này'}
+      className={`mb-0.5 mt-2.5 flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-left text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#4B5563] hover:bg-[#F6F7F9] ${mini ? 'md:hidden' : ''}`}
+    >
+      {label}
+      {open ? <ChevronDown className="ml-auto h-3.5 w-3.5" /> : <ChevronRight className="ml-auto h-3.5 w-3.5" />}
+    </button>
+  )
   const rule = mini && <div className="mx-auto my-1.5 hidden h-px w-6 bg-[#E5E7EB] md:block" />
   return (
     <>
@@ -159,25 +182,16 @@ export const Sidebar: React.FC<{
         </div>
         <nav className="scroll-slim min-h-0 flex-1 overflow-y-auto px-2.5 py-1">
           <div className={heading}>Vận hành</div>
-          {items(OPS)}
+          {items(bookmarksOn ? OPS : OPS.filter((x) => x.id !== 'bookmarks'))}
           {row('chat', 'Hỏi đáp', MessageCircle, false, onOpenChat)}
           {rule}
-          <button
-            type="button"
-            onClick={() => setAdminOpen(!adminOpen)}
-            aria-expanded={adminOpen}
-            className={`mb-0.5 mt-2.5 flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-left text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#4B5563] hover:bg-[#F6F7F9] ${mini ? 'md:hidden' : ''}`}
-          >
-            {locked && <Lock className="h-3 w-3 shrink-0" aria-label="Cần đăng nhập Admin" />}
-            Kiểm định &amp; Quản trị
-            {adminOpen ? <ChevronDown className="ml-auto h-3.5 w-3.5" /> : <ChevronRight className="ml-auto h-3.5 w-3.5" />}
-          </button>
+          {toggle(<>{locked && <Lock className="h-3 w-3 shrink-0" aria-label="Cần đăng nhập Admin" />}Kiểm định &amp; Quản trị</>, adminOpen, () => setAdminOpen(!adminOpen))}
           {(adminOpen || mini) && (
             <>
               {items(AUDIT)}
               {rule}
-              <div className={`mt-2 ${heading}`}>v3 lưu trữ</div>
-              {items(ARCHIVE)}
+              {toggle('v3 lưu trữ', archiveOpen, () => setArchiveOpen(!archiveOpen))}
+              {(archiveOpen || mini) && items(ARCHIVE)}
             </>
           )}
         </nav>

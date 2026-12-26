@@ -1,7 +1,7 @@
 // Bản đồ Leaflet lấp đầy khung cha (không cuộn trang). Các lớp được truyền qua props, vẽ lại khi props đổi.
 import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
-import { BASEMAP_ATTRIBUTION, BASEMAP_LIGHT_LABELS_URL, BASEMAP_LIGHT_URL, DATA_ATTRIBUTION } from '../lib/basemap'
+import { BASEMAP_ATTRIBUTION, BASEMAP_LIGHT_LABELS_URL, BASEMAP_LIGHT_URL, DATA_ATTRIBUTION, compactLabelsWhenFar } from '../lib/basemap'
 import { RISK_COLORS, RISK_GRADIENT, RISK_LABELS, RISK_TEXT, type V4Hotspot } from '../lib/apiV4'
 import { MapTools } from './mapLayers'
 import { pct } from './ui'
@@ -84,7 +84,9 @@ export function hotspotPoints(points: V4Hotspot[]): MapPoint[] {
 
 const NO_CELLS: MapCell[] = []
 
-export function MapCanvas({ cells = NO_CELLS, points = [], focus, height = '100%', legend, tools = false, province }: {
+export function MapCanvas({ cells = NO_CELLS, points = [], focus, height = '100%', legend, tools = false, bookmarksPage = false, province }: {
+  /** Trang Điểm quan tâm: ghim và chế độ bấm chọn luôn bật khi mở trang. */
+  bookmarksPage?: boolean
   /** Bản đồ chính: có công tắc lớp, bấm chọn tỉnh, lưu điểm quan tâm. */
   tools?: boolean
   /** Tỉnh chọn từ bảng bên cạnh (chỉ dùng khi có `tools`). */
@@ -117,12 +119,13 @@ export function MapCanvas({ cells = NO_CELLS, points = [], focus, height = '100%
     L.tileLayer(BASEMAP_LIGHT_LABELS_URL, { pane: 'labels', maxZoom: 16 }).addTo(m)
     const label = (text: string, lat: number, lon: number, anchorY = 19) =>
       L.marker([lat, lon], {
-        icon: L.divIcon({ className: '', html: `<div class="sovereignty-label">${text}</div>`, iconSize: [170, 38], iconAnchor: [85, anchorY] }),
+        icon: L.divIcon({ className: 'sovereignty-wrap', html: `<div class="sovereignty-label">${text}</div>`, iconSize: [170, 38], iconAnchor: [85, anchorY] }),
         interactive: false,
       }).addTo(m)
     // Nhãn cố định, không phụ thuộc lớp ranh giới tỉnh (dữ liệu OSM của Đà Nẵng không có đa giác Hoàng Sa).
     label('QĐ. Hoàng Sa<small>TP. Đà Nẵng, Việt Nam</small>', 16.5, 112.0)
     label('QĐ. Trường Sa<small>tỉnh Khánh Hòa, Việt Nam</small>', 10.4, 114.2, 38)
+    compactLabelsWhenFar(m)
     cellLayer.current = L.layerGroup().addTo(m)
     pointLayer.current = L.layerGroup().addTo(m)
     map.current = m
@@ -186,9 +189,9 @@ export function MapCanvas({ cells = NO_CELLS, points = [], focus, height = '100%
   return (
     <div className="relative w-full" style={{ height }}>
       <div ref={el} className="h-full w-full overflow-hidden rounded-xl" />
-      {tools && ready && <MapTools map={ready} cells={cells} province={province} onChip={setChipOpen} />}
+      {tools && ready && <MapTools map={ready} cells={cells} province={province} bookmarksPage={bookmarksPage} hasLegend={Boolean(legend)} onChip={setChipOpen} />}
       {legend && (
-        // Thẻ tỉnh đang mở ở phía trên: chú giải thu lại còn thang màu để hai khung không đè nhau.
+        // Thẻ tỉnh mở ngay phía trên chú giải: chú giải thu lại còn thang màu để hai khung không đè nhau.
         <div className={`pointer-events-auto absolute bottom-6 left-2.5 z-[500] flex w-max max-w-[260px] flex-col gap-1.5 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white/95 px-3 py-2.5 shadow-[0_8px_24px_-10px_rgba(17,24,39,0.25)] backdrop-blur-sm ${chipOpen ? 'max-h-[60px]' : ''}`}>
           {legend}
         </div>

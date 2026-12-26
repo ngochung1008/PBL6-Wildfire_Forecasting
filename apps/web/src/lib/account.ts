@@ -9,8 +9,13 @@ export interface AccountUser {
   role: 'admin' | 'user'
 }
 
-export interface SessionInfo {
+export interface AppSettings {
   admin_gate: 'required' | 'off'
+  /** Công tắc tổng của Điểm quan tâm. Tắt thì ẩn hết giao diện và chặn ghi; dữ liệu cũ vẫn còn. */
+  bookmarks_enabled: boolean
+}
+
+export interface SessionInfo extends AppSettings {
   registration_enabled: boolean
   user: AccountUser | null
 }
@@ -37,6 +42,7 @@ export interface AdminUser extends AccountUser {
 export interface AdminUsers {
   total: number
   active: number
+  locked: number
   admins: number
   capacity: number
   items: AdminUser[]
@@ -70,8 +76,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     throw new Error('Không kết nối được máy chủ. Bạn kiểm tra mạng rồi thử lại.')
   }
   if (!res.ok) {
-    // phiên hết hạn hoặc bị khoá giữa chừng: báo cho giao diện hỏi lại phiên (đăng nhập sai thì không phải trường hợp này)
-    if (res.status === 401 && !path.startsWith('/auth/')) notifySessionLost()
+    // phiên hết hạn, bị khóa giữa chừng, hoặc Admin vừa tắt Điểm quan tâm: báo cho giao diện hỏi lại phiên (đăng nhập sai thì không phải trường hợp này)
+    if ((res.status === 401 && !path.startsWith('/auth/')) || (res.status === 403 && path.startsWith('/bookmarks'))) notifySessionLost()
     throw new Error(detailOf(await res.json().catch(() => null), res.status))
   }
   return (res.status === 204 ? undefined : await res.json()) as T
@@ -87,6 +93,8 @@ export const accountApi = {
   session: () => call<SessionInfo>('GET', '/auth/session'),
   login: (username: string, password: string) => call<{ user: AccountUser }>('POST', '/auth/login', { username, password }).then((r) => r.user),
   register: (username: string, password: string) => call<{ user: AccountUser }>('POST', '/auth/register', { username, password }).then((r) => r.user),
+  changePassword: (current_password: string, new_password: string) =>
+    call<{ user: AccountUser }>('POST', '/auth/change-password', { current_password, new_password }).then((r) => r.user),
   logout: () => call<{ ok: boolean }>('POST', '/auth/logout'),
   bookmarks: () => call<BookmarkList>('GET', '/bookmarks').then(list),
   addBookmark: (b: BookmarkInput) => call<ApiBookmark>('POST', '/bookmarks', b).then(fromApi),
@@ -95,5 +103,9 @@ export const accountApi = {
   importBookmarks: (items: BookmarkInput[]) =>
     call<BookmarkList & { added: number; duplicates: number; over_limit: number }>('POST', '/bookmarks/import', { items }).then((r) => ({ ...r, ...list(r) })),
   users: () => call<AdminUsers>('GET', '/admin/users'),
-  setUserActive: (id: number, is_active: boolean) => call<AdminUser>('PATCH', `/admin/users/${id}`, { is_active }),
+  createUser: (u: { username: string; email: string | null; password: string; role: AccountUser['role'] }) => call<AdminUser>('POST', '/admin/users', u),
+  updateUser: (id: number, patch: { is_active?: boolean; role?: AccountUser['role'] }) => call<AdminUser>('PATCH', `/admin/users/${id}`, patch),
+  resetPassword: (id: number, password: string) => call<AdminUser>('PATCH', `/admin/users/${id}/password`, { password }),
+  deleteUser: (id: number) => call<void>('DELETE', `/admin/users/${id}`),
+  updateSettings: (patch: Partial<AppSettings>) => call<AppSettings>('PATCH', '/admin/settings', patch),
 }

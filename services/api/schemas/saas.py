@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 
 UserRole = Literal["admin", "user"]
@@ -36,6 +36,17 @@ class UserSchema(BaseModel):
     is_active: bool
 
 
+def check_new_password(v: str) -> str:
+    """Một quy tắc chung cho đăng ký, Admin tạo tài khoản, đặt lại và tự đổi mật khẩu."""
+    if len(v) < 8:
+        raise ValueError("Mật khẩu cần ít nhất 8 ký tự.")
+    if len(v.encode("utf-8")) > 72:
+        raise ValueError("Mật khẩu quá dài (tối đa 72 byte).")  # giới hạn của bcrypt
+    if len(set(v)) < 4:
+        raise ValueError("Mật khẩu quá dễ đoán, hãy dùng nhiều ký tự khác nhau hơn.")
+    return v
+
+
 class RegisterRequest(BaseModel):
     """Không có trường `role`: gửi kèm cũng bị bỏ qua, tài khoản tự đăng ký luôn là `user`."""
 
@@ -54,13 +65,7 @@ class RegisterRequest(BaseModel):
     @field_validator("password")
     @classmethod
     def _password(cls, v: str) -> str:
-        if len(v) < 8:
-            raise ValueError("Mật khẩu cần ít nhất 8 ký tự.")
-        if len(v.encode("utf-8")) > 72:
-            raise ValueError("Mật khẩu quá dài (tối đa 72 byte).")  # giới hạn của bcrypt
-        if len(set(v)) < 4:
-            raise ValueError("Mật khẩu quá dễ đoán, hãy dùng nhiều ký tự khác nhau hơn.")
-        return v
+        return check_new_password(v)
 
     @model_validator(mode="after")
     def _identity(self) -> "RegisterRequest":
@@ -90,6 +95,13 @@ class LoginRequest(BaseModel):
         return (self.username or self.email or "").strip().lower()
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., max_length=200)
+    new_password: str = Field(..., max_length=200)
+
+    _new = field_validator("new_password")(check_new_password)
+
+
 class AuthTokenResponse(BaseModel):
     """Web dùng cookie HttpOnly nên `access_token` để trống; chỉ trả token cho máy gọi API (không có header X-VNFire-Client)."""
 
@@ -106,6 +118,7 @@ class MeResponse(BaseModel):
 
 class AuthConfigResponse(BaseModel):
     admin_gate: Literal["required", "off"]
+    bookmarks_enabled: bool
     registration_enabled: bool
 
 
@@ -174,13 +187,52 @@ class AdminUserSchema(BaseModel):
 class AdminUsersResponse(BaseModel):
     total: int
     active: int
+    locked: int
     admins: int
     capacity: int
     items: List[AdminUserSchema]
 
 
+class AdminUserCreate(RegisterRequest):
+    """Như đăng ký, thêm vai trò. Chỉ Admin gọi được."""
+
+    username: str
+    role: UserRole = "user"
+
+
 class AdminUserPatch(BaseModel):
-    is_active: bool
+    is_active: Optional[StrictBool] = None
+    role: Optional[UserRole] = None
+
+    @model_validator(mode="after")
+    def _some(self) -> "AdminUserPatch":
+        if self.is_active is None and self.role is None:
+            raise ValueError("Cần ít nhất một thay đổi.")
+        return self
+
+
+class AdminPasswordReset(BaseModel):
+    password: str = Field(..., max_length=200)
+
+    _new = field_validator("password")(check_new_password)
+
+
+class AppSettingsSchema(BaseModel):
+    admin_gate: Literal["required", "off"]
+    bookmarks_enabled: bool
+
+
+class AppSettingsPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    admin_gate: Optional[Literal["required", "off"]] = None
+    bookmarks_enabled: Optional[StrictBool] = None
+
+    @model_validator(mode="after")
+    def _some(self) -> "AppSettingsPatch":
+        if self.admin_gate is None and self.bookmarks_enabled is None:
+            raise ValueError("Cần ít nhất một cài đặt.")
+        return self
 
 
 class ApiKeyResponse(BaseModel):

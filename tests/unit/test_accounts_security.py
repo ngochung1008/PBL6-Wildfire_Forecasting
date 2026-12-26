@@ -50,6 +50,7 @@ def env(monkeypatch, tmp_path):
     monkeypatch.setattr(security.bcrypt, "gensalt", lambda rounds=4: salt(4))  # băm nhẹ cho test chạy nhanh; bản thật dùng 12 vòng
     security.LOGIN_FAILS.clear()
     security.REGISTRATIONS.clear()
+    security.PASSWORD_FAILS.clear()
     path = tmp_path / "auth.db"
     if _TEMPLATE:
         path.write_bytes(_TEMPLATE[0])
@@ -303,7 +304,7 @@ def test_gate_required(app, monkeypatch):
         assert (g.status_code, u.status_code) == (401, 403), url
         assert "yêu cầu tài khoản Admin" in g.json()["detail"] and "yêu cầu tài khoản Admin" in u.json()["detail"]
     assert guest.post("/api/v1/assets/intersect", json={}).status_code == 401
-    assert guest.get("/api/v1/auth/config").json() == {"admin_gate": "required", "registration_enabled": True}
+    assert guest.get("/api/v1/auth/config").json() == {"admin_gate": "required", "bookmarks_enabled": True, "registration_enabled": True}
     for url in ("/api/v4/reports/compare_kiemlam_nwp", "/api/v4/shared2/day?date=2026-10-15", "/api/v4/shared2/summary", "/api/v1/admin/users"):
         assert adm.get(url).status_code == 200, url
 

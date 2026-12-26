@@ -341,7 +341,9 @@ Khi chỉ còn một vệ tinh, Giao nhỉnh hơn từ 0,3 đến 1,3 điểm % 
 5. **Khu Kiểm định & Quản trị cần tài khoản Admin:** các trang đánh giá, đối chiếu và mô hình v3 lưu trữ được chặn ở máy chủ (401 khi chưa đăng nhập, 403 với tài khoản thường), không chỉ ẩn trên giao diện. Trang dự báo, điểm nhiệt, tra cứu, giới hạn và hỏi đáp vẫn mở cho mọi người.
 6. **Bảo mật:** mật khẩu băm bằng bcrypt; phiên nằm trong cookie `HttpOnly`, `Secure`, `SameSite=Lax`; yêu cầu ghi phải có đúng nguồn gốc trang; giới hạn số lần đăng nhập sai và đăng ký; bỏ khoá JWT và tài khoản mẫu từng ghi sẵn trong mã. Tài khoản và điểm quan tâm nằm trong SQLite trên Modal Volume riêng `vnfire-auth-db`; khoá JWT và tài khoản Admin nằm trong Modal Secret `vnfire-auth`. Web chạy một container duy nhất để không có hai bản ghi đè nhau.
 
-**Mở tạm khu Kiểm định cho người xem không có tài khoản:** đặt biến môi trường `VNFIRE_ADMIN_GATE=off` khi chạy `modal deploy modal_apps/web_app.py`; deploy lại không có biến này thì khoá như cũ. Trang Quản trị tài khoản vẫn luôn cần Admin.
+**Quản trị tài khoản:** Admin tạo, khóa, mở, đổi vai trò, đặt lại mật khẩu và xóa tài khoản ngay trên web; hệ thống không cho tự khóa, tự hạ quyền hay xóa Admin cuối cùng. Mọi người dùng tự đổi được mật khẩu ở góc trên bên phải.
+
+**Hai công tắc trong trang Quản trị tài khoản**, có hiệu lực ngay, không cần deploy lại: (a) bắt buộc đăng nhập Admin để xem các trang Kiểm định (tắt đi để mở tạm cho người xem không có tài khoản); (b) bật hoặc tắt tính năng Điểm quan tâm (tắt không xóa điểm đã lưu). Trang Quản trị tài khoản vẫn luôn cần Admin. Khi chưa gạt công tắc lần nào, cổng Kiểm định theo biến môi trường `VNFIRE_ADMIN_GATE`.
 
 ---
 
@@ -475,7 +477,7 @@ Dịch vụ không tốn tiền khi không có người hỏi; mỗi lần máy 
 
 ### 6.2. Hướng phát triển
 - **Trợ lý hỏi đáp:** Giai đoạn 3 (chấm Base và QLoRA) và Giai đoạn 4 (GGUF, dịch vụ `vnfire-chat-api`, ngăn Hỏi đáp trên web) **đã xong**.
-  - **Trạng thái triển khai:** web chính đang chạy bản **v14** trên Modal, triển khai lúc 00:10 ngày 27/12/2026 từ commit `2e3b77b6` (nhánh `feat/map-layers-admin`), tại `https://phamngochung02122005--vnfire.us-east.modal.run`. Bản này thay v13 (19:20 ngày 26/12, commit `d4dbf8e9`, thêm bộ chuyển đổi `shared2`) và bổ sung lớp bản đồ, điểm quan tâm, tài khoản và khu Admin (Mục 4.1). Dịch vụ `vnfire-chat-api` giữ nguyên bản v3.
+  - **Trạng thái triển khai:** bản **v14** của web chính triển khai trên Modal lúc 00:10 ngày 27/12/2026 từ commit `2e3b77b6` (nhánh `feat/map-layers-admin`), tại `https://phamngochung02122005--vnfire.us-east.modal.run`. Bản này thay v13 (19:20 ngày 26/12, commit `d4dbf8e9`, thêm bộ chuyển đổi `shared2`) và bổ sung lớp bản đồ, điểm quan tâm, tài khoản và khu Admin (Mục 4.1). Bản kế tiếp thêm trang quản trị tài khoản đầy đủ và hai công tắc tính năng; xem bản đang chạy bằng `modal app history vnfire-web`. Dịch vụ `vnfire-chat-api` giữ nguyên bản v3.
   - **Đã kiểm trên bản chạy thật ở khung 1366×607:** các trang mở cho khách và khu Kiểm định đều không tràn, không lỗi JavaScript; *Tổng quan* hiện 81,9 %, *So với Kiểm lâm* hiện 81,9 % và 267 ô/ngày; bản đồ 79 ngày đổi đúng giữa `v5U`, `X5s`, `v5.0 + NWP`; gọi API quản trị khi chưa đăng nhập trả 401; điểm quan tâm vẫn còn sau khi thay container; nút **Hỏi đáp** trả lời một câu thử trong 13,5 giây (có cả thời gian khởi động), kèm `evidence_card`.
 - **Việc còn mở của trợ lý:**
   - Gộp nhánh `feat/vnfire-qlora-assistant`, `feat/model-switcher` và `feat/map-layers-admin` vào nhánh chính (mã nguồn hiện chỉ có ở máy, chưa đẩy lên kho chung).

@@ -4,7 +4,7 @@ import { CircleHelp, Menu, MessageCircle } from 'lucide-react'
 import { Sidebar, TAB_SUBTITLES, isAdminTab, tabLabel } from './components/Sidebar'
 import { PAGE_GUIDES, PageGuideDrawer } from './v4/guide'
 import { AccountDialog, AccountMenu, AdminGate, AdminUsersPage } from './v4/account'
-import { BookmarksPage } from './v4/bookmarks'
+import { BookmarksOff, BookmarksPage } from './v4/bookmarks'
 import { useAuth } from './v4/session'
 import { SkeletonRows } from './v4/ui'
 import { api } from './lib/api'
@@ -54,7 +54,7 @@ const V50_ONLY_TABS: TabId[] = ['v4-overview', 'v4-provinces', 'v4-hotspots', 'v
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('v4-overview')
-  const { ready, gate, isAdmin } = useAuth()
+  const { ready, gate, isAdmin, bookmarksOn } = useAuth()
   // Backend mới là nơi chặn thật; ở đây chỉ để hiện form đăng nhập thay vì một trang đầy lỗi 401.
   const adminTab = isAdminTab(activeTab)
   const allowed = !adminTab || isAdmin || (gate === 'off' && activeTab !== 'admin-users')
@@ -213,6 +213,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenChat={() => setChat('open')}
+        bookmarksOn={bookmarksOn}
         locked={gate === 'required' && !isAdmin}
         release={v4Status?.model_release}
         collapsed={navCollapsed}
@@ -328,7 +329,7 @@ export default function App() {
             ready ? <AdminGate key={activeTab} page={tabLabel(activeTab)} onBack={() => setActiveTab('v4-overview')} /> : <SkeletonRows />
           ) : (
             <>
-              {activeTab === 'bookmarks' && <BookmarksPage />}
+              {activeTab === 'bookmarks' && (bookmarksOn ? <BookmarksPage /> : ready ? <BookmarksOff onGo={setActiveTab} /> : <SkeletonRows />)}
               {activeTab === 'admin-users' && <AdminUsersPage />}
               {activeTab === 'v4-overview' && <OverviewPage status={v4Status} onGo={(id) => setActiveTab(id as TabId)} />}
               {activeTab === 'v4-forecast' && <ForecastWithSwitcher status={v4Status} choice={choice} onChoice={pickModel} models={models} onOpenArchive={() => setActiveTab('v4-compare')} />}

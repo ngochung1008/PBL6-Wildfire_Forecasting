@@ -3,7 +3,7 @@
 Xác thực và phân quyền:
 - Mật khẩu băm bằng `bcrypt`; phiên là JWT HS256 nằm trong cookie `HttpOnly` (web) hoặc header Bearer / `X-API-Key` (máy gọi máy).
 - Yêu cầu GHI xác thực bằng cookie phải có `Origin` hợp lệ và header `X-VNFire-Client: web` (chặn CSRF).
-- Hai vai trò: `user` và `admin`. Cổng `VNFIRE_ADMIN_GATE` khoá khu Kiểm định & Quản trị ở backend.
+- Hai vai trò: `user` và `admin`. Cổng `admin_gate` (lưu trong DB, chưa đặt thì theo `VNFIRE_ADMIN_GATE`) khóa khu Kiểm định ở backend.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from services.api.core.config import get_api_settings, is_production, jwt_secret, origin_allowed
-from services.api.core.database import get_db
+from services.api.core.database import get_db, get_setting
 from services.api.models.db_models import User
 
 _BEARER_SCHEME = HTTPBearer(auto_error=False)
@@ -132,7 +132,7 @@ def _resolve_user(db: Session, credentials: Optional[HTTPAuthorizationCredential
         except Exception as exc:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.") from exc
         if user is None:
-            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Tài khoản không tồn tại, đã bị khoá hoặc phiên đã hết hiệu lực.")
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Tài khoản không tồn tại, đã bị khóa hoặc phiên đã hết hiệu lực.")
         return user
 
     token = request.cookies.get(SESSION_COOKIE) if request is not None else None
@@ -166,12 +166,18 @@ def get_current_user(user: Optional[User] = Depends(get_optional_user)) -> User:
 ADMIN_ONLY = "Khu vực Kiểm định & Quản trị yêu cầu tài khoản Admin"
 
 
-def admin_gate() -> str:
-    """`required` hoặc `off`. Chưa đặt: production khoá, máy dev mở. Giá trị lạ luôn hiểu là khoá."""
-    v = os.environ.get("VNFIRE_ADMIN_GATE", "").strip().lower()
+def admin_gate(db: Optional[Session] = None) -> str:
+    """`required` hoặc `off`. Công tắc Admin đặt trên web (DB) được ưu tiên, rồi tới `VNFIRE_ADMIN_GATE`;
+    chưa đặt gì thì production khóa, máy dev mở. Giá trị lạ luôn hiểu là khóa."""
+    v = ((get_setting(db, "admin_gate") if db is not None else None) or os.environ.get("VNFIRE_ADMIN_GATE", "")).strip().lower()
     if not v:
         return "required" if is_production() else "off"
     return "off" if v == "off" else "required"
+
+
+def bookmarks_enabled(db: Session) -> bool:
+    """Công tắc tổng của Điểm quan tâm; mặc định bật. Tắt chỉ chặn ghi, dữ liệu đã lưu vẫn còn nguyên."""
+    return get_setting(db, "bookmarks_enabled") != "false"
 
 
 def require_admin(user: Optional[User] = Depends(get_optional_user)) -> User:
@@ -183,15 +189,15 @@ def require_admin(user: Optional[User] = Depends(get_optional_user)) -> User:
     return user
 
 
-def admin_area(user: Optional[User] = Depends(get_optional_user)) -> None:
+def admin_area(user: Optional[User] = Depends(get_optional_user), db: Session = Depends(get_db)) -> None:
     """Gắn vào route chỉ dùng ở khu Kiểm định & Quản trị."""
-    if admin_gate() == "required":
+    if admin_gate(db) == "required":
         require_admin(user)
 
 
-def legacy_saas_area(user: Optional[User] = Depends(get_optional_user)) -> None:
+def legacy_saas_area(user: Optional[User] = Depends(get_optional_user), db: Session = Depends(get_db)) -> None:
     """API tài sản/cảnh báo B2B cũ, giao diện không dùng: production luôn cần Admin."""
-    if is_production() or admin_gate() == "required":
+    if is_production() or admin_gate(db) == "required":
         require_admin(user)
 
 
@@ -224,7 +230,7 @@ class RateLimiter:
     def hit(self, key: str) -> None:
         now = time.monotonic()
         with self._lock:
-            if len(self._hits) > 5000:  # dọn khoá cũ để bộ nhớ không phình
+            if len(self._hits) > 5000:  # dọn khóa cũ để bộ nhớ không phình
                 self._hits = {k: q for k, q in self._hits.items() if q and now - q[-1] <= self.window_s}
             q = self._recent(key, now)
             q.append(now)
@@ -237,6 +243,7 @@ class RateLimiter:
 
 LOGIN_FAILS = RateLimiter(limit=8, window_s=10 * 60)
 REGISTRATIONS = RateLimiter(limit=5, window_s=60 * 60)
+PASSWORD_FAILS = RateLimiter(limit=5, window_s=10 * 60)  # nhập sai mật khẩu hiện tại khi tự đổi mật khẩu, tính theo tài khoản
 
 
 def client_ip(request: Request) -> str:
@@ -244,7 +251,7 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-# ─────────────────────────── công tắc khoá toàn bộ API v4 (triển khai thương mại) ───────────────────────────
+# ─────────────────────────── công tắc khóa toàn bộ API v4 (triển khai thương mại) ───────────────────────────
 def v4_auth_required() -> bool:
     """``VNFIRE_API_AUTH=required``: mọi lời gọi /api/v4 cần đăng nhập (cookie, Bearer hoặc X-API-Key)."""
     return os.environ.get("VNFIRE_API_AUTH", "open").strip().lower() == "required"

@@ -22,7 +22,7 @@ const HOTSPOT_NOTE =
 
 const MAP_LAYERS = {
   name: 'Lớp bản đồ và bấm chọn tỉnh',
-  text: 'Thanh công tắc phía trên bản đồ bật tắt ranh giới 34 tỉnh/thành, vườn quốc gia và khu bảo tồn (viền xanh rêu, rê chuột để xem tên), điểm quan tâm. Bấm vào một tỉnh để xem vùng có cây che phủ của tỉnh đó và lưu điểm vừa bấm.',
+  text: 'Thanh công tắc phía trên bản đồ bật tắt ranh giới 34 tỉnh/thành, vườn quốc gia và khu bảo tồn (viền xanh rêu, rê chuột để xem tên), điểm quan tâm. Khi "Bấm chọn vùng" bật, bấm vào một tỉnh để xem vùng có cây che phủ của tỉnh đó; nhấn Esc hoặc "Bỏ chọn" để đóng. Tắt đi thì bấm bản đồ không mở thẻ nào.',
 }
 const TREE_NOTE =
   'Vùng có cây che phủ lấy từ ảnh vệ tinh (ESA WorldCover 10 m), có thể gồm rừng trồng, cao su, cây ăn quả; không phải ranh giới rừng quy hoạch nhà nước. Tên khu bảo tồn theo OpenStreetMap.'
@@ -32,24 +32,25 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     purpose: 'Lưu những nơi bạn muốn theo dõi (khu rừng, trạm, xã) để lần sau mở lại ngay trên bản đồ.',
     who: 'Bất kỳ ai; cán bộ phụ trách một địa bàn cố định dùng nhiều nhất.',
     areas: [
-      { name: 'Danh sách điểm', text: 'Bấm một điểm để bản đồ bay tới và mở thông tin. Nút bút chì sửa tên và ghi chú, nút thùng rác xoá điểm.' },
+      { name: 'Danh sách điểm', text: 'Bấm một điểm để bản đồ bay tới và mở thông tin. Nút bút chì sửa tên và ghi chú, nút thùng rác xóa điểm.' },
       { name: 'Xuất / Nhập JSON', text: 'Sao lưu danh sách ra file, hoặc chuyển sang trình duyệt khác mà không cần tài khoản.' },
       { name: 'Bản đồ', text: 'Bấm một chỗ bất kỳ rồi chọn "Lưu điểm này". Các bản đồ ở Tổng quan, Dự báo 7 ngày và Điểm nhiệt cũng lưu được theo cách đó.' },
     ],
     cautions: [
-      'Chưa đăng nhập thì điểm chỉ nằm trên trình duyệt này; xoá dữ liệu trình duyệt là mất.',
+      'Chưa đăng nhập thì điểm chỉ nằm trên trình duyệt này; xóa dữ liệu trình duyệt là mất.',
       'Đăng nhập rồi, điểm lưu theo tài khoản. Nếu trước đó đã lưu trên máy, sẽ có nút nhập vào tài khoản.',
       TREE_NOTE,
     ],
   },
   'admin-users': {
-    purpose: 'Xem các tài khoản đã đăng ký và khoá tài khoản khi cần.',
+    purpose: 'Quản lý tài khoản (tạo, khóa, đổi vai trò, đặt lại mật khẩu, xóa) và bật/tắt hai tính năng của web.',
     who: 'Quản trị viên.',
     areas: [
-      { name: '4 thẻ số liệu', text: 'Tổng số tài khoản, số đang hoạt động, số Admin, số điểm quan tâm đã lưu.' },
-      { name: 'Danh sách tài khoản', text: 'Tìm theo tên hoặc email. Khoá một tài khoản là người đó bị đăng xuất ngay; điểm đã lưu vẫn còn và dùng lại được khi mở khoá.' },
+      { name: '4 thẻ số liệu', text: 'Tổng số tài khoản, số đang hoạt động, số bị khóa, số Admin.' },
+      { name: 'Cài đặt tính năng', text: 'Hai công tắc có hiệu lực ngay, không cần triển khai lại web: có bắt buộc đăng nhập Admin để xem các trang Kiểm định hay không, và bật hay tắt Điểm quan tâm.' },
+      { name: 'Danh sách tài khoản', text: 'Tìm theo tên hoặc email, lọc theo vai trò và trạng thái. Khóa, đổi vai trò, đặt lại mật khẩu và xóa có hiệu lực ngay với phiên đang mở của người đó. Xóa thì mất luôn các điểm đã lưu.' },
     ],
-    cautions: ['Mật khẩu không hiển thị ở đây: hệ thống chỉ lưu bản mã hoá một chiều.', 'Tài khoản Admin tạo từ cấu hình máy chủ, không khoá được ở trang này.'],
+    cautions: ['Mật khẩu không hiển thị ở đây: hệ thống chỉ lưu bản mã hoá một chiều.', 'Bạn không thể tự khóa, tự hạ quyền hay tự xóa tài khoản đang dùng; luôn phải còn ít nhất một Admin hoạt động.', 'Trang này luôn cần đăng nhập Admin, kể cả khi khu Kiểm định đang mở cho mọi người.'],
   },
   'v4-compare': {
     purpose: 'Xem shared2 (Lựa chọn 1) và v5.0 + NWP (Lựa chọn 2) dự báo gì cho cùng một ngày, rồi đối chiếu với ô cháy thật.',

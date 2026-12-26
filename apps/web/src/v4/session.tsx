@@ -1,6 +1,6 @@
 // Phiên đăng nhập và điểm quan tâm, dùng chung cho mọi trang.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { SESSION_LOST, accountApi, type AccountUser, type Bookmark, type BookmarkInput, type SessionInfo } from '../lib/account'
+import { SESSION_LOST, accountApi, type AccountUser, type AppSettings, type Bookmark, type BookmarkInput, type SessionInfo } from '../lib/account'
 
 // ═════════════════════════ PHIÊN ═════════════════════════
 interface Auth {
@@ -8,13 +8,17 @@ interface Auth {
   ready: boolean
   user: AccountUser | null
   gate: SessionInfo['admin_gate']
+  /** Tính năng Điểm quan tâm đang bật. Chưa hỏi xong máy chủ thì coi như tắt, để không nháy lên rồi biến mất. */
+  bookmarksOn: boolean
   isAdmin: boolean
   login: (username: string, password: string) => Promise<AccountUser>
   register: (username: string, password: string) => Promise<AccountUser>
   logout: () => Promise<void>
-  /** Hộp đăng nhập / đăng ký đang mở. */
-  dialog: 'login' | 'register' | null
-  openDialog: (d: 'login' | 'register' | null) => void
+  changePassword: (current: string, next: string) => Promise<AccountUser>
+  saveSettings: (patch: Partial<AppSettings>) => Promise<void>
+  /** Hộp đăng nhập / đăng ký / đổi mật khẩu đang mở. */
+  dialog: 'login' | 'register' | 'password' | null
+  openDialog: (d: Auth['dialog']) => void
 }
 
 const AuthCtx = createContext<Auth | null>(null)
@@ -25,7 +29,7 @@ export function useAuth(): Auth {
 }
 
 function AuthProvider({ children }: { children: React.ReactNode }) {
-  // Chưa biết trạng thái cổng thì coi như đang khoá; backend mới là nơi quyết định thật.
+  // Chưa biết trạng thái cổng thì coi như đang khóa; backend mới là nơi quyết định thật.
   const [info, setInfo] = useState<SessionInfo | null>(null)
   const [ready, setReady] = useState(false)
   const [dialog, openDialog] = useState<Auth['dialog']>(null)
@@ -37,15 +41,20 @@ function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener(SESSION_LOST, again)
   }, [refresh])
   const enter = useCallback((user: AccountUser) => {
-    setInfo((i) => ({ admin_gate: i?.admin_gate ?? 'required', registration_enabled: i?.registration_enabled ?? true, user }))
+    setInfo((i) => ({ admin_gate: i?.admin_gate ?? 'required', bookmarks_enabled: i?.bookmarks_enabled ?? true, registration_enabled: i?.registration_enabled ?? true, user }))
     return user
   }, [])
   const value = useMemo<Auth>(() => {
     const user = info?.user ?? null
     return {
-      ready, user, gate: info?.admin_gate ?? 'required', isAdmin: user?.role === 'admin', dialog, openDialog,
+      ready, user, gate: info?.admin_gate ?? 'required', bookmarksOn: info ? info.bookmarks_enabled : ready, isAdmin: user?.role === 'admin', dialog, openDialog,
       login: (u, p) => accountApi.login(u, p).then(enter),
       register: (u, p) => accountApi.register(u, p).then(enter),
+      changePassword: (a, b) => accountApi.changePassword(a, b).then(enter),
+      saveSettings: async (patch) => {
+        const s = await accountApi.updateSettings(patch)
+        setInfo((i) => (i ? { ...i, ...s } : i))
+      },
       logout: async () => {
         await accountApi.logout()
         setInfo((i) => (i ? { ...i, user: null } : i))
@@ -123,7 +132,7 @@ export function useBookmarks(): Bookmarks {
 }
 
 function BookmarksProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth()
+  const { user, bookmarksOn } = useAuth()
   const uid = user?.id ?? null
   const [local, setLocal] = useState<Bookmark[]>(readLocal)
   const [remote, setRemote] = useState<{ uid: number; items: Bookmark[]; limit: number } | null>(null)
@@ -133,20 +142,20 @@ function BookmarksProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem(LOCAL_KEY, JSON.stringify(next))
     } catch {
-      throw new Error('Trình duyệt không cho lưu thêm. Bạn xoá bớt điểm hoặc đăng nhập để lưu theo tài khoản.')
+      throw new Error('Trình duyệt không cho lưu thêm. Bạn xóa bớt điểm hoặc đăng nhập để lưu theo tài khoản.')
     }
     setLocal(next)
   }, [])
   useEffect(() => {
     setErr(null)
     setActiveId(null)
-    if (uid === null) return setRemote(null)
+    if (uid === null || !bookmarksOn) return setRemote(null)
     let alive = true
     accountApi.bookmarks().then((r) => alive && setRemote({ uid, ...r })).catch((e: Error) => alive && setErr(e.message))
     return () => {
       alive = false
     }
-  }, [uid])
+  }, [uid, bookmarksOn])
   // danh sách của tài khoản khác (vừa đổi tài khoản) không bao giờ được hiện
   const mine = remote && remote.uid === uid ? remote : null
   const value = useMemo<Bookmarks>(() => {
@@ -177,7 +186,7 @@ function BookmarksProvider({ children }: { children: React.ReactNode }) {
       return {
         ...common, mode: 'local', items: local, loading: false, limit: LOCAL_LIMIT, localCount: 0,
         add: async (b) => {
-          if (local.length >= LOCAL_LIMIT) throw new Error(`Trình duyệt lưu tối đa ${LOCAL_LIMIT} điểm. Bạn xoá bớt điểm cũ nhé.`)
+          if (local.length >= LOCAL_LIMIT) throw new Error(`Trình duyệt lưu tối đa ${LOCAL_LIMIT} điểm. Bạn xóa bớt điểm cũ nhé.`)
           if (local.some((x) => keyOf(x) === keyOf(b))) throw new Error('Điểm này đã có trong danh sách của bạn.')
           const row = { ...b, id: `m${Date.now().toString(36)}`, created_at: new Date().toISOString() }
           saveLocal([row, ...local])
