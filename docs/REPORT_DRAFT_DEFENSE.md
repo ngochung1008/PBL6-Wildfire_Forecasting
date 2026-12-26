@@ -2,7 +2,7 @@
 
 > **Mục đích:** Tài liệu tổng hợp phương pháp, số liệu kiểm định chuẩn hóa và định hướng phản biện cho buổi bảo vệ đồ án PBL6 (`PBL6-Wildfire_Forecasting`).  
 > **Nguồn số liệu chính:** `reports/v6/stage2/eval_summary_canonical.json` (chốt ngày 23/12/2026), kết hợp tài liệu chẩn đoán `reports/v6/STAGE1_DIAGNOSIS.md`, `reports/v6/stage2/STAGE2_D0_D2.md`.  
-> **Nguồn bổ sung:** so sánh Kiểm lâm theo tháng `reports/v6/stage2/compare_kiemlam_nwp.json`; trợ lý hỏi đáp `docs/chat/STAGE1_DESIGN.md`, `STAGE3_REPORT.md`, `STAGE4_REPORT.md`; đối chiếu mô hình tham khảo `COMPARE_SHARED2.md` và `compare_data.json` (lưu ngoài kho mã). Số liệu cập nhật đến ngày 26/12/2026.
+> **Nguồn bổ sung:** so sánh Kiểm lâm theo tháng `reports/v6/stage2/compare_kiemlam_nwp.json`; trợ lý hỏi đáp `docs/chat/STAGE1_DESIGN.md`, `STAGE3_REPORT.md`, `STAGE4_REPORT.md`; đối chiếu mô hình tham khảo `COMPARE_SHARED2.md`, `compare_data.json` và `_union_study/UNION_STUDY.md` (lưu ngoài kho mã). Số liệu cập nhật đến ngày 26/12/2026.
 
 ---
 
@@ -176,7 +176,7 @@ Cả hai mô hình đều **không cảnh báo** ô này.
 ### 3.6. Đối chiếu với mô hình tham khảo `shared2` (`L2`, `v5U`, `X5s`)
 Nhóm chạy lại gói mô hình tham khảo `shared2` trên cùng lưới 2.793 ô và cùng ngày với `v5.0`, để biết thành phần nào đáng thử tiếp. Phép đối chiếu chỉ dùng **79 ngày sạch (23/09 → 10/12/2026)**, là những ngày cả hai bên đều chưa học. Các ngày này thuộc tập test đã chốt nên **không được dùng để chọn mô hình**; `v5.0 + NWP` vẫn là mô hình phục vụ.
 
-- **Các bậc so sánh:** `L2` là 2 LightGBM; `v5U` thêm đúng một U-Net không gian; `X5s` dùng tổ hợp 9 CNN và 3 GNN; `u1` là U-Net đứng một mình, chỉ để tham chiếu.
+- **Các bậc so sánh:** `L2` là 2 LightGBM cho mỗi khung 24/48/72 giờ (6 LightGBM cho cả ba khung); `v5U` thêm đúng một U-Net không gian; `X5s` dùng tổ hợp 9 CNN và 3 GNN, mỗi mạng cho ra cả ba khung, nên có tổng cộng 18 mô hình con (6 + 9 + 3) và mỗi khung dùng 14; `u1` là U-Net đứng một mình, chỉ để tham chiếu.
 - **Hai bộ nhãn:** **L0** là nhãn VNFire (một vệ tinh mỗi ngày); **LU** là nhãn của `shared2` (S-NPP hợp NOAA-20). Trong 79 ngày, tầm 24 giờ, có 2.894 ô-ngày dương theo L0 (1,31 %) và 4.160 theo LU (1,88 %).
 
 **Bảng 3.6a. PR-AUC cộng dồn "có cháy trong 24/48/72 giờ tới"** (79/78/77 ngày):
@@ -242,11 +242,67 @@ Cột LU của file gốc khớp số tác giả tự báo cáo (0,2585 / 0,3333
 | `u1` (U-Net đứng một mình, tham chiếu) | 0,361 | 0,153 | 0,417 | 0,159 |
 | *Tỷ lệ nền* | 1,49 % | 1,12 % | 2,49 % | 1,23 % |
 
+**Kết hợp hai mô hình có lợi không? Hợp, Giao và Trộn.** Nhóm thử thêm ba cách gộp `v5.0 + NWP` với `X5s` hoặc `v5U`: báo khi một trong hai mô hình báo (Hợp), chỉ báo khi cả hai cùng báo (Giao), và lấy điểm trộn có trọng số (Trộn). Vẫn dùng 79 ngày trên, seed 99.
+
+**Bảng 3.6f. Ba tầng cảnh báo ở 24 giờ, nhãn L0, mỗi mô hình giữ ngưỡng gốc** (`X5s` 0,2032; `v5.0 + NWP` 0,1545):
+
+| Tập cảnh báo | Ô/ngày | Recall | Precision [KTC 95 %] | F1 | Recall cháy mới |
+|---|---:|---:|---:|---:|---:|
+| `X5s` | 42,6 | 35,6 % | 30,6 % [19,4; 36,9] | 0,329 | 24,4 % |
+| `v5.0 + NWP` | 21,4 | 20,0 % | 34,2 % [19,2; 44,1] | 0,253 | 9,7 % |
+| Tầng 1: cả hai cùng báo (Giao) | 17,0 | 18,5 % | 39,9 % [22,2; 48,9] | 0,252 | 8,2 % |
+| Tầng 2: chỉ `X5s` báo | 25,6 | 17,2 % | 24,5 % [17,7; 28,9] | 0,202 | 16,2 % |
+| Tầng 3: chỉ `v5.0 + NWP` báo | 4,5 | 1,6 % | 12,8 % [6,6; 15,5] | 0,028 | 1,5 % |
+| Cả ba tầng (Hợp) | 47,1 | 37,2 % | 28,9 % [18,4; 35,3] | 0,325 | 25,9 % |
+| *Đối chứng: `X5s` hạ ngưỡng, thêm đúng số ô của tầng 3* | 4,5 | 1,9 % | 15,9 % [11,7; 18,7] | 0,035 | 1,9 % |
+
+Tầng 1 có precision cao nhất (39,9 %) nhưng chỉ bắt được 18,5 % ô cháy. Tầng 3 có precision thấp hơn việc để `X5s` tự báo thêm đúng số ô đó: chênh −3,1 [−8,0; +0,6] điểm % trên L0 (chưa tách được khỏi 0) và −8,2 [−14,4; −3,2] trên LU. Với `v5U`, mức chênh là −6,5 [−12,1; −1,7] và −11,3 [−20,7; −3,3].
+
+**Bảng 3.6g. Hợp và Giao so với shared2 đứng một mình khi báo đúng bằng số ô, 24 giờ** (chênh tính bằng điểm %, KTC 95 %):
+
+| Phép gộp | Nhãn | Ô/ngày | Recall khi gộp | Recall shared2 một mình | Chênh recall | Chênh precision |
+|---|---|---:|---:|---:|---:|---:|
+| Hợp với `X5s` | L0 | 47,1 | 37,2 % | 37,6 % | −0,4 [−1,2; +1,5] | −0,3 [−1,2; +0,3] |
+| Hợp với `X5s` | LU | 47,1 | 34,7 % | 35,4 % | −0,7 [−1,4; +0,8] | −0,8 [−2,1; +0,2] |
+| Giao với `X5s` | L0 | 17,0 | 18,5 % | 21,6 % | −3,2 [−8,0; +2,1] | −6,9 [−14,8; −0,8] |
+| Giao với `X5s` | LU | 17,0 | 16,6 % | 19,5 % | −2,9 [−6,8; +2,1] | −9,0 [−17,2; −2,6] |
+| Hợp với `v5U` | L0 | 45,6 | 36,2 % | 37,0 % | −0,8 [−1,6; +0,5] | −0,6 [−1,4; −0,1] |
+| Hợp với `v5U` | LU | 45,6 | 33,3 % | 34,2 % | −0,9 [−1,6; +0,3] | −1,1 [−2,2; −0,2] |
+| Giao với `v5U` | L0 | 17,2 | 18,6 % | 21,4 % | −2,8 [−7,5; +1,7] | −6,0 [−13,0; −0,8] |
+| Giao với `v5U` | LU | 17,2 | 16,7 % | 19,0 % | −2,3 [−5,6; +1,6] | −7,1 [−13,7; −1,4] |
+
+Ở ngưỡng gốc, Hợp có recall cao hơn `X5s` (37,2 % so với 35,6 %) chỉ vì báo nhiều ô hơn. Khi `X5s` cũng báo **47,1 ô/ngày**, lợi thế này không còn. Giao có precision cao vì chỉ báo **17,0 ô/ngày**; khi `X5s` cũng chỉ báo 17,0 ô, precision của `X5s` còn cao hơn Giao 6,9 điểm %.
+
+**Bảng 3.6h. Cùng ngân sách K ô/ngày, 24 giờ, nhãn L0** (chênh recall so với shared2 đứng một mình, điểm %, KTC 95 %):
+
+| K ô/ngày | `v5.0 + NWP` | `X5s` | Hợp − `X5s` | Giao − `X5s` | `v5U` | Hợp − `v5U` | Giao − `v5U` |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 52 | 20,7 % | 25,7 % | −2,2 [−3,9; −1,6] | −1,6 [−4,2; −0,5] | 25,3 % | −2,1 [−3,8; −1,5] | −1,6 [−3,6; −0,7] |
+| 143 | 43,2 % | 49,3 % | −2,2 [−3,9; −1,5] | −2,2 [−4,2; −1,0] | 49,0 % | −1,8 [−3,7; −0,8] | −1,8 [−4,0; −0,7] |
+| 267 | 60,6 % | 66,7 % | −1,9 [−3,2; −1,0] | −3,6 [−5,3; −2,4] | 66,3 % | −1,7 [−3,7; −0,3] | −3,2 [−4,9; −2,0] |
+| 750 | 86,6 % | 89,5 % | −1,2 [−2,1; −0,5] | −1,3 [−2,6; −0,6] | 89,1 % | −1,1 [−2,0; −0,6] | −0,8 [−1,8; 0,0] |
+
+- **Hợp và Giao:** gộp cả 24/48/72 giờ, hai mô hình, hai nhãn và bốn mức K là 96 phép so. Có 94 phép kém hẳn shared2 đứng một mình (KTC nằm trọn dưới 0), 2 phép chưa phân biệt được, không phép nào tốt hơn.
+- **Trộn điểm:** trong 96 phép so tương ứng (trộn logit và trộn hạng), không phép nào có KTC nằm trọn trên 0, 8 phép kém hẳn. Mức tăng lớn nhất ở 24 giờ là +0,3 [−0,1; +0,5] điểm %. Trọng số được chọn trên 01–07/2026, cũng là giai đoạn `shared2` khớp lớp trộn, nên phép chọn hơi nghiêng về `shared2`.
+
+**Bảng 3.6i. Riêng 38 ngày mất S-NPP (03/11 → 10/12/2026), 24 giờ.** Cột Hợp và Giao là chênh recall khi báo cùng số ô; mọi chênh lệch tính bằng điểm %:
+
+| Mô hình | Nhãn | Hợp | Giao | Precision tầng 3 | Precision ô kế tiếp của shared2 | shared2 − `v5.0 + NWP` ở 143 ô |
+|---|---|---:|---:|---:|---:|---:|
+| `X5s` | L0 | −1,2 [−2,8; +2,3] | +0,6 [−0,5; +1,9] | 15,6 % | 22,9 % | +4,9 [+2,3; +10,7] |
+| `X5s` | LU | −1,1 [−2,5; +2,2] | +0,3 [−0,4; +1,9] | 16,1 % | 23,4 % | +6,0 [+3,7; +11,0] |
+| `v5U` | L0 | −0,7 [−1,7; +0,9] | +1,3 [−1,0; +2,4] | 13,9 % | 18,5 % | +5,2 [+2,3; +12,3] |
+| `v5U` | LU | −0,9 [−1,8; +0,5] | +1,1 [−0,6; +2,2] | 14,5 % | 21,4 % | +6,4 [+3,7; +12,6] |
+
+Khi chỉ còn một vệ tinh, Giao nhỉnh hơn từ 0,3 đến 1,3 điểm % nhưng mọi KTC đều chứa 0, nên chưa thể coi là có lợi. `shared2` vẫn hơn `v5.0 + NWP` ở 143 ô/ngày.
+
 **Kết luận:**
 1. **Thêm một U-Net là bước tăng rõ nhất.** `v5U − L2` đạt +0,041 [+0,020; +0,058] trên L0 và +0,048 [+0,024; +0,057] trên LU. KTC nằm trên 0 ở cả ba chân trời. Đây cũng là phép so sạch nhất: hai bên cùng dữ liệu học, cùng nhãn, cùng thời tiết, chỉ khác U-Net.
 2. **Từ một U-Net lên 12 mạng chỉ thêm rất ít trên nhãn VNFire.** `X5s − v5U` trên L0 là +0,003 [−0,004; +0,009], chưa phân biệt được với 0 ở cả ba chân trời. Trên LU có lợi nhỏ: +0,008 [+0,002; +0,013] ở 24 giờ và +0,014 [+0,007; +0,020] ở 72 giờ. Theo ước lượng điểm, một U-Net đã mang lại 94 % (L0) và 86 % (LU) phần tăng từ `L2` lên `X5s`.
 3. **`L2` hơn `v5.0 + NWP`, nhưng chưa rõ vì đâu.** Mức chênh gộp chung đặc trưng bổ sung, hai năm học thêm, nhãn LU và nguồn nhiễu khác nhau, nên không gọi là lợi thế kiến trúc.
 4. **Giai đoạn mất S-NPP, mọi mô hình đều thấp hơn và khoảng cách hẹp lại.** `v5U − L2` trên L0 giảm từ +0,054 [+0,036; +0,069] xuống +0,013 [−0,001; +0,022].
+5. **Không gộp hai mô hình thành một cảnh báo chung.** Khi báo cùng số ô, không phép so nào cho thấy Hợp, Giao hay Trộn tốt hơn hẳn `shared2` đứng một mình. Vì vậy web chỉ cho xem từng mô hình, không có cảnh báo Hợp, Giao hay Trộn.
+6. **`v5U` và `X5s` chưa chạy trực tiếp được sau 10/12/2026.** Gói `shared2` thiếu các script dựng đặc trưng hằng ngày (12_, 13_, 14_, 18_, 28_). Bản tin hằng ngày vẫn là `v5.0 + NWP`. Bộ chuyển đổi mô hình trên web đã làm xong ở nhánh `feat/model-switcher` nhưng chưa triển khai công khai; nó chỉ hiện `shared2` cho 79 ngày đã chấm.
 
 **Giới hạn công bằng của phép đối chiếu:**
 - **Dữ liệu học khác nhau.** `shared2` là bản fold F5: học đến 31/12/2025, tinh chỉnh trên 01–07/2026, dùng nhãn LU. `v5.0` chỉ học đến 2023 trên nhãn L0.
@@ -261,7 +317,7 @@ Cột LU của file gốc khớp số tác giả tự báo cáo (0,2585 / 0,3333
 
 **Hướng sau bảo vệ:** ưu tiên thử nghiệm thêm **một U-Net không gian** trước, rồi mới đến bộ đặc trưng bổ sung. Cả hai phải chọn trên `val 2024`, không chọn trên 79 ngày này.
 
-*Nguồn: `COMPARE_SHARED2.md` (mục 2, 5 và 6), `compare_data.json` (khóa `v5u`).*
+*Nguồn: `COMPARE_SHARED2.md` (mục 2, 5 và 6), `compare_data.json` (khóa `v5u`); Bảng 3.6f–3.6i từ `_union_study/UNION_STUDY.md` và `res_24h.json`, `res_48h.json`, `res_72h.json`.*
 
 ---
 
@@ -466,3 +522,5 @@ Dịch vụ không tốn tiền khi không có người hỏi; mỗi lần máy 
 1. **So sánh chưa ngang điều kiện:** `shared2` được học thêm 2024–2025 và dùng nhãn hai vệ tinh; `v5.0` chỉ học đến 2023. 79 ngày này rơi vào tháng 9–12, không có mùa khô tháng 3–4.
 2. **79 ngày đó thuộc tập test đã chốt.** Chọn mô hình theo chúng là dùng test để chọn, trái với nguyên tắc ở Câu 7.
 3. **Bài học rút ra rất cụ thể:** thêm một U-Net đem lại +0,041 [+0,020; +0,058] PR-AUC, còn đi tiếp lên 12 mạng chỉ thêm +0,003 [−0,004; +0,009]. Vì vậy hướng sau bảo vệ là thử một U-Net không gian trước, chọn trên `val 2024` (Mục 3.6).
+4. **Gộp hai mô hình cũng không giúp thêm.** Nếu hội đồng hỏi "sao không báo khi một trong hai mô hình báo": ở ngưỡng gốc, Hợp với `X5s` bắt được 37,2 % ô cháy so với 35,6 %, nhưng do báo 47,1 ô/ngày thay vì 42,6. Khi `X5s` cũng báo 47,1 ô, nó bắt được 37,6 %. Giao (17,0 ô/ngày) bắt được 18,5 %, còn `X5s` khi cũng báo 17,0 ô bắt được 21,6 %. Với K = 52/143/267/750 ô/ngày (24 giờ, L0), Hợp kém `X5s` từ 1,2 đến 2,2 điểm %, Giao kém từ 1,3 đến 3,6 điểm %. Trong 38 ngày mất S-NPP, chưa phép gộp nào cho lợi ích tách được khỏi 0 (Bảng 3.6f–3.6i).
+5. **`v5U` và `X5s` chưa vận hành hằng ngày được.** Gói thiếu script dựng đặc trưng hằng ngày nên không có dự báo sau 10/12/2026, và cũng không có bản tin cho ngày thứ 4–7. `v5.0 + NWP` đang phát hành đủ 7 ngày mỗi tối.
