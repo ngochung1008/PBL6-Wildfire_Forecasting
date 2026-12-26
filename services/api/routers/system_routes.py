@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from dataclasses import asdict
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
 from services.api.core.model_registry import get_model_bundle
+from services.api.core.security import admin_area
 from services.api.schemas.forecast import (
     ArtifactStatusSchema,
     SystemAuditResponse,
@@ -52,6 +53,7 @@ def get_system_health() -> SystemHealthResponse:
 
 @router.get(
     "/audit",
+    dependencies=[Depends(admin_area)],
     response_model=SystemAuditResponse,
     summary="Telemetry kiểm toán mô hình Multi-Modal (Out-of-Time Test 2025)",
 )

@@ -6,11 +6,16 @@ Realtime Hotspots (10m) và Alert Logs.
 
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, Field
+
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
-UserRole = Literal["super_admin", "org_admin", "operator"]
+UserRole = Literal["admin", "user"]
+
+USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,31}$")
+EMAIL_RE = re.compile(r"^[^@\s]{1,64}@[^@\s.]+(\.[^@\s.]+)+$")
 
 
 class OrganizationSchema(BaseModel):
@@ -23,7 +28,8 @@ class OrganizationSchema(BaseModel):
 class UserSchema(BaseModel):
     id: int
     org_id: int
-    email: str
+    username: str
+    email: Optional[str] = None
     full_name: str
     role: UserRole
     api_key_prefix: Optional[str] = None
@@ -31,20 +37,63 @@ class UserSchema(BaseModel):
 
 
 class RegisterRequest(BaseModel):
-    email: str = Field(..., min_length=4, max_length=255)
-    password: str = Field(..., min_length=6, max_length=128)
-    full_name: str = Field(..., min_length=2, max_length=160)
-    org_name: str = Field(..., min_length=2, max_length=200)
-    org_slug: Optional[str] = None
+    """Không có trường `role`: gửi kèm cũng bị bỏ qua, tài khoản tự đăng ký luôn là `user`."""
+
+    username: Optional[str] = None
+    email: Optional[str] = Field(None, max_length=255)
+    password: str = Field(..., max_length=200)
+    full_name: Optional[str] = Field(None, max_length=160)
+    org_name: Optional[str] = Field(None, max_length=200)
+    org_slug: Optional[str] = Field(None, max_length=80)
+
+    @field_validator("username", "email", "full_name", mode="after")
+    @classmethod
+    def _strip(cls, v: Optional[str]) -> Optional[str]:
+        return (v.strip() or None) if v else None
+
+    @field_validator("password")
+    @classmethod
+    def _password(cls, v: str) -> str:
+        if len(v) < 8:
+            raise ValueError("Mật khẩu cần ít nhất 8 ký tự.")
+        if len(v.encode("utf-8")) > 72:
+            raise ValueError("Mật khẩu quá dài (tối đa 72 byte).")  # giới hạn của bcrypt
+        if len(set(v)) < 4:
+            raise ValueError("Mật khẩu quá dễ đoán, hãy dùng nhiều ký tự khác nhau hơn.")
+        return v
+
+    @model_validator(mode="after")
+    def _identity(self) -> "RegisterRequest":
+        if self.email:
+            self.email = self.email.lower()
+            if not EMAIL_RE.match(self.email):
+                raise ValueError("Email không đúng định dạng.")
+        if self.username is None:
+            if self.email is None:
+                raise ValueError("Cần tên đăng nhập.")
+            self.username = re.sub(r"[^a-z0-9._-]", "", self.email.split("@")[0]).lstrip("._-")[:32].ljust(3, "0")
+        self.username = self.username.lower()
+        if not USERNAME_RE.match(self.username):
+            raise ValueError("Tên đăng nhập gồm 3–32 ký tự: chữ không dấu, số, dấu chấm, gạch nối, gạch dưới.")
+        return self
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    """Đăng nhập bằng tên đăng nhập hoặc email."""
+
+    username: Optional[str] = Field(None, max_length=255)
+    email: Optional[str] = Field(None, max_length=255)
+    password: str = Field(..., max_length=200)
+
+    @property
+    def identifier(self) -> str:
+        return (self.username or self.email or "").strip().lower()
 
 
 class AuthTokenResponse(BaseModel):
-    access_token: str
+    """Web dùng cookie HttpOnly nên `access_token` để trống; chỉ trả token cho máy gọi API (không có header X-VNFire-Client)."""
+
+    access_token: Optional[str] = None
     token_type: str = "bearer"
     user: UserSchema
     organization: OrganizationSchema
@@ -53,7 +102,85 @@ class AuthTokenResponse(BaseModel):
 class MeResponse(BaseModel):
     user: UserSchema
     organization: OrganizationSchema
-    demo_mode: bool = False
+
+
+class AuthConfigResponse(BaseModel):
+    admin_gate: Literal["required", "off"]
+    registration_enabled: bool
+
+
+class SessionResponse(AuthConfigResponse):
+    user: Optional[UserSchema] = None
+
+
+class BookmarkIn(BaseModel):
+    label: str = Field(..., min_length=1, max_length=80)
+    # khung bao Việt Nam, gồm cả Hoàng Sa và Trường Sa
+    lat: float = Field(..., ge=5, le=24.5, allow_inf_nan=False)
+    lon: float = Field(..., ge=101, le=118, allow_inf_nan=False)
+    province: Optional[str] = Field(None, max_length=80)
+    note: str = Field("", max_length=500)
+
+    @field_validator("label")
+    @classmethod
+    def _label(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Tên điểm không được để trống.")
+        return v.strip()
+
+
+class BookmarkPatch(BaseModel):
+    label: Optional[str] = Field(None, min_length=1, max_length=80)
+    note: Optional[str] = Field(None, max_length=500)
+
+
+class BookmarkSchema(BaseModel):
+    id: int
+    label: str
+    lat: float
+    lon: float
+    province: Optional[str] = None
+    note: str
+    created_at: str
+    updated_at: str
+
+
+class BookmarkListResponse(BaseModel):
+    items: List[BookmarkSchema]
+    limit: int
+
+
+class BookmarkImportRequest(BaseModel):
+    items: List[BookmarkIn] = Field(..., max_length=200)
+
+
+class BookmarkImportResponse(BookmarkListResponse):
+    added: int
+    duplicates: int
+    over_limit: int
+
+
+class AdminUserSchema(BaseModel):
+    id: int
+    username: str
+    email: Optional[str] = None
+    full_name: str
+    role: UserRole
+    is_active: bool
+    created_at: str
+    bookmarks: int
+
+
+class AdminUsersResponse(BaseModel):
+    total: int
+    active: int
+    admins: int
+    capacity: int
+    items: List[AdminUserSchema]
+
+
+class AdminUserPatch(BaseModel):
+    is_active: bool
 
 
 class ApiKeyResponse(BaseModel):

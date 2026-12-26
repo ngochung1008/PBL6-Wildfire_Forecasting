@@ -17,7 +17,7 @@ from services.workers.ingest_10m_worker import HOTSPOT_PUBSUB_CHANNEL, run_once 
 
 
 def run_scheduler_loop(ingest_interval_s: int = 600, forecast_interval_s: int = 21600) -> None:
-    init_db(seed_demo=True)
+    init_db()
     cache = get_cache_client()
     cache.subscribe_local(HOTSPOT_PUBSUB_CHANNEL, lambda event: dispatch_hotspot_event(event))
 

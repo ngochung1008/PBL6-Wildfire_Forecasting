@@ -18,12 +18,13 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from starlette.concurrency import run_in_threadpool
-from fastapi import APIRouter, Body, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image
 
 logger = logging.getLogger(__name__)
 
+from services.api.core.security import admin_area
 from services.api.core.model_registry import PROJECT_ROOT, get_model_bundle
 from services.api.schemas.forecast import (
     AssetIntersectRequest,
@@ -50,6 +51,7 @@ def _to_quality_schema(audit: DataQualityAudit) -> DataQualitySchema:
 
 @router.get(
     "/forecast/daily",
+    dependencies=[Depends(admin_area)],
     response_model=DailyForecastResponse,
     summary="Dự báo nguy cơ cháy rừng toàn quốc (2.793 ô lưới chuẩn Quốc gia 0.10° ~ 11 km)",
 )
@@ -87,6 +89,7 @@ def get_daily_forecast(
 
 @router.get(
     "/forecast/cell/{grid_id}/subgrid",
+    dependencies=[Depends(admin_area)],
     response_model=CellSubgridResponse,
     summary="Soi chi tiết lưới con 0.025° (~2.7 km, 4×4 = 16 ô) theo lớp phủ rừng 10m & điểm nóng VIIRS 375m",
 )
@@ -115,6 +118,7 @@ def get_cell_subgrid_detail(
 
 @router.get(
     "/forecast/cell/{grid_id}",
+    dependencies=[Depends(admin_area)],
     response_model=CellDetailResponse,
     summary="Chi tiết chuỗi thời tiết 14 ngày & giải thích AI (TreeSHAP) cho 1 ô lưới",
 )
@@ -144,6 +148,7 @@ def get_cell_forecast_detail(
 
 @router.post(
     "/assets/intersect",
+    dependencies=[Depends(admin_area)],
     response_model=AssetIntersectResponse,
     summary="Giao cắt vùng tài sản rừng / hành lang lưới điện GeoJSON với bản đồ rủi ro",
 )
@@ -178,6 +183,7 @@ def intersect_customer_asset(
 
 @router.get(
     "/forecast/backtest-events",
+    dependencies=[Depends(admin_area)],
     summary="52 vụ cháy rừng lịch sử thực tế tại Việt Nam (2023–2026) kèm kết quả kiểm chứng mô hình",
 )
 def get_backtest_events() -> Dict[str, Any]:
@@ -881,6 +887,7 @@ async def analyze_smoke_endpoint(
 
 @router.get(
     "/backtest/real-fires",
+    dependencies=[Depends(admin_area)],
     summary="Đối chứng thực địa 52 vụ cháy rừng Việt Nam (2023–2026) — Alias thương mại",
 )
 def get_backtest_real_fires() -> Dict[str, Any]:
@@ -889,6 +896,7 @@ def get_backtest_real_fires() -> Dict[str, Any]:
 
 @router.get(
     "/metrics/summary",
+    dependencies=[Depends(admin_area)],
     summary="Tổng hợp chỉ số khoa học Hệ thống Lưới 0.10° (Modal L4 GPU) + đối sánh Baseline tự nhiên",
 )
 def get_metrics_summary() -> Dict[str, Any]:

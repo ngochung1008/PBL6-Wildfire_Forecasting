@@ -128,7 +128,7 @@ def process_hotspot_batch(
 
 def run_once() -> Dict[str, Any]:
     """Kéo dữ liệu thật từ Himawari-9 + NASA FIRMS và chạy pipeline chống báo giả."""
-    init_db(seed_demo=True)
+    init_db()
     from ml_pipeline.models.thermal_anom.crawl_thermal_worker import fetch_firms_viirs_hotspots
 
     records: List[Dict[str, Any]] = []

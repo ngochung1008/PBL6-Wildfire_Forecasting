@@ -8,15 +8,18 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 from typing import AsyncIterator, Dict
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from ml_pipeline.core.config.settings import PROJECT_ROOT
-from services.api.core.config import get_api_settings
+from services.api.core.config import allowed_origins, get_api_settings, is_production, jwt_secret
 from services.api.core.database import init_db
 from services.api.core.model_registry import get_model_bundle
+from services.api.core.security import CLIENT_HEADER
+from services.api.routers.account_routes import admin_router, bookmarks_router
 from services.api.routers.assets import router as assets_router
 from services.api.routers.auth import router as auth_router
 from services.api.routers.forecast_routes import router as forecast_router
@@ -36,7 +39,7 @@ FRONTEND_DIR = FRONTEND_DIST_DIR if (FRONTEND_DIST_DIR / "index.html").is_file()
 @asynccontextmanager
 async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Khởi tạo DB, nạp và xác thực bộ mô hình Multi-Modal 0.10° + metadata dữ liệu khi máy chủ khởi động."""
-    init_db(seed_demo=True)
+    await run_in_threadpool(init_db)  # có thể lưu Volume (lệnh chặn), không chạy trên vòng lặp sự kiện
     get_model_bundle()
     get_grid_spatial_index()
     get_dataset_date_bounds()
@@ -45,12 +48,7 @@ async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     """Khởi tạo và cấu hình thực thể FastAPI hoàn chỉnh."""
-    settings = get_api_settings()
-    from services.api.core.security import v4_auth_required
-
-    if v4_auth_required() and "change-in-prod" in settings.jwt_secret_key:
-        raise RuntimeError("VNFIRE_API_AUTH=required nhưng JWT secret vẫn là giá trị mặc định: đặt JWT_SECRET_KEY (chuỗi ngẫu nhiên ≥ 32 ký tự) trước khi chạy")
-    origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()] or ["*"]
+    jwt_secret()  # production thiếu khoá đủ mạnh thì dừng ngay ở đây
 
     app = FastAPI(
         title="PBL6 Vietnam Wildfire Forecasting B2B API",
@@ -64,14 +62,28 @@ def create_app() -> FastAPI:
 
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=origins,
+        allow_origins=allowed_origins(),
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "Authorization", "X-API-Key", CLIENT_HEADER],
     )
     app.add_middleware(GZipMiddleware, minimum_size=1024)
 
+    @app.middleware("http")
+    async def _security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        if is_production():
+            response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        if request.url.path.startswith(("/api/v1/auth", "/api/v1/admin", "/api/v1/bookmarks")):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.include_router(auth_router)
+    app.include_router(bookmarks_router)
+    app.include_router(admin_router)
     app.include_router(assets_router)
     app.include_router(forecast_router)
     app.include_router(iot_router)

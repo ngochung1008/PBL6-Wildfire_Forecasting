@@ -1,38 +1,75 @@
 """services/api/core/database.py
 -----------------------------
-Quản lý SQLAlchemy Engine, SessionLocal, khởi tạo schema và seed Demo Tenant B2B.
-Tự động hỗ trợ PostgreSQL+PostGIS (production) và SQLite (local/testing fallback).
+Engine SQLAlchemy, khởi tạo bảng, tài khoản Admin đầu tiên và quy tắc ghi an toàn cho SQLite.
+
+Trên Modal, file SQLite nằm ở Volume riêng `vnfire-auth-db`. Ba điều giữ cho dữ liệu không mất và không hỏng:
+- `journal_mode=DELETE`: WAL cần bộ nhớ chia sẻ mà Volume không có.
+- Mọi thao tác ghi đi qua `write_session()`: một khoá chung, commit, đóng kết nối, rồi mới lưu Volume (hook), nên bản lưu
+  không bao giờ chụp phải một giao dịch dở dang.
+- Web chỉ chạy một container (`max_containers=1`), nên không có hai bản SQLite ghi đè nhau.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
+import logging
+import os
+import threading
 from contextlib import contextmanager
-from typing import Iterator
+from pathlib import Path
+from typing import Callable, Iterator, Optional
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, inspect, or_, select, text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
-from services.api.core.config import get_api_settings
-from services.api.models.db_models import Base, MonitoredAsset, Organization, User
+from services.api.core.config import get_api_settings, is_production
+from services.api.models.db_models import Base, Organization, User
+
+log = logging.getLogger(__name__)
 
 _ENGINE = None
 _SESSION_FACTORY = None
+_WRITE_LOCK = threading.RLock()
+_PERSIST_HOOK: Optional[Callable[[], None]] = None
+
+
+def set_persist_hook(fn: Optional[Callable[[], None]]) -> None:
+    """Hàm gọi sau mỗi lần ghi (trên Modal: `Volume.commit`)."""
+    global _PERSIST_HOOK
+    _PERSIST_HOOK = fn
+
+
+def _persist() -> None:
+    if _PERSIST_HOOK is None:
+        return
+    for attempt in (1, 2):
+        try:
+            _PERSIST_HOOK()
+            return
+        except Exception:  # noqa: BLE001
+            # Dữ liệu đã nằm trong SQLite; Modal còn tự lưu Volume theo chu kỳ và khi container tắt.
+            log.exception("Lưu Volume không thành công (lần %d)", attempt)
 
 
 def get_engine():
     global _ENGINE
     if _ENGINE is None:
-        settings = get_api_settings()
-        url = settings.database_url
-        connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-        if url.startswith("sqlite:///"):
-            from pathlib import Path
+        url = get_api_settings().database_url
+        if url.startswith("sqlite"):
+            if url.startswith("sqlite:///"):
+                Path(url.replace("sqlite:///", "", 1)).parent.mkdir(parents=True, exist_ok=True)
+            # NullPool: đóng hẳn file sau mỗi phiên, để lúc lưu Volume không còn kết nối nào giữ file.
+            _ENGINE = create_engine(url, connect_args={"check_same_thread": False, "timeout": 15}, poolclass=NullPool)
 
-            db_path = Path(url.replace("sqlite:///", "", 1))
-            db_path.parent.mkdir(parents=True, exist_ok=True)
-        _ENGINE = create_engine(url, connect_args=connect_args, future=True)
+            @event.listens_for(_ENGINE, "connect")
+            def _pragmas(conn, _record) -> None:
+                cur = conn.cursor()
+                cur.execute("PRAGMA journal_mode=DELETE")
+                cur.execute("PRAGMA synchronous=FULL")
+                cur.execute("PRAGMA foreign_keys=ON")
+                cur.close()
+        else:
+            _ENGINE = create_engine(url)
     return _ENGINE
 
 
@@ -44,7 +81,7 @@ def get_session_factory():
 
 
 def reset_engine_for_tests(database_url: str | None = None) -> None:
-    """Cho phép test suite chuyển sang DB cô lập (ví dụ SQLite riêng)."""
+    """Cho phép test chuyển sang DB cô lập, hoặc mở lại kết nối mới (mô phỏng container khởi động lại)."""
     global _ENGINE, _SESSION_FACTORY
     if _ENGINE is not None:
         _ENGINE.dispose()
@@ -55,6 +92,7 @@ def reset_engine_for_tests(database_url: str | None = None) -> None:
 
 
 def get_db() -> Iterator[Session]:
+    """Phiên chỉ đọc cho route. Muốn ghi thì dùng `write_session()`."""
     session = get_session_factory()()
     try:
         yield session
@@ -63,73 +101,87 @@ def get_db() -> Iterator[Session]:
 
 
 @contextmanager
-def session_scope() -> Iterator[Session]:
-    session = get_session_factory()()
-    try:
-        yield session
-        session.commit()
-    except Exception:
-        session.rollback()
-        raise
-    finally:
-        session.close()
+def write_session() -> Iterator[Session]:
+    """Mọi thao tác ghi: giữ khoá -> commit -> đóng kết nối -> lưu Volume."""
+    with _WRITE_LOCK:
+        session = get_session_factory()()
+        try:
+            yield session
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+        _persist()
 
 
-def _hash_password_simple(raw: str) -> str:
-    import bcrypt
-
-    return bcrypt.hashpw(raw.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+session_scope = write_session  # tên cũ, các worker đang dùng
 
 
-def init_db(seed_demo: bool = True) -> None:
-    """Tạo bảng (PostGIS hoặc SQLite fallback) và seed dữ liệu Demo Tenant nếu trống."""
-    engine = get_engine()
-    Base.metadata.create_all(bind=engine)
+# ─────────────────────────── khởi tạo ───────────────────────────
+_LEGACY_DEMO = ("demo@pyrosentinel.vn",)  # tài khoản mẫu từng có mật khẩu công khai trong mã nguồn: bỏ khi nâng cấp
 
-    if not seed_demo:
+
+def _upgrade_legacy_users(engine) -> None:
+    """DB SQLite ở máy dev tạo trước 26/12/2026 chưa có cột `username`: dựng lại bảng users, giữ người dùng thật, bỏ tài khoản mẫu."""
+    insp = inspect(engine)
+    if engine.dialect.name != "sqlite" or "users" not in insp.get_table_names():
         return
+    if "username" in {c["name"] for c in insp.get_columns("users")}:
+        return
+    with engine.connect() as conn:
+        conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        rows = [dict(r) for r in conn.execute(text("SELECT * FROM users")).mappings()]
+        conn.exec_driver_sql("DROP TABLE users")
+        User.__table__.create(conn)
+        for r in rows:
+            if r["email"] in _LEGACY_DEMO:
+                continue
+            r.update(username=f"user{r['id']}", role="user", token_version=0)
+            cols = [c.name for c in User.__table__.columns if c.name in r]
+            conn.execute(text(f"INSERT INTO users ({', '.join(cols)}) VALUES ({', '.join(':' + c for c in cols)})"), {c: r[c] for c in cols})
+        if "monitored_assets" in insp.get_table_names():
+            conn.execute(text("DELETE FROM monitored_assets WHERE org_id IN (SELECT id FROM organizations WHERE slug = 'demo-forestry')"))
+        conn.execute(text("DELETE FROM organizations WHERE slug = 'demo-forestry'"))
+        conn.commit()
+    log.warning("Đã nâng cấp bảng users của DB cũ và bỏ tài khoản mẫu.")
 
-    with session_scope() as db:
-        existing_org = db.scalar(select(Organization).where(Organization.slug == "demo-forestry"))
-        if existing_org is not None:
-            return
 
-        demo_org = Organization(
-            name="Chi cục Kiểm lâm Tây Nguyên (Demo B2B)",
-            slug="demo-forestry",
-            plan_tier="enterprise",
-        )
-        db.add(demo_org)
-        db.flush()
+def seed_admin() -> None:
+    """Tạo (hoặc đồng bộ mật khẩu của) tài khoản Admin từ biến môi trường. Không có biến thì không tạo gì, không có mật khẩu mặc định."""
+    from services.api.core.security import hash_password, verify_password
 
-        demo_api_key = "ps_live_demo_vietnam_wildfire_2026"
-        demo_user = User(
-            org_id=demo_org.id,
-            email="demo@pyrosentinel.vn",
-            full_name="Cán bộ Trực ban Kiểm lâm",
-            password_hash=_hash_password_simple("PyroSentinel@2026"),
-            role="org_admin",
-            api_key_hash=hashlib.sha256(demo_api_key.encode("utf-8")).hexdigest(),
-            api_key_prefix=demo_api_key[:12],
-            is_active=True,
-        )
-        db.add(demo_user)
+    username = os.environ.get("VNFIRE_ADMIN_USERNAME", "").strip().lower()
+    password = os.environ.get("VNFIRE_ADMIN_PASSWORD", "")
+    email = os.environ.get("VNFIRE_ADMIN_EMAIL", "").strip().lower() or None
+    if not username or not password:
+        if is_production():
+            log.error("Thiếu VNFIRE_ADMIN_USERNAME hoặc VNFIRE_ADMIN_PASSWORD: chưa có tài khoản Admin nào được tạo.")
+        return
+    if len(password) < 12:
+        raise RuntimeError("VNFIRE_ADMIN_PASSWORD phải có ít nhất 12 ký tự.")
+    with _WRITE_LOCK:
+        with get_session_factory()() as db:
+            user = db.scalar(select(User).where(User.username == username))
+            if user and user.role == "admin" and user.is_active and verify_password(password, user.password_hash):
+                return  # không đổi gì thì không ghi, không lưu Volume
+        with write_session() as db:
+            user = db.scalar(select(User).where(or_(User.username == username, User.email == email) if email else User.username == username))
+            if user is None:
+                org = db.scalar(select(Organization).where(Organization.slug == "vnfire-admin")) or Organization(name="Quản trị VNFire", slug="vnfire-admin")
+                user = User(organization=org, username=username, email=email, full_name="Quản trị viên", password_hash="", token_version=0)
+                db.add(user)
+            else:
+                user.token_version += 1  # mật khẩu hoặc quyền vừa đổi: phiên cũ của tài khoản này hết hiệu lực
+                user.api_key_hash = user.api_key_prefix = None
+            user.role, user.is_active, user.password_hash = "admin", True, hash_password(password)
 
-        demo_poly = {
-            "type": "Polygon",
-            "coordinates": [[[107.72, 12.88], [108.32, 12.88], [108.32, 13.42], [107.72, 13.42], [107.72, 12.88]]],
-        }
-        demo_asset = MonitoredAsset(
-            org_id=demo_org.id,
-            name="Khu bảo tồn Chư Mom Ray - Đắk Lắk (Demo)",
-            asset_type="forest",
-            geom="MULTIPOLYGON(((107.72 12.88, 108.32 12.88, 108.32 13.42, 107.72 13.42, 107.72 12.88)))",
-            geojson_raw=json.dumps(demo_poly),
-            area_ha=390000.0,
-            province="Đắk Lắk",
-            ecoregion="tay_nguyen",
-            alert_threshold=0.21,
-            alert_channels_json=json.dumps({"telegram_chat_id": "", "webhook_url": "", "email": "demo@pyrosentinel.vn"}),
-            is_active=True,
-        )
-        db.add(demo_asset)
+
+def init_db() -> None:
+    """Tạo bảng còn thiếu và tài khoản Admin (từ biến môi trường)."""
+    engine = get_engine()
+    with _WRITE_LOCK:
+        _upgrade_legacy_users(engine)
+        Base.metadata.create_all(bind=engine)
+    seed_admin()

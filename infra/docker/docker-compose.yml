@@ -47,8 +47,12 @@ services:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-wildfire}:${POSTGRES_PASSWORD:-wildfire_secret}@postgis:5432/${POSTGRES_DB:-wildfire_saas}
       REDIS_URL: redis://redis:6379/0
       ENABLE_SMOKE_MODEL: ${ENABLE_SMOKE_MODEL:-false}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-32bytes-min}
-      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Hay dat JWT_SECRET_KEY ngau nhien tu 32 ky tu}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      VNFIRE_ADMIN_USERNAME: ${VNFIRE_ADMIN_USERNAME:-}
+      VNFIRE_ADMIN_EMAIL: ${VNFIRE_ADMIN_EMAIL:-}
+      VNFIRE_ADMIN_PASSWORD: ${VNFIRE_ADMIN_PASSWORD:-}
+      VNFIRE_ADMIN_GATE: ${VNFIRE_ADMIN_GATE:-required}
       FIRMS_MAP_KEY: ${FIRMS_MAP_KEY:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
     ports:

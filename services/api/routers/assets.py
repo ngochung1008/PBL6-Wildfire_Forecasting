@@ -12,8 +12,8 @@ from typing import Any, Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
-from services.api.core.database import get_db
-from services.api.core.security import get_current_user, get_demo_or_current_user
+from services.api.core.database import get_db, write_session
+from services.api.core.security import get_current_user, legacy_saas_area
 from services.api.models.db_models import MonitoredAsset, User
 from services.api.repositories.saas_repository import (
     acknowledge_alert_log,
@@ -35,7 +35,7 @@ from services.api.schemas.saas import (
 )
 from services.api.services.forecast.service import get_forecast_service
 
-router = APIRouter(prefix="/api/v1", tags=["SaaS Assets, Realtime Hotspots & Alerts"])
+router = APIRouter(prefix="/api/v1", tags=["SaaS Assets, Realtime Hotspots & Alerts"], dependencies=[Depends(legacy_saas_area)])
 
 
 def _to_asset_schema(asset: MonitoredAsset) -> MonitoredAssetSchema:
@@ -56,10 +56,10 @@ def _to_asset_schema(asset: MonitoredAsset) -> MonitoredAssetSchema:
 
 @router.get("/assets", response_model=List[MonitoredAssetSchema])
 def get_org_assets(
-    user: User = Depends(get_demo_or_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[MonitoredAssetSchema]:
-    org_scope = None if user.role == "super_admin" else user.org_id
+    org_scope = None if user.role == "admin" else user.org_id
     return [_to_asset_schema(a) for a in list_monitored_assets(db, org_id=org_scope)]
 
 
@@ -67,20 +67,20 @@ def get_org_assets(
 def create_org_asset(
     payload: AssetCreateRequest,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
 ) -> MonitoredAssetSchema:
     try:
-        asset = create_monitored_asset(
-            db,
-            org_id=user.org_id,
-            name=payload.name.strip(),
-            geojson_obj=payload.geojson,
-            asset_type=payload.asset_type,
-            province=payload.province.strip(),
-            ecoregion=payload.ecoregion.strip(),
-            alert_threshold=payload.alert_threshold,
-            alert_channels=payload.alert_channels.model_dump(),
-        )
+        with write_session() as db:
+            asset = create_monitored_asset(
+                db,
+                org_id=user.org_id,
+                name=payload.name.strip(),
+                geojson_obj=payload.geojson,
+                asset_type=payload.asset_type,
+                province=payload.province.strip(),
+                ecoregion=payload.ecoregion.strip(),
+                alert_threshold=payload.alert_threshold,
+                alert_channels=payload.alert_channels.model_dump(),
+            )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     return _to_asset_schema(asset)
@@ -91,10 +91,10 @@ def get_asset_risk_assessment(
     asset_id: int,
     date: Optional[str] = Query(None),
     live: bool = Query(False),
-    user: User = Depends(get_demo_or_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> Dict[str, Any]:
-    org_scope = None if user.role == "super_admin" else user.org_id
+    org_scope = None if user.role == "admin" else user.org_id
     asset = get_monitored_asset(db, asset_id, org_id=org_scope)
     if asset is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài sản giám sát.")
@@ -127,18 +127,18 @@ def update_org_asset_channels(
     asset_id: int,
     payload: AssetChannelsUpdateRequest,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
 ) -> MonitoredAssetSchema:
-    org_scope = None if user.role == "super_admin" else user.org_id
-    asset = get_monitored_asset(db, asset_id, org_id=org_scope)
-    if asset is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài sản giám sát.")
-    updated = update_asset_channels(
-        db,
-        asset,
-        alert_threshold=payload.alert_threshold,
-        alert_channels=payload.alert_channels.model_dump(exclude_unset=True) if payload.alert_channels else None,
-    )
+    org_scope = None if user.role == "admin" else user.org_id
+    with write_session() as db:
+        asset = get_monitored_asset(db, asset_id, org_id=org_scope)
+        if asset is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài sản giám sát.")
+        updated = update_asset_channels(
+            db,
+            asset,
+            alert_threshold=payload.alert_threshold,
+            alert_channels=payload.alert_channels.model_dump(exclude_unset=True) if payload.alert_channels else None,
+        )
     return _to_asset_schema(updated)
 
 
@@ -146,13 +146,13 @@ def update_org_asset_channels(
 def delete_org_asset(
     asset_id: int,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
 ) -> None:
-    org_scope = None if user.role == "super_admin" else user.org_id
-    asset = get_monitored_asset(db, asset_id, org_id=org_scope)
-    if asset is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài sản giám sát.")
-    soft_delete_asset(db, asset)
+    org_scope = None if user.role == "admin" else user.org_id
+    with write_session() as db:
+        asset = get_monitored_asset(db, asset_id, org_id=org_scope)
+        if asset is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy tài sản giám sát.")
+        soft_delete_asset(db, asset)
 
 
 @router.get("/hotspots/realtime", response_model=RealtimeHotspotsResponse)
@@ -194,10 +194,10 @@ def get_realtime_hotspots(
 @router.get("/alerts", response_model=List[AlertLogSchema])
 def get_org_alerts(
     limit: int = Query(50, ge=1, le=200),
-    user: User = Depends(get_demo_or_current_user),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[AlertLogSchema]:
-    org_scope = None if user.role == "super_admin" else user.org_id
+    org_scope = None if user.role == "admin" else user.org_id
     rows = list_alert_logs(db, org_id=org_scope, limit=limit)
     return [
         AlertLogSchema(
@@ -220,10 +220,10 @@ def get_org_alerts(
 def acknowledge_alert(
     alert_id: int,
     user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
 ) -> AlertLogSchema:
-    org_scope = None if user.role == "super_admin" else user.org_id
-    row = acknowledge_alert_log(db, alert_id=alert_id, user_id=user.id, org_id=org_scope)
+    org_scope = None if user.role == "admin" else user.org_id
+    with write_session() as db:
+        row = acknowledge_alert_log(db, alert_id=alert_id, user_id=user.id, org_id=org_scope)
     if row is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Không tìm thấy cảnh báo.")
     return AlertLogSchema(

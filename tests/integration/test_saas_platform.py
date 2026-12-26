@@ -34,7 +34,7 @@ class TestSaaSPlatformE2E(unittest.TestCase):
         reset_engine_for_tests(f"sqlite:///{db_path.as_posix()}")
         cls._client_cm = TestClient(app)
         cls.client = cls._client_cm.__enter__()
-        init_db(seed_demo=True)
+        init_db()
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -70,8 +70,7 @@ class TestSaaSPlatformE2E(unittest.TestCase):
 
         me_resp = self.client.get("/api/v1/auth/me", headers=headers)
         self.assertEqual(me_resp.status_code, 200)
-        self.assertFalse(me_resp.json()["demo_mode"])
-        self.assertEqual(me_resp.json()["user"]["role"], "org_admin")
+        self.assertEqual(me_resp.json()["user"]["role"], "user")
 
         # Cấp X-API-Key & xác thực bằng header X-API-Key
         key_resp = self.client.post("/api/v1/auth/api-keys", headers=headers)

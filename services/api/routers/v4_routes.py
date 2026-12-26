@@ -18,7 +18,7 @@ import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from vnfire.config import MODELS_V4, OPS_MAX_LEAD as MAX_LEAD, REPORTS_V4, V4_PRED, now_vn  # sản phẩm: 1..7 ngày
-from services.api.core.security import v4_access
+from services.api.core.security import admin_area, v4_access
 
 router = APIRouter(prefix="/api/v4", tags=["v4 Forecast (as-of, 1–90 ngày, 1 km)"], dependencies=[Depends(v4_access)])
 
@@ -242,7 +242,7 @@ def _store_and_model():
     return FeatureStore(mmap=True), Forecaster()
 
 
-@router.get("/hindcast", summary="Che dữ liệu: giả sử hôm nay là as_of, dự báo ngày target rồi so với thực tế")
+@router.get("/hindcast", dependencies=[Depends(admin_area)], summary="Che dữ liệu: giả sử hôm nay là as_of, dự báo ngày target rồi so với thực tế")
 def hindcast(as_of: str, target: str, top: int = Query(30, ge=1, le=500)) -> dict[str, Any]:
     from vnfire.eval.hindcast import hindcast as run
 
@@ -266,7 +266,7 @@ def hindcast(as_of: str, target: str, top: int = Query(30, ge=1, le=500)) -> dic
     return out
 
 
-@router.get("/verification", summary="Thành tích vận hành thật: dự báo đã phát hành được chấm bằng vệ tinh")
+@router.get("/verification", dependencies=[Depends(admin_area)], summary="Thành tích vận hành thật: dự báo đã phát hành được chấm bằng vệ tinh")
 def verification(last_days: int = Query(90, ge=1, le=3650),
                  since: str | None = Query(None, description="YYYY-MM-DD: chấm từ ngày này (ví dụ đầu mùa khô); thay cho last_days")) -> dict[str, Any]:
     p = V4_PRED / "verification.csv"
@@ -291,7 +291,7 @@ def verification(last_days: int = Query(90, ge=1, le=3650),
             "by_lead": by.replace({np.nan: None}).round(4).to_dict(orient="records")}
 
 
-@router.get("/skill", summary="Kỹ năng theo tầm dự báo trên tập kiểm tra 2025→ (so với baseline, gồm Nesterov của Kiểm lâm)")
+@router.get("/skill", dependencies=[Depends(admin_area)], summary="Kỹ năng theo tầm dự báo trên tập kiểm tra 2025→ (so với baseline, gồm Nesterov của Kiểm lâm)")
 def skill() -> dict[str, Any]:
     ev = _read_json(REPORTS_V4 / "evaluation_v4.json")
     if ev is None:
@@ -408,7 +408,7 @@ def _report_model(name: str, r: dict) -> dict:
             "note": "Không khớp mô hình đang phục vụ: báo cáo có thể được tính bằng bản cũ, cần chạy lại."}
 
 
-@router.get("/reports/{name}", summary="Báo cáo kiểm định đã tính sẵn (so với Kiểm lâm, giải thích F1, bắt cháy thật)")
+@router.get("/reports/{name}", dependencies=[Depends(admin_area)], summary="Báo cáo kiểm định đã tính sẵn (so với Kiểm lâm, giải thích F1, bắt cháy thật)")
 def report(name: str) -> dict[str, Any]:
     if name not in REPORTS_WHITELIST:
         raise HTTPException(404, f"Không có báo cáo {name}")
@@ -455,7 +455,7 @@ def eval_summary() -> dict[str, Any]:
     return _eval_summary()
 
 
-@router.get("/eval/day", summary="Một ngày minh hoạ trong test: xác suất v5.0 + NWP từng ô, ô cháy VIIRS, điểm VIIRS, vụ báo chí")
+@router.get("/eval/day", dependencies=[Depends(admin_area)], summary="Một ngày minh hoạ trong test: xác suất v5.0 + NWP từng ô, ô cháy VIIRS, điểm VIIRS, vụ báo chí")
 def eval_day(date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$")) -> dict[str, Any]:
     if date not in {p["date"] for p in _eval_summary().get("presets", [])}:
         raise HTTPException(404, f"{date} không nằm trong danh sách ngày minh hoạ")

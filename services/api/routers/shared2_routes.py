@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from services.api.core.security import v4_access
+from services.api.core.security import admin_area, v4_access
 from services.api.routers.v4_routes import _eval_grid
 from services.api.services import shared2_store as store
 from vnfire.config import OPS_MAX_LEAD, V4_PRED
@@ -51,7 +51,7 @@ def grid() -> dict[str, Any]:
     return {"n": len(_eval_grid()), "cells": _eval_grid()}
 
 
-@router.get("/day", summary="Một ngày trong 79 ngày đối chiếu: dự báo từng ô, ô cháy thật (L0, LU) và điểm số ngày đó")
+@router.get("/day", dependencies=[Depends(admin_area)], summary="Một ngày trong 79 ngày đối chiếu: dự báo từng ô, ô cháy thật (L0, LU) và điểm số ngày đó")
 def day(
     date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$", description="Ngày đầu của khung dự báo, YYYY-MM-DD"),
     window: Window = Query("24h"),
@@ -72,6 +72,6 @@ def live(model: Literal["v5U", "X5s"] = Query("v5U"), window: Window = Query("24
     return {**_guard(store.live_day, model, window), "fallback": "v50"}
 
 
-@router.get("/summary", summary="Bảng đối chiếu và nghiên cứu kết hợp đã kiểm chứng (đọc reports/shared2/summary.json)")
+@router.get("/summary", dependencies=[Depends(admin_area)], summary="Bảng đối chiếu và nghiên cứu kết hợp đã kiểm chứng (đọc reports/shared2/summary.json)")
 def summary() -> dict[str, Any]:
     return _guard(store.summary)

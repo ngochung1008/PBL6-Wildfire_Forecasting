@@ -12,7 +12,14 @@ Dữ liệu:
   file API thực sự đọc (đo bằng audit hook khi bấm qua toàn bộ trang).
 - Báo cáo `reports/` đóng vào image (bản ở máy là bản chuẩn dùng trong báo cáo).
 
-Secret `vnfire-web` (tuỳ chọn): FIRMS_MAP_KEY (chế độ LIVE của trang v3), JWT_SECRET_KEY.
+Secret:
+- `vnfire-web`: FIRMS_MAP_KEY (chế độ LIVE của trang v3).
+- `vnfire-auth`: JWT_SECRET_KEY, VNFIRE_ADMIN_USERNAME, VNFIRE_ADMIN_EMAIL, VNFIRE_ADMIN_PASSWORD, VNFIRE_ADMIN_GATE.
+
+Tài khoản và điểm quan tâm: SQLite ở volume riêng `vnfire-auth-db` (/data/auth). Chỉ chạy một container để không có hai bản ghi đè nhau.
+
+Mở tạm khu Kiểm định không cần Admin (PowerShell; bỏ biến rồi deploy lại là khoá như cũ):
+    $env:VNFIRE_ADMIN_GATE='off'; modal deploy modal_apps/web_app.py; Remove-Item Env:VNFIRE_ADMIN_GATE
 """
 
 from __future__ import annotations
@@ -26,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[1]
 APP_ROOT = "/root/app"
 app = modal.App("vnfire-web")
 vol = modal.Volume.from_name("vnfire-v4")
+auth_vol = modal.Volume.from_name("vnfire-auth-db", create_if_missing=True)
+AUTH_DIR = "/data/auth"
 
 # File v3/xác minh mà API đọc (ngoài data/v4, models/v4 lấy từ volume).
 BAKED_FILES = [
@@ -72,6 +81,8 @@ image = (
         "pillow==11.3.0", "opencv-python-headless==4.14.0.94", "timm==1.0.27", "ultralytics==8.4.191",
     )
     .env({
+        "APP_ENV": "production",
+        "DATABASE_URL": f"sqlite:///{AUTH_DIR}/vnfire_auth.db",
         "PYTHONUNBUFFERED": "1",
         "TZ": "Asia/Ho_Chi_Minh",
         "VNFIRE_ROOT": APP_ROOT,
@@ -91,8 +102,14 @@ for rel in BAKED_FILES:
 # Giao diện để cuối: sửa web chỉ build lại lớp nhỏ này.
 image = image.add_local_dir(str(ROOT / "apps" / "web" / "dist"), f"{APP_ROOT}/apps/web/dist")
 
-_secret_names = [s for s in os.environ.get("VNFIRE_WEB_SECRETS", "vnfire-web").split(",") if s.strip()]
+_secret_names = [s for s in os.environ.get("VNFIRE_WEB_SECRETS", "vnfire-web,vnfire-auth").split(",") if s.strip()]
 SECRETS = [modal.Secret.from_name(n.strip()) for n in _secret_names]
+# Đặt VNFIRE_ADMIN_GATE ở máy lúc deploy thì ghi đè giá trị trong secret (secret đứng sau thắng), không phải sửa secret.
+_gate = os.environ.get("VNFIRE_ADMIN_GATE", "").strip().lower()
+if modal.is_local() and _gate:
+    if _gate not in ("required", "off"):
+        raise SystemExit("VNFIRE_ADMIN_GATE chỉ nhận required hoặc off")
+    SECRETS.append(modal.Secret.from_dict({"VNFIRE_ADMIN_GATE": _gate}))
 
 
 def _link_volume() -> None:
@@ -111,17 +128,21 @@ def _link_volume() -> None:
 
 @app.function(
     image=image,
-    volumes={"/vol": vol},
+    volumes={"/vol": vol, AUTH_DIR: auth_vol},
     secrets=SECRETS,
     cpu=2.0,
     memory=8192,
     timeout=600,
+    max_containers=1,  # SQLite chỉ được có một nơi ghi
     scaledown_window=600,  # tắt sau 10 phút không có ai: lần mở sau đọc bản tin mới nhất của volume
 )
 @modal.concurrent(max_inputs=32)
 @modal.asgi_app(label="vnfire")
 def web():
     _link_volume()
+    from services.api.core.database import set_persist_hook
     from services.api.main import app as fastapi_app
+
+    set_persist_hook(auth_vol.commit)
 
     return fastapi_app
