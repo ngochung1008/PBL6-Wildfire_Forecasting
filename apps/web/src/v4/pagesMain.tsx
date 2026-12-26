@@ -13,7 +13,7 @@ import {
 } from '../lib/apiV4'
 import { AlertTriangle, CalendarRange, ChevronDown, ChevronUp, ChevronsUpDown, Flame, Scale, Search } from 'lucide-react'
 import { HotspotLegend, MapCanvas, RiskLegend, hotspotPoints, type MapCell } from './MapCanvas'
-import { Bar, Card, Check, Empty, HelpTip, LoadState, SOFT_SHADOW, Seg, Skeleton, addDays, dayLabel, num, pct, useFitRows, usePager } from './ui'
+import { Bar, Card, Check, Empty, HelpTip, LoadState, SOFT_SHADOW, Seg, Skeleton, addDays, dayLabel, dec, num, pct, useFitRows, usePager } from './ui'
 
 export const PATROL_SHARE = 0.01 // danh sách tuần tra: 1% số ô rủi ro nhất mỗi ngày (~28 ô 0,1°)
 
@@ -340,6 +340,7 @@ export function OverviewPage({ status, onGo }: { status: V4StatusResponse | null
   const [provRef, provRows] = useFitRows(21.5, 26, 4)
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom?: number } | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
+  const pickedProv = useMemo(() => (picked ? { name: picked } : null), [picked])
   const [sheet, setSheet] = useState<{ tab: 'week' | 'prov'; full: boolean }>({ tab: 'week', full: false })
   // Tâm mỗi tỉnh = trung bình tâm các ô 0,1° của tỉnh (để bấm tên tỉnh thì bản đồ bay tới).
   const centroids = useMemo(() => {
@@ -396,7 +397,7 @@ export function OverviewPage({ status, onGo }: { status: V4StatusResponse | null
           bodyClass="!p-1.5 !pt-0"
           help="Ô vuông = DỰ BÁO nguy cơ cháy ngày mai trên lưới 0,1° (~11 km), màu theo dải xanh lá → hổ phách → đỏ → đỏ sẫm. Ô viền đen = 1% ô rủi ro nhất cả nước, nên tuần tra. Chấm tròn = điểm nhiệt vệ tinh 24 giờ qua (vệ tinh ĐÃ thấy, chưa xác minh): đen = 0–12 giờ, xám = 12–24 giờ, cam viền trắng = lửa mạnh."
         >
-          <MapCanvas cells={cells} points={points} focus={focus} legend={<RiskLegend extra={<><CaptureTiers /><HotspotLegend maxHours={24} /></>} />} />
+          <MapCanvas tools province={pickedProv} cells={cells} points={points} focus={focus} legend={<RiskLegend extra={<><CaptureTiers /><HotspotLegend maxHours={24} /></>} />} />
         </Card>
       </div>
 
@@ -500,7 +501,7 @@ export function ForecastPage({ status }: { status: V4StatusResponse | null }) {
         <Card className="h-[60dvh] lg:h-auto" title={fc.data ? `${dayLabel(fc.data.target_date)} — ${fc.data.alerts} ô cảnh báo · ${patrol.length} ô tuần tra (viền đen) · mô hình ${fc.data.cells[0]?.model ?? ''}` : 'Đang tải…'}
           bodyClass="p-1"
           help="Dự báo nguy cơ cháy cho ngày đã chọn ở thanh trên. Mặc định chỉ hiện ô từ mức Trung bình (vượt ngưỡng cảnh báo) và ô tuần tra (viền đen). Rê chuột vào ô để xem xác suất, ngưỡng, khả năng mưa.">
-          <MapCanvas cells={allCells} points={points} focus={focus}
+          <MapCanvas tools cells={allCells} points={points} focus={focus}
             legend={<RiskLegend extra={<><CaptureTiers />{showHot ? <HotspotLegend maxHours={24} /> : null}</>} />} />
         </Card>
         <Card bodyRef={listRef} className="max-lg:h-[70dvh]" title="Ô rủi ro cao nhất (bấm để xem trên bản đồ)"
@@ -520,7 +521,7 @@ export function ForecastPage({ status }: { status: V4StatusResponse | null }) {
                   <td className="py-[3px] font-mono-num text-[#64748B]">{pager.offset + i + 1}</td>
                   <td className="max-w-[120px] truncate">{c.province}</td>
                   <td className="text-right font-mono-num font-semibold">{pct(c.p_fire, 1)}</td>
-                  <td className="text-right font-mono-num">{c.climatology > 0 ? (c.p_fire / c.climatology).toFixed(1) : '—'}</td>
+                  <td className="text-right font-mono-num">{c.climatology > 0 ? dec(c.p_fire / c.climatology, 1) : '—'}</td>
                   <td><span className="inline-block h-2.5 w-2.5 rounded-sm align-middle" style={{ background: RISK_COLORS[c.risk_level] }} />
                     {patrolIds.has(c.grid_id) && <span className="ml-1 text-[10px] font-semibold">TT</span>}</td>
                 </tr>
@@ -547,6 +548,7 @@ export function HotspotsPage() {
   const [focus, setFocus] = useState<{ lat: number; lon: number; zoom?: number } | null>(null)
   const hot = useLoad<V4HotspotsResponse>(() => apiV4.hotspots(hours, forest), [hours, forest])
   const pts = useMemo(() => (hot.data?.points ?? []).filter((p) => sensor === 'all' || p.sensor === sensor), [hot.data, sensor])
+  const points = useMemo(() => hotspotPoints(pts), [pts])
   const passes = useMemo(() => {
     const m = new Map<string, { key: string; sat: string; time: string; n: number; alerted: number; lat: number; lon: number }>()
     pts.forEach((p) => {
@@ -586,7 +588,7 @@ export function HotspotsPage() {
         <Card className="h-[60dvh] lg:h-auto" title={`${hot.loading && !hot.data ? 'Đang tải…' : pts.length} điểm nhiệt trong ${new Set(pts.map((p) => p.grid_id)).size} ô 0,1° — vệ tinh ĐÃ đo thấy (không phải dự báo), chưa xác minh tại chỗ`}
           bodyClass="p-1"
           help="Mỗi chấm là một chỗ vệ tinh NASA (VIIRS/MODIS) đo thấy nóng bất thường. Đen = 0–12 giờ trước, xám = 12–24 giờ, xám nhạt = cũ hơn; chấm cam viền trắng = lửa mạnh (FRP ≥ 20 MW). Đây là QUAN SÁT, chưa xác minh tại chỗ; phần lớn điểm nhỏ là đốt rẫy, đốt thực bì.">
-          <MapCanvas points={hotspotPoints(pts)} focus={focus} legend={<HotspotLegend maxHours={hours} />} />
+          <MapCanvas tools points={points} focus={focus} legend={<HotspotLegend maxHours={hours} />} />
         </Card>
         <div className="grid min-w-0 min-h-0 grid-rows-[auto_auto_minmax(0,1fr)] gap-2 max-lg:grid-rows-none">
           {stale && (

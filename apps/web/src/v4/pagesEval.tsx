@@ -402,7 +402,7 @@ export function LimitsPage({ onGo }: { onGo: (id: string) => void }) {
     e.alert ? { t: 'Đã cảnh báo', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' }
       : e.rank_pct_v4 <= 0.05 ? { t: 'Trong top 5%', cls: 'bg-sky-50 text-sky-700 ring-sky-200' }
         : { t: 'Bỏ sót', cls: 'bg-rose-50 text-rose-700 ring-rose-200' }
-  const topPct = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `top ${Math.max(0.1, x * 100).toFixed(x < 0.1 ? 1 : 0)}%`)
+  const topPct = (x: number | null | undefined) => (x === null || x === undefined ? '—' : `top ${Math.max(0.1, x * 100).toFixed(x < 0.1 ? 1 : 0).replace('.', ',')}%`)
 
   if (!lim.data) return <LoadState err={lim.err} rows={12} />
   return (

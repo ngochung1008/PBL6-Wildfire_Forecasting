@@ -1,8 +1,12 @@
-import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { Header } from './components/Header'
 import { CircleHelp, Menu, MessageCircle } from 'lucide-react'
-import { Sidebar, TAB_SUBTITLES, V3_EQUIVALENT, VERSION_INFO, tabLabel, versionLabel, type ModelVersion } from './components/Sidebar'
+import { Sidebar, TAB_SUBTITLES, isAdminTab, tabLabel } from './components/Sidebar'
 import { PAGE_GUIDES, PageGuideDrawer } from './v4/guide'
+import { AccountDialog, AccountMenu, AdminGate, AdminUsersPage } from './v4/account'
+import { BookmarksPage } from './v4/bookmarks'
+import { useAuth } from './v4/session'
+import { SkeletonRows } from './v4/ui'
 import { api } from './lib/api'
 import { apiV4, type ModelKey, type ModelsResponse, type V4StatusResponse } from './lib/apiV4'
 import { HotspotsPage, OverviewPage, ProvincesPage } from './v4/pagesMain'
@@ -43,7 +47,6 @@ class ChatBoundary extends React.Component<{ children: React.ReactNode }, { fail
 }
 
 const WATCHLIST_STORAGE_KEY = 'vnf_fireguard_watchlist_010_v1'
-const VERSION_STORAGE_KEY = 'vnfire_model_version'
 const SIDEBAR_STORAGE_KEY = 'vnfire_sidebar_collapsed'
 const CHOICE_STORAGE_KEY = 'vnfire_model_choice'
 /** Trang luôn dùng v5.0: nhắc một dòng khi người dùng đang chọn Lựa chọn 1 (shared2) ở bộ chuyển đổi. */
@@ -51,14 +54,10 @@ const V50_ONLY_TABS: TabId[] = ['v4-overview', 'v4-provinces', 'v4-hotspots', 'v
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabId>('v4-overview')
-  const [version, setVersion] = useState<ModelVersion>(() => (localStorage.getItem(VERSION_STORAGE_KEY) === 'v3' ? 'v3' : 'v4'))
-  useEffect(() => {
-    try {
-      localStorage.setItem(VERSION_STORAGE_KEY, version)
-    } catch {
-      // ignore
-    }
-  }, [version])
+  const { ready, gate, isAdmin } = useAuth()
+  // Backend mới là nơi chặn thật; ở đây chỉ để hiện form đăng nhập thay vì một trang đầy lỗi 401.
+  const adminTab = isAdminTab(activeTab)
+  const allowed = !adminTab || isAdmin || (gate === 'off' && activeTab !== 'admin-users')
   // Bộ chuyển đổi mô hình: null = người dùng chưa chọn; khung 79 ngày khi đó mặc định Lựa chọn 1 (v5U).
   const [choice, setChoice] = useState<ModelKey | null>(() => {
     const c = localStorage.getItem(CHOICE_STORAGE_KEY)
@@ -74,9 +73,6 @@ export default function App() {
   }, [])
   const [models, setModels] = useState<ModelsResponse | null>(null)
   const [modelsErr, setModelsErr] = useState<string | null>(null)
-  const v3Tab = V3_EQUIVALENT[activeTab]
-  // Trang đang hiển thị: chọn v3 ở trang có bản v3 cùng chức năng thì hiện trang v3 đó.
-  const shownTab: TabId = version === 'v3' && v3Tab ? v3Tab : activeTab
   const [v4Status, setV4Status] = useState<V4StatusResponse | null>(null)
   const [guideOpen, setGuideOpen] = useState(false)
   const [chat, setChat] = useState<'never' | 'open' | 'closed'>('never')
@@ -92,8 +88,9 @@ export default function App() {
   }, [navCollapsed])
   const closeGuide = useCallback(() => setGuideOpen(false), [])
   // Trang v4, trang xác minh và tra cứu: khung cố định một màn hình. Trang v3 giữ bố cục cũ (có cuộn, có bộ chọn ngày).
-  const isV3View = ['tactical-map', 'topk-watchlist', 'metrics', 'real-fires'].includes(shownTab)
-  const isV4 = !isV3View && shownTab !== 'glossary'
+  const isV3View = ['tactical-map', 'topk-watchlist', 'metrics', 'real-fires'].includes(activeTab)
+  const isV4 = !isV3View && activeTab !== 'glossary'
+  const showV3 = isV3View && allowed
   const [health, setHealth] = useState<SystemHealthResponse | null>(null)
   const [forecast, setForecast] = useState<DailyForecastResponse | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>('2026-11-13')
@@ -153,7 +150,11 @@ export default function App() {
     apiV4.models().then(setModels).catch((e) => setModelsErr(e instanceof Error ? e.message : 'Không đọc được dữ liệu mô hình'))
   }, [])
 
+  // Dữ liệu v3 nằm trong khu Admin: chỉ tải khi mở một trang v3, một lần.
+  const v3Started = useRef(false)
   useEffect(() => {
+    if (!showV3 || v3Started.current) return
+    v3Started.current = true
     api
       .getSystemHealth()
       .then((h) => {
@@ -166,7 +167,7 @@ export default function App() {
       .catch(() => {
         void loadForecast(undefined, false)
       })
-  }, [loadForecast])
+  }, [showV3, loadForecast])
 
   const handleDateChange = (newDate: string) => {
     setIsLiveMode(false)
@@ -187,8 +188,7 @@ export default function App() {
 
   const handleJumpToMap = useCallback((gridId: string) => {
     setSelectedGridId(gridId)
-    setVersion('v3')
-    setActiveTab('v4-forecast')
+    setActiveTab('tactical-map')
   }, [])
 
   const latest = v4Status?.latest
@@ -200,45 +200,20 @@ export default function App() {
       ]
     : ['Chưa kết nối API']
 
-  // Trang có bộ chuyển đổi riêng thì không lặp thêm công tắc phiên bản ở đầu trang.
-  const hasOwnSwitch = activeTab === 'v4-compare' || activeTab === 'v4-shared2'
+  // Nhãn cho biết số liệu trên trang là của mô hình nào; trang có bộ chuyển đổi riêng thì tự ghi.
   const forecastModel = activeTab === 'v4-forecast' ? liveModel(choice, models) : 'v50'
-  const versionSwitch = !hasOwnSwitch && (
-    <div className="flex items-center gap-2">
-      <span className="hidden text-[10.5px] font-bold uppercase tracking-[0.12em] text-[#9CA3AF] lg:inline">Mô hình</span>
-      <div className="inline-flex rounded-xl border border-[#E5E7EB] bg-[#F3F4F6] p-0.5">
-        {(['v4', 'v3'] as ModelVersion[]).map((v) => {
-          const disabled = v === 'v3' && !v3Tab
-          const on = (disabled ? 'v4' : version) === v
-          return (
-            <button
-              key={v}
-              type="button"
-              disabled={disabled}
-              onClick={() => setVersion(v)}
-              title={disabled ? 'Trang này không có bản lưu trữ của mô hình v3' : VERSION_INFO[v].desc}
-              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition-all disabled:cursor-not-allowed disabled:opacity-35 sm:px-3 ${
-                on ? (v === 'v4' ? 'bg-[#0B3D2E] text-white shadow-sm' : 'bg-[#4B5563] text-white shadow-sm') : 'text-[#4B5563] hover:bg-white'
-              }`}
-            >
-              {v === 'v4' && forecastModel !== 'v50' ? MODEL_SHORT[forecastModel] : versionLabel(v, v4Status?.model_release)}
-              {v === 'v4' && <span className={`ml-1 hidden font-medium sm:inline ${on ? 'text-white/75' : 'text-[#9CA3AF]'}`}>hiện hành</span>}
-              {v === 'v3' && <span className={`ml-1 hidden font-medium sm:inline ${on ? 'text-white/75' : 'text-[#9CA3AF]'}`}>lưu trữ</span>}
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
+  const noModel = ['v4-compare', 'v4-shared2', 'admin-users', 'bookmarks', 'glossary', 'smoke-verify'].includes(activeTab)
+  const modelName = isV3View ? 'v3 (lưu trữ)' : forecastModel !== 'v50' ? MODEL_SHORT[forecastModel] : v4Status?.model_release ?? 'v5.0'
 
-  const v50Note = V50_ONLY_TABS.includes(shownTab) && (choice === 'v5U' || choice === 'X5s')
+  const v50Note = V50_ONLY_TABS.includes(activeTab) && (choice === 'v5U' || choice === 'X5s')
 
   return (
     <div className="flex h-[100dvh] overflow-hidden bg-[#F6F7F9] text-[#1F2937]">
       <Sidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        version={v3Tab ? version : 'v4'}
+        onOpenChat={() => setChat('open')}
+        locked={gate === 'required' && !isAdmin}
         release={v4Status?.model_release}
         collapsed={navCollapsed}
         onToggleCollapsed={() => setNavCollapsed((c) => !c)}
@@ -267,15 +242,10 @@ export default function App() {
                     <button type="button" className="underline underline-offset-2" onClick={() => setActiveTab('v4-compare')}>Mở bản đồ shared2</button>
                   </span>
                 )}
-                {isV3View && (
-                  <span className="rounded-md bg-[#F3F4F6] px-1.5 py-0.5 text-[10px] font-bold text-[#4B5563] ring-1 ring-[#E5E7EB]">
-                    v3 · {tabLabel(shownTab)}
-                  </span>
-                )}
               </h1>
-              <p className="hidden text-[11.5px] leading-[1.3] text-[#6B7280] sm:line-clamp-2" title={PAGE_GUIDES[shownTab]?.purpose}>
+              <p className="hidden text-[11.5px] leading-[1.3] text-[#6B7280] sm:line-clamp-2" title={PAGE_GUIDES[activeTab]?.purpose}>
                 <span className="font-semibold text-[#0B3D2E]">Mục đích: </span>
-                {PAGE_GUIDES[shownTab]?.purpose ?? TAB_SUBTITLES[shownTab] ?? ''}
+                {PAGE_GUIDES[activeTab]?.purpose ?? TAB_SUBTITLES[activeTab] ?? ''}
               </p>
             </div>
           </div>
@@ -306,10 +276,15 @@ export default function App() {
               <CircleHelp className="h-4 w-4 text-[#FF6B35]" />
               <span className="hidden lg:inline">Trang này để làm gì?</span>
             </button>
-            {versionSwitch}
+            {!noModel && (
+              <span className={`hidden whitespace-nowrap rounded-xl px-2.5 py-1.5 text-xs font-semibold xl:inline ${isV3View ? 'bg-[#4B5563] text-white' : 'bg-[#ECF5F1] text-[#0B3D2E]'}`} title="Mô hình tạo ra số liệu trên trang này">
+                Mô hình {modelName}
+              </span>
+            )}
+            <AccountMenu onOpenBookmarks={() => setActiveTab('bookmarks')} />
           </div>
         </div>
-        <PageGuideDrawer tab={shownTab} title={tabLabel(shownTab) || tabLabel(activeTab)} open={guideOpen} onClose={closeGuide} />
+        <PageGuideDrawer tab={activeTab} title={tabLabel(activeTab)} open={guideOpen} onClose={closeGuide} />
         {chat !== 'never' && (
           <ChatBoundary>
             <Suspense fallback={null}>
@@ -317,10 +292,10 @@ export default function App() {
             </Suspense>
           </ChatBoundary>
         )}
-        {isV3View && (
+        {showV3 && (
           <Header
             controlsOnly
-            activeTab={shownTab}
+            activeTab={activeTab}
             selectedDate={selectedDate}
             minDate={health?.dataset_min_date ?? '2023-01-01'}
             maxDate={health?.dataset_max_date ?? '2026-11-13'}
@@ -343,61 +318,70 @@ export default function App() {
         )}
 
         <main className={`min-h-0 flex-1 p-2.5 sm:p-3 ${isV4 ? 'overflow-auto lg:overflow-hidden' : 'overflow-auto'}`}>
-          {error && !isV4 && (
+          {error && showV3 && (
             <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-[#DC2626]">
               Lỗi kết nối máy chủ: {error}
             </div>
           )}
 
-          {shownTab === 'v4-overview' && <OverviewPage status={v4Status} onGo={(id) => setActiveTab(id as TabId)} />}
-          {shownTab === 'v4-forecast' && <ForecastWithSwitcher status={v4Status} choice={choice} onChoice={pickModel} models={models} onOpenArchive={() => setActiveTab('v4-compare')} />}
-          {shownTab === 'v4-compare' && <CompareMapPage choice={choice} onChoice={pickModel} models={models} modelsErr={modelsErr} onGoTables={() => setActiveTab('v4-shared2')} />}
-          {shownTab === 'v4-shared2' && <Shared2Page />}
-          {shownTab === 'v4-hotspots' && <HotspotsPage />}
-          {shownTab === 'v4-provinces' && <ProvincesPage />}
-          {shownTab === 'v4-kiemlam' && <KiemLamPage />}
-          {shownTab === 'v4-verify' && <VerifyPage />}
-          {shownTab === 'v4-hindcast' && <HindcastPage />}
-          {shownTab === 'v4-lookup' && <LookupPage />}
-          {shownTab === 'v4-evaluation' && <EvaluationPage />}
-          {shownTab === 'v4-evalmap' && <EvalMapPage />}
-          {shownTab === 'v4-limits' && <LimitsPage onGo={(id) => setActiveTab(id as TabId)} />}
-          {shownTab === 'tactical-map' && (
-            <TacticalMapTab
-              cells={forecast?.cells ?? []}
-              issueDate={forecast?.issue_date ?? selectedDate}
-              isLiveMode={isLiveMode}
-              lastUpdatedUtc={forecast?.last_updated_utc}
-              horizon={horizon}
-              selectedGridId={selectedGridId}
-              onSelectGridId={setSelectedGridId}
-              watchlist={watchlist}
-              onToggleWatchlist={toggleWatchlist}
-              loading={loading}
-            />
+          {!allowed ? (
+            ready ? <AdminGate key={activeTab} page={tabLabel(activeTab)} onBack={() => setActiveTab('v4-overview')} /> : <SkeletonRows />
+          ) : (
+            <>
+              {activeTab === 'bookmarks' && <BookmarksPage />}
+              {activeTab === 'admin-users' && <AdminUsersPage />}
+              {activeTab === 'v4-overview' && <OverviewPage status={v4Status} onGo={(id) => setActiveTab(id as TabId)} />}
+              {activeTab === 'v4-forecast' && <ForecastWithSwitcher status={v4Status} choice={choice} onChoice={pickModel} models={models} onOpenArchive={() => setActiveTab('v4-compare')} />}
+              {activeTab === 'v4-compare' && <CompareMapPage choice={choice} onChoice={pickModel} models={models} modelsErr={modelsErr} onGoTables={() => setActiveTab('v4-shared2')} />}
+              {activeTab === 'v4-shared2' && <Shared2Page />}
+              {activeTab === 'v4-hotspots' && <HotspotsPage />}
+              {activeTab === 'v4-provinces' && <ProvincesPage />}
+              {activeTab === 'v4-kiemlam' && <KiemLamPage />}
+              {activeTab === 'v4-verify' && <VerifyPage />}
+              {activeTab === 'v4-hindcast' && <HindcastPage />}
+              {activeTab === 'v4-lookup' && <LookupPage />}
+              {activeTab === 'v4-evaluation' && <EvaluationPage />}
+              {activeTab === 'v4-evalmap' && <EvalMapPage />}
+              {activeTab === 'v4-limits' && <LimitsPage onGo={(id) => setActiveTab(id as TabId)} />}
+              {activeTab === 'tactical-map' && (
+                <TacticalMapTab
+                  cells={forecast?.cells ?? []}
+                  issueDate={forecast?.issue_date ?? selectedDate}
+                  isLiveMode={isLiveMode}
+                  lastUpdatedUtc={forecast?.last_updated_utc}
+                  horizon={horizon}
+                  selectedGridId={selectedGridId}
+                  onSelectGridId={setSelectedGridId}
+                  watchlist={watchlist}
+                  onToggleWatchlist={toggleWatchlist}
+                  loading={loading}
+                />
+              )}
+
+              {activeTab === 'topk-watchlist' && (
+                <TopKWatchlistTab
+                  cells={forecast?.cells ?? []}
+                  issueDate={forecast?.issue_date ?? selectedDate}
+                  horizon={horizon}
+                  watchlist={watchlist}
+                  onToggleWatchlist={toggleWatchlist}
+                  onJumpToMap={handleJumpToMap}
+                />
+              )}
+
+              {activeTab === 'smoke-verify' && <SmokeVerifyTab />}
+              {activeTab === 'multi-verify' && <MultiSourceVerifyTab />}
+
+              {activeTab === 'real-fires' && <RealFireBacktestTab onJumpToMap={handleJumpToMap} />}
+
+              {activeTab === 'metrics' && <MetricsBenchmarkTab />}
+
+              {activeTab === 'glossary' && <GlossaryTab />}
+            </>
           )}
-
-          {shownTab === 'topk-watchlist' && (
-            <TopKWatchlistTab
-              cells={forecast?.cells ?? []}
-              issueDate={forecast?.issue_date ?? selectedDate}
-              horizon={horizon}
-              watchlist={watchlist}
-              onToggleWatchlist={toggleWatchlist}
-              onJumpToMap={handleJumpToMap}
-            />
-          )}
-
-          {shownTab === 'smoke-verify' && <SmokeVerifyTab />}
-          {shownTab === 'multi-verify' && <MultiSourceVerifyTab />}
-
-          {shownTab === 'real-fires' && <RealFireBacktestTab onJumpToMap={handleJumpToMap} />}
-
-          {shownTab === 'metrics' && <MetricsBenchmarkTab />}
-
-          {shownTab === 'glossary' && <GlossaryTab />}
         </main>
       </div>
+      <AccountDialog />
     </div>
   )
 }

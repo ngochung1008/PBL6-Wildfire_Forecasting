@@ -1,3 +1,4 @@
+import { notifySessionLost } from './account'
 import type {
   BacktestRealFiresResponse,
   CellDetailResponse,
@@ -23,6 +24,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     } catch {
       // ignore json parse error
     }
+    if (res.status === 401) notifySessionLost()
     throw new Error(detail)
   }
   return res.json() as Promise<T>

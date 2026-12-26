@@ -19,6 +19,8 @@ export type TabId =
   | 'real-fires'
   | 'metrics'
   | 'glossary'
+  | 'bookmarks'
+  | 'admin-users'
 
 export type ForecastHorizon = 'active' | '24h' | '48h' | '72h'
 

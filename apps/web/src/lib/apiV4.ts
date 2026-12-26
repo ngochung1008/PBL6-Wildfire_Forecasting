@@ -1,4 +1,5 @@
 // Client for the v4 API (/api/v4/*): as-of forecasts for leads 1..7 days, 0.05°/1 km layers, hotspots, hindcast, verification.
+import { notifySessionLost } from './account'
 
 export interface V4Cell {
   grid_id: string
@@ -332,6 +333,7 @@ async function getJson<T>(url: string): Promise<T> {
     } catch {
       // ignore
     }
+    if (res.status === 401) notifySessionLost()
     throw new Error(detail)
   }
   return res.json() as Promise<T>

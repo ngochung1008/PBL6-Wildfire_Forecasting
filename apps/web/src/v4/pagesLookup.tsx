@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowDownRight, ArrowUpRight, ExternalLink, MapPin, Search, Satellite } from 'lucide-react'
 import { apiV4, type LookupEvent, type LookupMeta, type LookupPlace, type LookupResult, type LookupTier, type LookupTierCounts } from '../lib/apiV4'
 import { MapCanvas, type MapCell, type MapPoint } from './MapCanvas'
-import { Card, Empty, LoadState, Seg, num, useFitRows, usePager } from './ui'
+import { Card, Empty, LoadState, Seg, num, pct, useFitRows, usePager } from './ui'
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V']
 const TIER: Record<string, { t: string; cls: string; help: string }> = {
@@ -298,10 +298,10 @@ function ModelTable({ r }: { r: LookupResult }) {
             <tr key={`${m.key}${l.lead}`} className={`whitespace-nowrap ${i === 0 ? 'border-t border-[#EEF2F7]' : ''}`}>
               <td className="py-[1px] font-semibold">{i === 0 ? m.release : ''}</td>
               <td title={`as-of ${l.as_of}`}>{l.lead} ngày</td>
-              <td className="font-mono-num">{(l.p * 100).toFixed(1)}%</td>
+              <td className="font-mono-num">{pct(l.p)}</td>
               <td className="font-mono-num">{num(l.rank)} <span className="text-[10.5px] text-[#64748B]">({l.pct}%)</span></td>
               <td className="font-mono-num">{num(l.rank_prov)}/{l.n_prov}</td>
-              <td><Chip cls={TIER[l.tier].cls} title={`${TIER[l.tier].help}. Ngưỡng của ô: ${(l.threshold * 100).toFixed(1)} %. Hôm đó cả nước có ${l.n_alerts_day} ô vượt ngưỡng.`}>{TIER[l.tier].t}</Chip></td>
+              <td><Chip cls={TIER[l.tier].cls} title={`${TIER[l.tier].help}. Ngưỡng của ô: ${pct(l.threshold)}. Hôm đó cả nước có ${l.n_alerts_day} ô vượt ngưỡng.`}>{TIER[l.tier].t}</Chip></td>
               <td className="font-mono-num">{l.best3x3_pct}%</td>
             </tr>
           )))}
@@ -327,7 +327,7 @@ function AltDates({ r }: { r: LookupResult }) {
           {a.rows.map((x) => (
             <tr key={x.date} className={`whitespace-nowrap ${x.offset === 0 ? 'bg-[#F8FAFC]' : ''}`}>
               <td className="py-[1px] font-mono-num">{x.date} <span className="text-[10.5px] text-[#64748B]">{x.offset === 0 ? 'ngày đăng' : `${x.offset} ngày`}</span></td>
-              <td className="font-mono-num">{(x.p * 100).toFixed(1)}%{x.alert ? <span className="ml-1 text-[10.5px] font-semibold text-red-700">vượt ngưỡng</span> : null}</td>
+              <td className="font-mono-num">{pct(x.p)}{x.alert ? <span className="ml-1 text-[10.5px] font-semibold text-red-700">vượt ngưỡng</span> : null}</td>
               <td className="font-mono-num">{x.pct}%</td>
               <td className="font-mono-num">{x.best3x3_pct}%</td>
               <td className="font-mono-num">{x.best_prov_pct}%</td>

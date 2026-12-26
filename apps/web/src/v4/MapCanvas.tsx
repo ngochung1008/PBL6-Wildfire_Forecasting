@@ -1,8 +1,9 @@
 // Bản đồ Leaflet lấp đầy khung cha (không cuộn trang). Các lớp được truyền qua props, vẽ lại khi props đổi.
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { BASEMAP_ATTRIBUTION, BASEMAP_LIGHT_LABELS_URL, BASEMAP_LIGHT_URL, DATA_ATTRIBUTION } from '../lib/basemap'
 import { RISK_COLORS, RISK_GRADIENT, RISK_LABELS, RISK_TEXT, type V4Hotspot } from '../lib/apiV4'
+import { MapTools } from './mapLayers'
 import { pct } from './ui'
 
 export interface MapCell {
@@ -81,7 +82,13 @@ export function hotspotPoints(points: V4Hotspot[]): MapPoint[] {
   })
 }
 
-export function MapCanvas({ cells = [], points = [], focus, height = '100%', legend }: {
+const NO_CELLS: MapCell[] = []
+
+export function MapCanvas({ cells = NO_CELLS, points = [], focus, height = '100%', legend, tools = false, province }: {
+  /** Bản đồ chính: có công tắc lớp, bấm chọn tỉnh, lưu điểm quan tâm. */
+  tools?: boolean
+  /** Tỉnh chọn từ bảng bên cạnh (chỉ dùng khi có `tools`). */
+  province?: { name: string } | null
   /** Chú giải nổi ở góc dưới trái bản đồ. */
   legend?: React.ReactNode
   cells?: MapCell[]
@@ -93,6 +100,8 @@ export function MapCanvas({ cells = [], points = [], focus, height = '100%', leg
   const map = useRef<L.Map | null>(null)
   const cellLayer = useRef<L.LayerGroup | null>(null)
   const pointLayer = useRef<L.LayerGroup | null>(null)
+  const [ready, setReady] = useState<L.Map | null>(null)
+  const [chipOpen, setChipOpen] = useState(false)
 
   useEffect(() => {
     if (!el.current || map.current) return
@@ -106,22 +115,25 @@ export function MapCanvas({ cells = [], points = [], focus, height = '100%', leg
       lp.style.pointerEvents = 'none'
     }
     L.tileLayer(BASEMAP_LIGHT_LABELS_URL, { pane: 'labels', maxZoom: 16 }).addTo(m)
-    const label = (text: string, lat: number, lon: number) =>
+    const label = (text: string, lat: number, lon: number, anchorY = 19) =>
       L.marker([lat, lon], {
-        icon: L.divIcon({ className: '', html: `<div class="sovereignty-label">${text}</div>`, iconSize: [180, 22], iconAnchor: [90, 11] }),
+        icon: L.divIcon({ className: '', html: `<div class="sovereignty-label">${text}</div>`, iconSize: [170, 38], iconAnchor: [85, anchorY] }),
         interactive: false,
       }).addTo(m)
-    label('QĐ. Hoàng Sa (Việt Nam)', 16.5, 112.0)
-    label('QĐ. Trường Sa (Việt Nam)', 10.0, 114.2)
+    // Nhãn cố định, không phụ thuộc lớp ranh giới tỉnh (dữ liệu OSM của Đà Nẵng không có đa giác Hoàng Sa).
+    label('QĐ. Hoàng Sa<small>TP. Đà Nẵng, Việt Nam</small>', 16.5, 112.0)
+    label('QĐ. Trường Sa<small>tỉnh Khánh Hòa, Việt Nam</small>', 10.4, 114.2, 38)
     cellLayer.current = L.layerGroup().addTo(m)
     pointLayer.current = L.layerGroup().addTo(m)
     map.current = m
+    setReady(m)
     // không chạy hiệu ứng lúc khởi tạo: rời trang giữa chừng thì Leaflet báo lỗi trên bản đồ đã gỡ
     m.fitBounds([[8.4, 102.1], [23.4, 109.6]], { animate: false })
     const ro = new ResizeObserver(() => m.invalidateSize())
     ro.observe(el.current)
     return () => {
       ro.disconnect()
+      setReady(null)
       m.remove()
       map.current = null
     }
@@ -174,8 +186,10 @@ export function MapCanvas({ cells = [], points = [], focus, height = '100%', leg
   return (
     <div className="relative w-full" style={{ height }}>
       <div ref={el} className="h-full w-full overflow-hidden rounded-xl" />
+      {tools && ready && <MapTools map={ready} cells={cells} province={province} onChip={setChipOpen} />}
       {legend && (
-        <div className="pointer-events-auto absolute bottom-6 left-2.5 z-[500] flex w-max max-w-[260px] flex-col gap-1.5 rounded-2xl border border-[#E5E7EB] bg-white/95 px-3 py-2.5 shadow-[0_8px_24px_-10px_rgba(17,24,39,0.25)] backdrop-blur-sm">
+        // Thẻ tỉnh đang mở ở phía trên: chú giải thu lại còn thang màu để hai khung không đè nhau.
+        <div className={`pointer-events-auto absolute bottom-6 left-2.5 z-[500] flex w-max max-w-[260px] flex-col gap-1.5 overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white/95 px-3 py-2.5 shadow-[0_8px_24px_-10px_rgba(17,24,39,0.25)] backdrop-blur-sm ${chipOpen ? 'max-h-[60px]' : ''}`}>
           {legend}
         </div>
       )}

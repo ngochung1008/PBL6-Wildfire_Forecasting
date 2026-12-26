@@ -1,16 +1,22 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   BookOpen,
   Camera,
   CalendarRange,
+  ChevronDown,
+  ChevronRight,
   ClipboardCheck,
   EyeOff,
   Flame,
   Gauge,
   Layers,
   LayoutDashboard,
+  ListOrdered,
+  Lock,
   Map as MapIcon,
+  MapPin,
   MapPinned,
+  MessageCircle,
   PanelLeftClose,
   PanelLeftOpen,
   Scale,
@@ -18,72 +24,45 @@ import {
   ShieldCheck,
   Table2,
   TriangleAlert,
+  Users,
   X,
 } from 'lucide-react'
 import type { TabId } from '../types/api'
 
 type Item = { id: TabId; label: string; icon: React.ComponentType<{ className?: string }> }
 
-/** Phiên bản mô hình. v3 không còn là mục riêng ở thanh bên: trang nào có bản v3 cùng chức năng thì chọn ở thanh đầu trang. */
-export type ModelVersion = 'v4' | 'v3'
-
-/** Trang v4 → trang v3 cùng chủ đề (cùng chức năng, mô hình cũ). */
-export const V3_EQUIVALENT: Partial<Record<TabId, TabId>> = {
-  'v4-overview': 'topk-watchlist',
-  'v4-forecast': 'tactical-map',
-  'v4-verify': 'metrics',
-  'v4-hindcast': 'real-fires',
-}
-
-export const VERSION_INFO: Record<ModelVersion, { label: string; desc: string }> = {
-  v4: { label: 'v5.0', desc: 'Mô hình hiện hành: dự báo 1–7 ngày, lưới 0,1° · 0,05° · 1 km, hiệu chỉnh xác suất' },
-  v3: { label: 'v3', desc: 'Mô hình cũ (lưu trữ): Multi-Modal Fusion 0,1°, Kênh A + 24/48/72 giờ, Conformal' },
-}
-
-/** Nhãn phiên bản: bản v4-API lấy số phát hành thật từ /api/v4/status (models/v4/meta.json), mặc định nhãn đóng gói sẵn. */
-export const versionLabel = (v: ModelVersion, release?: string | null) => (v === 'v4' && release ? release : VERSION_INFO[v].label)
-
-const GROUPS: Array<{ title: string; items: Item[] }> = [
-  {
-    title: 'Cảnh báo cháy rừng',
-    items: [
-      { id: 'v4-overview', label: 'Tổng quan hôm nay', icon: LayoutDashboard },
-      { id: 'v4-forecast', label: 'Dự báo 7 ngày', icon: CalendarRange },
-      { id: 'v4-hotspots', label: 'Điểm nhiệt vệ tinh', icon: Flame },
-      { id: 'v4-provinces', label: 'Theo tỉnh', icon: Table2 },
-    ],
-  },
-  {
-    title: 'Hai lựa chọn mô hình',
-    items: [
-      { id: 'v4-compare', label: 'Bản đồ đối chiếu 79 ngày', icon: MapIcon },
-      { id: 'v4-shared2', label: 'Đối chiếu shared2 & Kết hợp', icon: Layers },
-    ],
-  },
-  {
-    title: 'Kiểm định',
-    items: [
-      { id: 'v4-evaluation', label: 'Đánh giá mô hình', icon: ClipboardCheck },
-      { id: 'v4-evalmap', label: 'Bản đồ đánh giá', icon: MapPinned },
-      { id: 'v4-kiemlam', label: 'So với Kiểm lâm', icon: Scale },
-      { id: 'v4-verify', label: 'Kiểm chứng số liệu', icon: Gauge },
-      { id: 'v4-hindcast', label: 'Che dữ liệu (hindcast)', icon: EyeOff },
-      { id: 'v4-lookup', label: 'Tra cứu vụ cháy', icon: Search },
-      { id: 'v4-limits', label: 'Giới hạn của mô hình', icon: TriangleAlert },
-    ],
-  },
-  {
-    title: 'Xác minh hiện trường',
-    items: [
-      { id: 'multi-verify', label: 'Xác minh đa nguồn', icon: ShieldCheck },
-      { id: 'smoke-verify', label: 'Nhận diện khói (ảnh)', icon: Camera },
-    ],
-  },
-  {
-    title: 'Tham khảo',
-    items: [{ id: 'glossary', label: 'Giải thích thông số', icon: BookOpen }],
-  },
+const OPS: Item[] = [
+  { id: 'v4-overview', label: 'Tổng quan hôm nay', icon: LayoutDashboard },
+  { id: 'v4-forecast', label: 'Dự báo 7 ngày', icon: CalendarRange },
+  { id: 'v4-hotspots', label: 'Điểm nhiệt vệ tinh', icon: Flame },
+  { id: 'v4-provinces', label: 'Theo tỉnh', icon: Table2 },
+  { id: 'bookmarks', label: 'Điểm quan tâm', icon: MapPin },
+  { id: 'multi-verify', label: 'Xác minh đa nguồn', icon: ShieldCheck },
+  { id: 'smoke-verify', label: 'Nhận diện khói (ảnh)', icon: Camera },
+  { id: 'v4-lookup', label: 'Tra cứu vụ cháy', icon: Search },
+  { id: 'v4-limits', label: 'Giới hạn của mô hình', icon: TriangleAlert },
+  { id: 'glossary', label: 'Giải thích thông số', icon: BookOpen },
 ]
+const AUDIT: Item[] = [
+  { id: 'v4-evaluation', label: 'Đánh giá mô hình', icon: ClipboardCheck },
+  { id: 'v4-evalmap', label: 'Bản đồ đánh giá', icon: MapPinned },
+  { id: 'v4-kiemlam', label: 'So với Kiểm lâm', icon: Scale },
+  { id: 'v4-verify', label: 'Kiểm chứng số liệu', icon: Gauge },
+  { id: 'v4-hindcast', label: 'Che dữ liệu (hindcast)', icon: EyeOff },
+  { id: 'v4-compare', label: 'Bản đồ đối chiếu 79 ngày', icon: MapIcon },
+  { id: 'v4-shared2', label: 'Đối chiếu shared2 & Kết hợp', icon: Layers },
+  { id: 'admin-users', label: 'Quản trị tài khoản', icon: Users },
+]
+/** Mô hình cũ, giữ lại để đối chiếu. */
+const ARCHIVE: Item[] = [
+  { id: 'tactical-map', label: 'Bản đồ tác chiến', icon: MapIcon },
+  { id: 'topk-watchlist', label: 'Điều phối Top-K & theo dõi', icon: ListOrdered },
+  { id: 'metrics', label: 'Hiệu năng mô hình', icon: Gauge },
+  { id: 'real-fires', label: 'Đối chứng thực địa', icon: Flame },
+]
+const ADMIN_TABS = new Set<TabId>([...AUDIT, ...ARCHIVE].map((x) => x.id))
+/** Trang thuộc khu Kiểm định & Quản trị (backend chặn khi admin_gate = "required"). */
+export const isAdminTab = (id: TabId) => ADMIN_TABS.has(id)
 
 /** Phụ đề hiển thị dưới tiêu đề trang. */
 export const TAB_SUBTITLES: Partial<Record<TabId, string>> = {
@@ -102,6 +81,8 @@ export const TAB_SUBTITLES: Partial<Record<TabId, string>> = {
   'v4-limits': 'Mô hình yếu ở đâu: vụ cháy báo chí, miền Bắc, cháy mới bùng — và v5.0 đã sửa được gì',
   'multi-verify': 'Ảnh/webcam + vệ tinh + khí dung + dự báo: ≥ 2 nguồn độc lập mới kết luận',
   'smoke-verify': 'Nhận diện cột khói và lõi lửa trong ảnh camera/flycam',
+  bookmarks: 'Những nơi bạn muốn theo dõi, xem lại trên bản đồ',
+  'admin-users': 'Danh sách tài khoản, khoá và mở khoá',
   glossary: 'Từ điển chỉ số đánh giá, vật lý khí tượng rừng và quy chuẩn vận hành',
   'tactical-map': 'Mô hình v3: Kênh A thực tại + 24/48/72 giờ trên 2.793 ô 0,1°',
   'topk-watchlist': 'Mô hình v3: xếp hạng ô rủi ro, độ tin cậy Conformal, danh sách theo dõi riêng',
@@ -109,22 +90,14 @@ export const TAB_SUBTITLES: Partial<Record<TabId, string>> = {
   'real-fires': 'Mô hình v3: đối chứng hồi cứu với các vụ cháy rừng lớn 2023–2026',
 }
 
-const V3_LABELS: Partial<Record<TabId, string>> = {
-  'tactical-map': 'Bản đồ tác chiến',
-  'topk-watchlist': 'Điều phối Top-K & theo dõi',
-  metrics: 'Hiệu năng mô hình',
-  'real-fires': 'Đối chứng thực địa',
-}
-
-export function tabLabel(id: TabId): string {
-  for (const g of GROUPS) for (const it of g.items) if (it.id === id) return it.label
-  return V3_LABELS[id] ?? ''
-}
+export const tabLabel = (id: TabId) => [...OPS, ...AUDIT, ...ARCHIVE].find((x) => x.id === id)?.label ?? ''
 
 export const Sidebar: React.FC<{
   activeTab: TabId
   onSelectTab: (tab: TabId) => void
-  version: ModelVersion
+  onOpenChat: () => void
+  /** Khu Kiểm định & Quản trị đang cần đăng nhập Admin. */
+  locked: boolean
   release?: string | null
   /** Thu gọn còn cột biểu tượng 64 px (màn hình rộng). */
   collapsed: boolean
@@ -132,9 +105,37 @@ export const Sidebar: React.FC<{
   /** Điện thoại: thanh bên là ngăn kéo phủ lên trang. */
   mobileOpen: boolean
   onCloseMobile: () => void
-}> = ({ activeTab, onSelectTab, version, release, collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) => {
+}> = ({ activeTab, onSelectTab, onOpenChat, locked, release, collapsed, onToggleCollapsed, mobileOpen, onCloseMobile }) => {
   // Trên điện thoại luôn hiện đủ chữ (ngăn kéo rộng 260 px); thu gọn chỉ áp dụng từ md trở lên.
   const mini = collapsed && !mobileOpen
+  const inAdmin = isAdminTab(activeTab)
+  const [adminOpen, setAdminOpen] = useState(!locked)
+  useEffect(() => {
+    if (!locked || inAdmin) setAdminOpen(true)
+  }, [locked, inAdmin])
+
+  const row = (id: string, label: string, Icon: Item['icon'], active: boolean, onClick: () => void) => (
+    <button
+      key={id}
+      type="button"
+      onClick={() => {
+        onClick()
+        onCloseMobile()
+      }}
+      title={mini ? label : undefined}
+      aria-current={active ? 'page' : undefined}
+      className={`group relative flex w-full items-center gap-2.5 rounded-xl px-2.5 py-[6px] text-left text-[13px] transition-colors ${mini ? 'md:justify-center md:px-0' : ''} ${
+        active ? 'bg-[#ECF5F1] font-semibold text-[#0B3D2E]' : 'text-[#4B5563] hover:bg-[#F6F7F9] hover:text-[#1F2937]'
+      }`}
+    >
+      {active && <span className="absolute -left-2.5 bottom-1.5 top-1.5 w-[3px] rounded-r-full bg-[#0B3D2E]" />}
+      <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-[#FF6B35]' : 'text-[#6B7280] group-hover:text-[#4B5563]'}`} />
+      <span className={`leading-tight ${mini ? 'md:hidden' : ''}`}>{label}</span>
+    </button>
+  )
+  const items = (list: Item[]) => list.map((it) => row(it.id, it.label, it.icon, it.id === activeTab, () => onSelectTab(it.id)))
+  const heading = `px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#6B7280] ${mini ? 'md:hidden' : ''}`
+  const rule = mini && <div className="mx-auto my-1.5 hidden h-px w-6 bg-[#E5E7EB] md:block" />
   return (
     <>
       {mobileOpen && <div className="fixed inset-0 z-[1090] bg-[#1F2937]/40 md:hidden" onClick={onCloseMobile} aria-hidden />}
@@ -157,47 +158,28 @@ export const Sidebar: React.FC<{
           </button>
         </div>
         <nav className="scroll-slim min-h-0 flex-1 overflow-y-auto px-2.5 py-1">
-          {GROUPS.map((g) => (
-            <div key={g.title} className="mb-3">
-              <div className={`px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#9CA3AF] ${mini ? 'md:hidden' : ''}`}>{g.title}</div>
-              {mini && <div className="mx-auto mb-1 hidden h-px w-6 bg-[#EEF0F3] md:block" />}
-              {g.items.map((it) => {
-                const Icon = it.icon
-                const active = it.id === activeTab
-                return (
-                  <button
-                    key={it.id}
-                    type="button"
-                    onClick={() => {
-                      onSelectTab(it.id)
-                      onCloseMobile()
-                    }}
-                    title={mini ? it.label : undefined}
-                    aria-current={active ? 'page' : undefined}
-                    className={`group relative flex w-full items-center gap-2.5 rounded-xl py-[7px] text-left text-[13px] transition-colors ${
-                      mini ? 'md:justify-center md:px-0' : ''
-                    } px-2.5 ${
-                      active ? 'bg-[#ECF5F1] font-semibold text-[#0B3D2E]' : 'text-[#4B5563] hover:bg-[#F6F7F9] hover:text-[#1F2937]'
-                    }`}
-                  >
-                    {active && <span className="absolute -left-2.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#0B3D2E]" />}
-                    <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-[#FF6B35]' : 'text-[#9CA3AF] group-hover:text-[#4B5563]'}`} />
-                    <span className={`leading-tight ${mini ? 'md:hidden' : ''}`}>{it.label}</span>
-                    {version === 'v3' && V3_EQUIVALENT[it.id] && (
-                      <span
-                        title="Trang này có bản xem lại của mô hình v3 (lưu trữ, không phải mô hình đang dùng)"
-                        className={`ml-auto shrink-0 rounded-md px-1 text-[9px] font-bold leading-4 ${mini ? 'md:hidden' : ''} ${
-                          active ? 'bg-white text-[#0B3D2E]' : 'bg-[#F3F4F6] text-[#9CA3AF]'
-                        }`}
-                      >
-                        v3
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          ))}
+          <div className={heading}>Vận hành</div>
+          {items(OPS)}
+          {row('chat', 'Hỏi đáp', MessageCircle, false, onOpenChat)}
+          {rule}
+          <button
+            type="button"
+            onClick={() => setAdminOpen(!adminOpen)}
+            aria-expanded={adminOpen}
+            className={`mb-0.5 mt-2.5 flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1 text-left text-[10.5px] font-semibold uppercase tracking-[0.06em] text-[#4B5563] hover:bg-[#F6F7F9] ${mini ? 'md:hidden' : ''}`}
+          >
+            {locked && <Lock className="h-3 w-3 shrink-0" aria-label="Cần đăng nhập Admin" />}
+            Kiểm định &amp; Quản trị
+            {adminOpen ? <ChevronDown className="ml-auto h-3.5 w-3.5" /> : <ChevronRight className="ml-auto h-3.5 w-3.5" />}
+          </button>
+          {(adminOpen || mini) && (
+            <>
+              {items(AUDIT)}
+              {rule}
+              <div className={`mt-2 ${heading}`}>v3 lưu trữ</div>
+              {items(ARCHIVE)}
+            </>
+          )}
         </nav>
         <div className={`m-2.5 shrink-0 rounded-2xl bg-[#F6F7F9] px-3 py-2 text-[10.5px] leading-snug text-[#6B7280] ${mini ? 'md:hidden' : ''}`}>
           <div className="flex items-center gap-1.5 font-semibold text-[#0B3D2E]">
@@ -205,7 +187,7 @@ export const Sidebar: React.FC<{
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10B981] opacity-60 motion-reduce:hidden" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10B981]" />
             </span>
-            Đang dùng mô hình {versionLabel(version, release)}
+            Đang dùng mô hình {release ?? 'v5.0'}
           </div>
           Bản tin 18:30 hằng ngày (giờ VN)
         </div>
