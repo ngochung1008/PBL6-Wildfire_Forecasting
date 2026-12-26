@@ -116,7 +116,8 @@ export function MapCanvas({ cells = [], points = [], focus, height = '100%', leg
     cellLayer.current = L.layerGroup().addTo(m)
     pointLayer.current = L.layerGroup().addTo(m)
     map.current = m
-    m.fitBounds([[8.4, 102.1], [23.4, 109.6]])
+    // không chạy hiệu ứng lúc khởi tạo: rời trang giữa chừng thì Leaflet báo lỗi trên bản đồ đã gỡ
+    m.fitBounds([[8.4, 102.1], [23.4, 109.6]], { animate: false })
     const ro = new ResizeObserver(() => m.invalidateSize())
     ro.observe(el.current)
     return () => {

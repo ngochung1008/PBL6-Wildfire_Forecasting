@@ -346,7 +346,98 @@ const q = (o: Record<string, string | number | undefined | null>) => {
   return s ? `?${s}` : ''
 }
 
+// ───────── Bộ chuyển đổi mô hình (/api/v4/shared2/*) ─────────
+export type ModelKey = 'v5U' | 'X5s' | 'v50'
+export type WindowKey = '24h' | '48h' | '72h'
+export type LabelKey = 'L0' | 'LU'
+
+export interface ModelInfo {
+  key: ModelKey
+  option: 1 | 2
+  name: string
+  detail: string
+  label: LabelKey
+  probability: 'cumulative' | 'daily'
+  probability_vi: string
+  fold: string | null
+  limits: string[]
+  live: { status: 'ready' | 'stale_data' | 'invalid_file' | 'no_bulletin'; last_date: string | null; as_of: string | null; reason: string | null }
+}
+
+export interface ModelsResponse {
+  models: ModelInfo[]
+  archive: { from: string; to: string; days: Record<WindowKey, number>; snpp_lost_from: string }
+}
+
+export interface DayScore {
+  hits: number
+  precision: number | null
+  recall: number | null
+  hits_k: number
+  recall_k: number | null
+}
+
+/** Một mặt dự báo: mảng p / rank / level theo thứ tự ô của /shared2/grid. */
+export interface ModelDay {
+  source: 'archive' | 'live'
+  model: ModelKey
+  window: WindowKey
+  date: string
+  as_of: string
+  target_dates: string[]
+  label: LabelKey
+  converted: boolean
+  threshold: number
+  level_cuts: Record<string, number | null>
+  alerts: number
+  p: number[]
+  rank: number[]
+  level: number[]
+  truth: Record<LabelKey, number[]> | null
+  snpp_lost_days: string[]
+  budget_k: number
+  scores: Record<ModelKey, { alerts: number } & Record<LabelKey, DayScore>> | null
+}
+
+export interface GridCell { grid_id: string; lat: number; lon: number; province: string | null; region: string }
+
+export interface Diff { est: number; ci: [number, number] }
+type Verdict = { verdict: string }
+export type LadderKey = 'core' | 'v50' | 'L2' | 'v5U' | 'x5s' | 'u1' | 'v5U_pkl'
+export interface LadderRow { key: LadderKey; name: string; ap: Record<LabelKey, Record<WindowKey, number>>; r143: Record<LabelKey, Record<WindowKey, number>> }
+export interface UnionSet { key: string; name: string; cells_day: number; R: number; P: number; F1: number; R_new: number; P3x3: number; P_ci: [number, number] }
+export interface UnionBlock {
+  sets: UnionSet[]
+  tier3_minus_next_dP: Diff
+  matched: Record<'OR' | 'AND', { cells_day: number; R_set: number; R_A: number; dR: Diff; dP: Diff }>
+  fixedK: Array<{ K: number; R_A: number; R_B: number; OR: Diff; AND: Diff; blend_logit: Diff & { w: number }; blend_rank: Diff & { w: number } }>
+}
+export interface Shared2Summary {
+  period: { from: string; to: string; days: Record<WindowKey, number>; snpp_lost_from: string }
+  seed: number
+  ladder79: LadderRow[]
+  ladder49: LadderRow[]
+  main24: Array<{ key: LadderKey; name: string } & Record<LabelKey, { ap: number; roc: number; R143: number; R143_new: number }>>
+  boot24: Array<{ pair: string; name: string; label: LabelKey; ap: Diff; roc: Diff; R143: Diff; R143_new: Diff } & Verdict>
+  boot48_72: Array<{ pair: string; name: string; label: LabelKey; '48h': Diff & Verdict; '72h': Diff & Verdict }>
+  label_counts24: Record<LabelKey, { n_pos: number; base: number; n_new: number; days_new: number }>
+  snpp: {
+    groups: Record<'con' | 'mat', { days: number; from: string; to: string; base: Record<LabelKey, number> }>
+    rows: Array<{ key: LadderKey; name: string; ap: Record<LabelKey, { con: number; mat: number }> }>
+    boot: Array<{ pair: string; name: string; label: LabelKey; con: Diff & Verdict; mat: Diff & Verdict }>
+  }
+  union: Record<WindowKey, Record<'v5U' | 'X5s', Record<LabelKey, UnionBlock>>>
+  union_snpp: Array<{ model: 'v5U' | 'X5s'; group: 'con' | 'mat'; label: LabelKey; OR: Diff; AND: Diff; P_tier3: number; P_next: number; A_minus_B_143: Diff }>
+  limits: Array<{ title: string; text: string }>
+}
+
 export const apiV4 = {
+  models: () => getJson<ModelsResponse>('/api/v4/shared2/models'),
+  modelGrid: () => getJson<{ n: number; cells: GridCell[] }>('/api/v4/shared2/grid'),
+  modelDay: (model: ModelKey, date: string, window: WindowKey) => getJson<ModelDay>(`/api/v4/shared2/day${q({ model, date, window })}`),
+  shared2Live: (model: 'v5U' | 'X5s', window: WindowKey) =>
+    getJson<ModelInfo['live'] & { forecast: ModelDay | null }>(`/api/v4/shared2/live${q({ model, window })}`),
+  shared2Summary: () => getJson<Shared2Summary>('/api/v4/shared2/summary'),
   status: () => getJson<V4StatusResponse>('/api/v4/status'),
   forecast: (lead: number, asOf?: string) => getJson<V4ForecastResponse>(`/api/v4/forecast${q({ lead, as_of: asOf })}`),
   forecast005: (lead: number, asOf?: string) =>

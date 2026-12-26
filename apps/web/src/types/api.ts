@@ -10,6 +10,8 @@ export type TabId =
   | 'v4-limits'
   | 'v4-evaluation'
   | 'v4-evalmap'
+  | 'v4-compare'
+  | 'v4-shared2'
   | 'tactical-map'
   | 'topk-watchlist'
   | 'smoke-verify'

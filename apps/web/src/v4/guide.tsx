@@ -21,6 +21,32 @@ const HOTSPOT_NOTE =
   'Điểm nhiệt vệ tinh (chấm tròn) là chỗ vệ tinh NASA ĐÃ đo thấy nóng bất thường: chấm đen = 0–12 giờ trước, xám = 12–24 giờ, xám nhạt = cũ hơn, chấm cam viền trắng = lửa mạnh (FRP ≥ 20 MW). Đây là quan sát, không phải dự báo, và chưa ai xác minh tại chỗ.'
 
 export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
+  'v4-compare': {
+    purpose: 'Xem shared2 (Lựa chọn 1) và v5.0 + NWP (Lựa chọn 2) dự báo gì cho cùng một ngày, rồi đối chiếu với ô cháy thật.',
+    who: 'Hội đồng và nhóm phát triển muốn so hai mô hình trên cùng dữ liệu.',
+    areas: [
+      { name: 'Bộ chuyển đổi mô hình', text: 'Lựa chọn 1 là shared2: v5U (nhẹ) hoặc X5s (18 mô hình con: 2 LightGBM cho mỗi khung giờ, 9 CNN và 3 GNN dùng chung). Lựa chọn 2 là v5.0 + NWP. Đổi lựa chọn thì bản đồ, thang màu, danh sách ô và điểm số đổi theo.' },
+      { name: 'Thanh chọn ngày', text: '79 ngày từ 23/09 đến 10/12/2026, là các ngày cả hai mô hình đều chưa từng học. Phần màu vàng là 38 ngày mất vệ tinh S-NPP. Khung 24, 48, 72 giờ tính từ ngày đã chọn.' },
+      { name: 'Bản đồ', text: 'Ô vuông là dự báo, màu theo ngưỡng riêng của mô hình đang xem. Chấm đen là ô cháy thật theo nhãn L0, chấm trắng viền đen là ô chỉ có ở nhãn LU.' },
+      { name: 'Điểm số và danh sách ô', text: 'Ba mô hình được chấm bằng cùng một nhãn (L0 hoặc LU). Cột "Recall 143 ô" cho mỗi mô hình báo cùng số ô nên so được ngang nhau. Danh sách là 143 ô rủi ro cao nhất.' },
+    ],
+    cautions: [
+      'Đây là ngày đã qua, không phải dự báo hôm nay. Thời tiết dự báo được mô phỏng từ thời tiết thật cộng sai số dự báo.',
+      'Hai mô hình có nhãn và ngưỡng khác nhau: cùng màu không có nghĩa là cùng xác suất.',
+      'Kết quả một ngày dao động mạnh. Muốn kết luận hãy xem bảng 79 ngày ở trang "Đối chiếu shared2 & Kết hợp".',
+    ],
+  },
+  'v4-shared2': {
+    purpose: 'Cho biết shared2 hơn v5.0 + NWP bao nhiêu, phần nào chắc chắn, và vì sao web không gộp hai mô hình thành một cảnh báo chung.',
+    who: 'Hội đồng và nhóm phát triển.',
+    areas: [
+      { name: '1. Bậc thang mô hình', text: 'PR-AUC và recall từ v5.0 lõi, v5.0 + NWP, L2, v5U đến X5s; kèm mức tăng của từng bước và khoảng tin cậy 95 %.' },
+      { name: '2. Trước và sau khi mất S-NPP', text: 'Tách 41 ngày còn đủ hai vệ tinh và 38 ngày chỉ còn NOAA-20.' },
+      { name: '3. Hợp, Giao, ba tầng', text: 'Thử gộp cảnh báo của hai mô hình. Khi cho hai bên báo cùng số ô, gộp không tốt hơn shared2 đứng một mình.' },
+      { name: '4. Giới hạn của phép so', text: 'Những điểm hai mô hình không ngang nhau: dữ liệu học, nhãn, mùa, vệ tinh.' },
+    ],
+    cautions: ['79 ngày này rơi vào tháng 9–12, chưa có cao điểm tháng 3–4.', 'Không dùng các bảng này để chọn hay chỉnh mô hình: đây là dữ liệu kiểm tra.'],
+  },
   'v4-overview': {
     purpose: 'Cho biết trong một màn hình: ngày mai ở đâu nguy cơ cháy rừng cao, 7 ngày tới ra sao, và vệ tinh đang thấy gì.',
     who: 'Lãnh đạo, cán bộ trực PCCCR xem mỗi sáng hoặc sau bản tin 18:30 hằng ngày.',
@@ -41,6 +67,7 @@ export const PAGE_GUIDES: Partial<Record<TabId, PageGuideContent>> = {
     purpose: 'Xem chi tiết dự báo nguy cơ cháy từng ngày trong 7 ngày tới, tới mức ô 0,05° (~5,5 km) hoặc điểm ảnh 1 km.',
     who: 'Cán bộ kỹ thuật, kiểm lâm địa bàn lập kế hoạch tuần tra.',
     areas: [
+      { name: 'Bộ chuyển đổi mô hình', text: 'Trang này hiển thị v5.0 + NWP (Lựa chọn 2). Lựa chọn 1 (shared2) chỉ hiện dự báo khi có bản tin mới; hiện dữ liệu của nó dừng ở 10/12/2026 và chỉ xem được ở trang Bản đồ đối chiếu 79 ngày.' },
       { name: 'Thanh chọn ngày', text: 'Bấm một ngày để xem dự báo ngày đó. Số dưới mỗi ngày là số ô cảnh báo.' },
       { name: 'Ô 0,1° / Ô 0,05°', text: 'Đổi độ mịn lưới. Lưới 0,05° chi tiết hơn nhưng bất định hơn.' },
       { name: 'Hiện cả mức thấp / Điểm ảnh 1 km', text: 'Hiện thêm ô mức Thấp; hoặc các điểm ảnh 1 km rủi ro nhất bên trong ô, để biết nên đi tới đâu.' },

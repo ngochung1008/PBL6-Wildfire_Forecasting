@@ -182,7 +182,7 @@ function Waiting({ server }: { server: Server['s'] }) {
   )
 }
 
-export default function ChatDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function ChatDrawer({ open, onClose, v50Note = false }: { open: boolean; onClose: () => void; /** Người dùng đang chọn shared2: nhắc rằng trợ lý chỉ dùng v5.0. */ v50Note?: boolean }) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [text, setText] = useState('')
   const [server, setServer] = useState<Server>({ s: 'waking' })
@@ -280,6 +280,8 @@ export default function ChatDrawer({ open, onClose }: { open: boolean; onClose: 
           <X className="h-5 w-5" />
         </button>
       </header>
+
+      {v50Note && <p className="shrink-0 border-b border-[#FCD34D] bg-[#FFFBEB] px-3.5 py-1.5 text-[12px] leading-snug text-[#78350F]">Trợ lý trả lời bằng số liệu của <b>v5.0</b>, không dùng shared2.</p>}
 
       <div className="scroll-slim min-h-0 flex-1 space-y-3 overflow-y-auto px-3.5 py-3" aria-live="polite">
         {turns.length === 0 && (

@@ -230,6 +230,8 @@ scratch/
 !storage/**/.gitkeep
 
 *.npz
+# Gói dự đoán 79 ngày cho web (scripts/shared2_build_web_pack.py, ~3 MB): trang đối chiếu mô hình cần file này
+!reports/shared2/predictions_79d.npz
 ml_pipeline.zip
 hh/
 

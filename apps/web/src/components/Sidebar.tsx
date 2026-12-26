@@ -7,7 +7,9 @@ import {
   EyeOff,
   Flame,
   Gauge,
+  Layers,
   LayoutDashboard,
+  Map as MapIcon,
   MapPinned,
   PanelLeftClose,
   PanelLeftOpen,
@@ -52,6 +54,13 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
     ],
   },
   {
+    title: 'Hai lựa chọn mô hình',
+    items: [
+      { id: 'v4-compare', label: 'Bản đồ đối chiếu 79 ngày', icon: MapIcon },
+      { id: 'v4-shared2', label: 'Đối chiếu shared2 & Kết hợp', icon: Layers },
+    ],
+  },
+  {
     title: 'Kiểm định',
     items: [
       { id: 'v4-evaluation', label: 'Đánh giá mô hình', icon: ClipboardCheck },
@@ -80,6 +89,8 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
 export const TAB_SUBTITLES: Partial<Record<TabId, string>> = {
   'v4-overview': 'Bức tranh nguy cơ cháy rừng toàn quốc cho ngày mai và 7 ngày tới',
   'v4-forecast': 'Bản đồ dự báo từng ngày, lưới 0,1° / 0,05° và điểm ảnh 1 km',
+  'v4-compare': 'Xem v5U, X5s và v5.0 + NWP trên cùng ngày, cạnh ô cháy thật',
+  'v4-shared2': 'Bảng so shared2 với v5.0 + NWP, và vì sao không gộp hai mô hình',
   'v4-hotspots': 'Điểm cháy vệ tinh NASA VIIRS/MODIS 12–72 giờ qua',
   'v4-provinces': '34 tỉnh × 7 ngày: số ô cảnh báo và cấp Nesterov (Kiểm lâm mô phỏng)',
   'v4-kiemlam': 'Cùng diện tích cảnh báo: mô hình bắt được bao nhiêu ô điểm nhiệt so với Kiểm lâm mô phỏng (Nesterov)',
@@ -171,7 +182,7 @@ export const Sidebar: React.FC<{
                   >
                     {active && <span className="absolute -left-2.5 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#0B3D2E]" />}
                     <Icon className={`h-[18px] w-[18px] shrink-0 ${active ? 'text-[#FF6B35]' : 'text-[#9CA3AF] group-hover:text-[#4B5563]'}`} />
-                    <span className={`truncate ${mini ? 'md:hidden' : ''}`}>{it.label}</span>
+                    <span className={`leading-tight ${mini ? 'md:hidden' : ''}`}>{it.label}</span>
                     {version === 'v3' && V3_EQUIVALENT[it.id] && (
                       <span
                         title="Trang này có bản xem lại của mô hình v3 (lưu trữ, không phải mô hình đang dùng)"
