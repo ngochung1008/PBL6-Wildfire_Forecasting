@@ -17,5 +17,5 @@ export const BASEMAP_LIGHT_LABELS_URL =
 export const BASEMAP_IMAGERY_URL =
   env.VITE_BASEMAP_IMAGERY_URL ?? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
 export const BASEMAP_ATTRIBUTION = env.VITE_BASEMAP_ATTRIBUTION ?? 'Tiles &copy; Esri'
-// Ranh giới tỉnh và lớp phủ dùng dữ liệu OpenStreetMap (ODbL) → luôn ghi nguồn.
-export const DATA_ATTRIBUTION = 'Ranh giới tỉnh &copy; OpenStreetMap contributors (ODbL)'
+// Ranh giới tỉnh, khu bảo tồn lấy từ OpenStreetMap (ODbL); lớp cây che phủ và đường bờ từ ESA WorldCover → luôn ghi nguồn.
+export const DATA_ATTRIBUTION = '&copy; OpenStreetMap contributors (ODbL) | &copy; ESA WorldCover 10 m (CC BY 4.0)'

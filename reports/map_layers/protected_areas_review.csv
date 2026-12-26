@@ -1,0 +1,73 @@
+﻿osm_id,osm_type,loai,ten,dien_tich_km2,tinh_giao_nhau,nguon_ten,can_soat,ly_do,lien_ket_osm
+7039289,relation,Vườn quốc gia,Vườn quốc gia Phong Nha - Kẻ Bàng,"1194,0",Quảng Trị,name:vi,không,,https://www.openstreetmap.org/relation/7039289
+15882231,relation,Vườn quốc gia,Vườn quốc gia Yok Đôn,"1126,2",Đắk Lắk; Lâm Đồng,name,không,,https://www.openstreetmap.org/relation/15882231
+4424412,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên - văn hóa Đồng Nai,"984,8",Đồng Nai,name,không,,https://www.openstreetmap.org/relation/4424412
+7143215,relation,Vườn quốc gia,Vườn quốc gia Pù Mát,"954,3",Nghệ An,name:vi,không,,https://www.openstreetmap.org/relation/7143215
+17140360,relation,Vườn quốc gia,Vườn quốc gia Sông Thanh,"774,3",Đà Nẵng,name,không,,https://www.openstreetmap.org/relation/17140360
+7143312,relation,Vườn quốc gia,Vườn quốc gia Bidoup Núi Bà,"726,6",Lâm Đồng,name:vi,không,,https://www.openstreetmap.org/relation/7143312
+7090891,relation,Vườn quốc gia,Vườn quốc gia Cát Tiên,"712,9",Đồng Nai; Lâm Đồng,name:vi,không,,https://www.openstreetmap.org/relation/7090891
+17144213,relation,Vườn quốc gia,Vườn quốc gia Vũ Quang,"625,6",Hà Tĩnh,name,không,,https://www.openstreetmap.org/relation/17144213
+7143899,relation,Vườn quốc gia,Vườn quốc gia Chư Yang Sin,"590,2",Đắk Lắk,name:vi,không,,https://www.openstreetmap.org/relation/7143899
+15885367,relation,Vườn quốc gia,Vườn quốc gia Chư Mom Ray,"558,4",Quảng Ngãi,name,không,,https://www.openstreetmap.org/relation/15885367
+17356384,relation,Khu bảo tồn,Vườn quốc gia Mường Nhé,"470,7",Điện Biên,name,có,loại trong shapefile khác với tên,https://www.openstreetmap.org/relation/17356384
+17368409,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Pù Huống,"422,5",Nghệ An,name,không,,https://www.openstreetmap.org/relation/17368409
+7144438,relation,Vườn quốc gia,Vườn quốc gia Kon Ka Kinh,"418,8",Gia Lai,name,không,,https://www.openstreetmap.org/relation/7144438
+17341287,relation,Khu bảo tồn,Khu dự trữ thiên nhiên Phong Điền,"412,4",Huế,name,không,,https://www.openstreetmap.org/relation/17341287
+17344722,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Đakrông,"377,0",Quảng Trị,name,không,,https://www.openstreetmap.org/relation/17344722
+17331301,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Ngọc Linh,"376,5",Quảng Ngãi,name,không,,https://www.openstreetmap.org/relation/17331301
+7122565,relation,Vườn quốc gia,Vườn quốc gia Bạch Mã,"374,6",Huế; Đà Nẵng,name:vi,không,,https://www.openstreetmap.org/relation/7122565
+17361701,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Kẻ Gỗ,"359,6",Hà Tĩnh,name,không,,https://www.openstreetmap.org/relation/17361701
+17366074,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Pù Hoạt,"345,5",Nghệ An,name,không,,https://www.openstreetmap.org/relation/17366074
+8369766,relation,Vườn quốc gia,Vườn quốc gia Tam Đảo,"327,0",Phú Thọ; Thái Nguyên; Tuyên Quang,name,không,,https://www.openstreetmap.org/relation/8369766
+7145523,relation,Vườn quốc gia,Vườn quốc gia Lò Gò - Xa Mát,"299,3",Tây Ninh,name,không,,https://www.openstreetmap.org/relation/7145523
+15835921,relation,Vườn quốc gia,Vườn quốc gia Phú Quốc,"295,0",An Giang,name:vi,không,,https://www.openstreetmap.org/relation/15835921
+7144302,relation,Vườn quốc gia,Vườn quốc gia Hoàng Liên,"291,2",Lào Cai; Lai Châu,name:vi,không,,https://www.openstreetmap.org/relation/7144302
+17353323,relation,Vườn quốc gia,Vườn quốc gia Xuân Liên,"286,8",Thanh Hóa,name,không,,https://www.openstreetmap.org/relation/17353323
+17326448,relation,Khu bảo tồn,Vườn quốc gia Ea Sô,"275,0",Đắk Lắk,name,có,loại trong shapefile khác với tên,https://www.openstreetmap.org/relation/17326448
+13129586,relation,Khu bảo tồn,Rừng đặc dụng Bà Nà - Núi Chúa,"272,2",Đà Nẵng,name,không,,https://www.openstreetmap.org/relation/13129586
+15835262,relation,Vườn quốc gia,Vườn quốc gia Bù Gia Mập,"257,4",Đồng Nai,name,không,,https://www.openstreetmap.org/relation/15835262
+17347904,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Bắc Hướng Hóa,"243,2",Quảng Trị,name,không,,https://www.openstreetmap.org/relation/17347904
+7145765,relation,Vườn quốc gia,Vườn quốc gia Núi Chúa,"241,1",Khánh Hòa,name:vi,không,,https://www.openstreetmap.org/relation/7145765
+17086422,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Núi Ông,"239,2",Lâm Đồng,name,không,,https://www.openstreetmap.org/relation/17086422
+17369342,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Pù Hu,"233,7",Thanh Hóa,name,không,,https://www.openstreetmap.org/relation/17369342
+15882261,relation,Vườn quốc gia,Vườn quốc gia Cúc Phương,"224,3",Ninh Bình; Phú Thọ; Thanh Hóa,name:vi,không,,https://www.openstreetmap.org/relation/15882261
+17348220,relation,Khu bảo tồn,Khu dự trữ thiên nhiên Động Châu - Khe Nước Trong,"223,7",Quảng Trị,name,không,,https://www.openstreetmap.org/relation/17348220
+15884619,relation,Vườn quốc gia,Vườn quốc gia Tà Đùng,"209,3",Lâm Đồng,name,không,,https://www.openstreetmap.org/relation/15884619
+17189873,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Hòn Bà,"197,5",Khánh Hòa,name,không,,https://www.openstreetmap.org/relation/17189873
+7145864,relation,Vườn quốc gia,Vườn quốc gia Phước Bình,"196,0",Khánh Hòa,name,không,,https://www.openstreetmap.org/relation/7145864
+19092525,relation,Khu bảo tồn,Khu bảo tồn biển tỉnh Cà Mau,"182,1",Cà Mau,name:vi,không,,https://www.openstreetmap.org/relation/19092525
+1371053456,way,Vườn quốc gia,Vườn quốc gia Bái Tử Long,"181,6",Quảng Ninh,name,không,,https://www.openstreetmap.org/way/1371053456
+17369040,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Pù Luông,"178,5",Thanh Hóa,name,không,,https://www.openstreetmap.org/relation/17369040
+1182219451,way,Khu bảo tồn,Khu bảo tồn biển Bạch Long Vĩ,"174,9",Hải Phòng,name,không,,https://www.openstreetmap.org/way/1182219451
+15979700,relation,Vườn quốc gia,Vườn quốc gia Cát Bà,"173,7",Hải Phòng; Quảng Ninh,name,không,,https://www.openstreetmap.org/relation/15979700
+17323833,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Nam Nung,"156,2",Lâm Đồng,name,không,,https://www.openstreetmap.org/relation/17323833
+17167874,relation,Vườn quốc gia,Vườn quốc gia Xuân Sơn,"156,2",Phú Thọ,name,không,,https://www.openstreetmap.org/relation/17167874
+17330589,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Kon Chư Răng,"155,3",Gia Lai,name,không,,https://www.openstreetmap.org/relation/17330589
+17351494,relation,Khu bảo tồn,Khu bảo tồn Sao la Huế,"154,5",Huế,name,không,,https://www.openstreetmap.org/relation/17351494
+17146277,relation,Vườn quốc gia,Vườn quốc gia Bến En,"141,3",Thanh Hóa,name,không,,https://www.openstreetmap.org/relation/17146277
+17357502,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Tây Yên Tử,"139,1",Bắc Ninh,name,không,,https://www.openstreetmap.org/relation/17357502
+17167371,relation,Vườn quốc gia,Vườn quốc gia Du Già - Cao nguyên đá Đồng Văn,"133,6",Tuyên Quang,name,không,,https://www.openstreetmap.org/relation/17167371
+1375825874,way,Khu bảo tồn,Khu bảo tồn thiên nhiên đất ngập nước Tiền Hải,"124,8",Hưng Yên,name,không,,https://www.openstreetmap.org/way/1375825874
+1238122735,way,Khu bảo tồn,Khu bảo tồn thiên nhiên Cù Lao Chàm,"114,3",Đà Nẵng,name,không,,https://www.openstreetmap.org/way/1238122735
+17152249,relation,Vườn quốc gia,Vườn quốc gia Phja Oắc - Phja Đén,"110,6",Cao Bằng,name,không,,https://www.openstreetmap.org/relation/17152249
+7139210,relation,Vườn quốc gia,Vườn quốc gia Mũi Cà Mau,"110,0",Cà Mau,name,không,,https://www.openstreetmap.org/relation/7139210
+17148894,relation,Vườn quốc gia,Vườn quốc gia Ba Vì,"108,8",Hà Nội; Phú Thọ,name,không,,https://www.openstreetmap.org/relation/17148894
+17189463,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Bình Châu - Phước Bửu,"107,5",Hồ Chí Minh,name,không,,https://www.openstreetmap.org/relation/17189463
+7110785,relation,Vườn quốc gia,Vườn quốc gia Ba Bể,"103,7",Thái Nguyên,name:vi,không,,https://www.openstreetmap.org/relation/7110785
+15805643,relation,Vườn quốc gia,Vườn quốc gia U Minh Hạ,"85,3",Cà Mau,name,không,,https://www.openstreetmap.org/relation/15805643
+17189462,relation,Khu bảo tồn,Khu dự trữ thiên nhiên Tà Kóu,"84,0",Lâm Đồng,name,không,,https://www.openstreetmap.org/relation/17189462
+7138178,relation,Vườn quốc gia,Vườn quốc gia U Minh Thượng,"79,9",An Giang,name:vi,không,,https://www.openstreetmap.org/relation/7138178
+15678007,relation,Khu bảo tồn,Khu dự trữ sinh quyển rừng ngập mặn Cần Giờ,"79,8",Hồ Chí Minh,name,không,,https://www.openstreetmap.org/relation/15678007
+7146562,relation,Vườn quốc gia,Vườn quốc gia Tràm Chim,"71,3",Đồng Tháp,name:vi,không,,https://www.openstreetmap.org/relation/7146562
+15981082,relation,Khu bảo tồn,Khu bảo tồn biển Cô Tô - Đảo Trần,"70,9",Quảng Ninh,name:vi,không,,https://www.openstreetmap.org/relation/15981082
+7128004,relation,Vườn quốc gia,Vườn quốc gia Xuân Thủy,"69,9",Ninh Bình,name,không,,https://www.openstreetmap.org/relation/7128004
+7144054,relation,Vườn quốc gia,Vườn quốc gia Côn Đảo,"60,7",Hồ Chí Minh,name,không,,https://www.openstreetmap.org/relation/7144054
+7055216,relation,Khu bảo tồn,Rừng đặc dụng Sơn Trà,"40,8",Đà Nẵng,name,không,,https://www.openstreetmap.org/relation/7055216
+13552106,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên đất ngập nước Vân Long,"29,3",Ninh Bình,name,không,,https://www.openstreetmap.org/relation/13552106
+17189465,relation,Khu bảo tồn,Khu bảo tồn thiên nhiên Lung Ngọc Hoàng,"27,2",Cần Thơ,name:vi,không,,https://www.openstreetmap.org/relation/17189465
+17189466,relation,Khu bảo tồn,Khu bảo tồn đất ngập nước Láng Sen,"19,5",Tây Ninh,name,không,,https://www.openstreetmap.org/relation/17189466
+1383780581,way,Khu bảo tồn,Khu bảo tồn thiên nhiên đất ngập nước Thái Thụy,"15,7",Hưng Yên,name,không,,https://www.openstreetmap.org/way/1383780581
+17377962,relation,Khu bảo tồn,Khu bảo tồn dược liệu Đồng Tháp Mười,"9,5",Tây Ninh,name,không,,https://www.openstreetmap.org/relation/17377962
+1179808080,way,Khu bảo tồn,Chưa rõ tên (OSM 1179808080),"1,3",Cà Mau,không có,có,chưa có tên trên OSM,https://www.openstreetmap.org/way/1179808080
+17189464,relation,Khu bảo tồn,Vườn chim Bạc Liêu,"1,1",Cà Mau,name:vi,không,,https://www.openstreetmap.org/relation/17189464
+1222438335,way,Khu bảo tồn,Khu bảo tồn sinh thái Đồng Tháp Mười,"1,0",Đồng Tháp,name,không,,https://www.openstreetmap.org/way/1222438335

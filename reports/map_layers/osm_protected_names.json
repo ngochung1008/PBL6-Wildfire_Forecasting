@@ -1,0 +1,1590 @@
+{
+ "fetched_at": "2026-12-26",
+ "osm_base": "2026-12-26T16:30:48Z",
+ "license": "© OpenStreetMap contributors (ODbL)",
+ "elements": [
+  {
+   "type": "way",
+   "id": 4424412,
+   "center": {
+    "lat": 48.2088266,
+    "lon": 16.2896561
+   },
+   "tags": {
+    "name": "Kallinagasse"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7039289,
+   "center": {
+    "lat": 52.3275707,
+    "lon": 5.1155238
+   },
+   "tags": {
+    "name": "Flevolaan"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7055216,
+   "center": {
+    "lat": 52.0293704,
+    "lon": 5.0846825
+   },
+   "tags": {
+    "name": "Noordstedeweg"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7122565,
+   "center": {
+    "lat": 50.82571,
+    "lon": 5.72639
+   },
+   "tags": {
+    "name": "Hogeborg"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7139210,
+   "center": {
+    "lat": 51.2773003,
+    "lon": 5.5709671
+   },
+   "tags": {
+    "name": "Waalstraat"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7143312,
+   "center": {
+    "lat": 51.4897507,
+    "lon": 5.6819798
+   },
+   "tags": {
+    "name": "Rembrandtlaan"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7144054,
+   "center": {
+    "lat": 51.4892118,
+    "lon": 5.6587799
+   },
+   "tags": {
+    "name": "Binderen"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7144302,
+   "center": {
+    "lat": 51.4871441,
+    "lon": 5.6624113
+   },
+   "tags": {
+    "name": "Uiverlaan"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7144438,
+   "center": {
+    "lat": 51.505344,
+    "lon": 5.6383523
+   },
+   "tags": {
+    "name": "De Trompetter"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7145523,
+   "center": {
+    "lat": 51.4654596,
+    "lon": 5.6326893
+   },
+   "tags": {
+    "name": "Jadestraat"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7145765,
+   "center": {
+    "lat": 51.460788,
+    "lon": 5.6319291
+   },
+   "tags": {
+    "name": "Hoofdstraat"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7145864,
+   "center": {
+    "lat": 51.4234745,
+    "lon": 5.640657
+   },
+   "tags": {
+    "name": "Hogeweg"
+   }
+  },
+  {
+   "type": "way",
+   "id": 7146562,
+   "center": {
+    "lat": 51.5491303,
+    "lon": 5.6971562
+   },
+   "tags": {
+    "name": "Esrand"
+   }
+  },
+  {
+   "type": "way",
+   "id": 13129586,
+   "center": {
+    "lat": 38.4779484,
+    "lon": -100.4628453
+   },
+   "tags": {
+    "name": "East Oak Street"
+   }
+  },
+  {
+   "type": "way",
+   "id": 13552106,
+   "center": {
+    "lat": 34.9287896,
+    "lon": -89.3195462
+   },
+   "tags": {
+    "name": "Gray's Drive"
+   }
+  },
+  {
+   "type": "way",
+   "id": 15835921,
+   "center": {
+    "lat": 42.58202,
+    "lon": -91.78976
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 15882231,
+   "center": {
+    "lat": 40.838997,
+    "lon": -93.8169905
+   },
+   "tags": {
+    "name": "210th Avenue"
+   }
+  },
+  {
+   "type": "way",
+   "id": 15882261,
+   "center": {
+    "lat": 40.913206,
+    "lon": -91.1470574
+   },
+   "tags": {
+    "name": "160th Street"
+   }
+  },
+  {
+   "type": "way",
+   "id": 15884619,
+   "center": {
+    "lat": 42.5399288,
+    "lon": -90.911588
+   },
+   "tags": {
+    "name": "Hannan Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 15885367,
+   "center": {
+    "lat": 42.4398619,
+    "lon": -90.819664
+   },
+   "tags": {
+    "alt_name": "Highway 20",
+    "name": "Access Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 15981082,
+   "center": {
+    "lat": 43.074762,
+    "lon": -95.7417235
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 17086422,
+   "center": {
+    "lat": 39.5877805,
+    "lon": -105.1001864
+   },
+   "tags": {
+    "name": "South Flower Court"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17146277,
+   "center": {
+    "lat": 39.6009011,
+    "lon": -106.0037309
+   },
+   "tags": {
+    "name": "Tally Ho Court"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17148894,
+   "center": {
+    "lat": 39.0605456,
+    "lon": -105.143198
+   },
+   "tags": {
+    "name": "Rule Ridge Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17152249,
+   "center": {
+    "lat": -37.7281093,
+    "lon": 144.8639338
+   },
+   "tags": {
+    "name": "Calder Freeway"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17167371,
+   "center": {
+    "lat": 41.6407763,
+    "lon": -72.3704287
+   },
+   "tags": {
+    "name": "Deer Rock Drive"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17167874,
+   "center": {
+    "lat": 41.9852513,
+    "lon": -71.9097367
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 17189462,
+   "center": {
+    "lat": 41.639123,
+    "lon": -72.8823482
+   },
+   "tags": {
+    "name": "Orchard Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17189463,
+   "center": {
+    "lat": 41.7616515,
+    "lon": -72.9309339
+   },
+   "tags": {
+    "name": "Orchard Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17189464,
+   "center": {
+    "lat": 41.7765528,
+    "lon": -72.7727839
+   },
+   "tags": {
+    "name": "Orchard Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17189465,
+   "center": {
+    "lat": 41.8382986,
+    "lon": -72.6504951
+   },
+   "tags": {
+    "name": "Orchard Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17189466,
+   "center": {
+    "lat": 41.9418055,
+    "lon": -73.17654
+   },
+   "tags": {
+    "name": "Winchester Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17189873,
+   "center": {
+    "lat": 41.7683114,
+    "lon": -72.751232
+   },
+   "tags": {
+    "name": "Cobbs Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17326448,
+   "center": {
+    "lat": 41.7114823,
+    "lon": -85.9068029
+   },
+   "tags": {
+    "name": "Basswood Court"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17330589,
+   "center": {
+    "lat": 31.6866046,
+    "lon": -106.3337259
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 17341287,
+   "center": {
+    "lat": 38.3558745,
+    "lon": -87.6149775
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 17347904,
+   "center": {
+    "lat": 38.3200355,
+    "lon": -87.4562775
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 17348220,
+   "center": {
+    "lat": 31.641215,
+    "lon": -106.2819975
+   },
+   "tags": {
+    "name": "Tassie Way"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17351494,
+   "center": {
+    "lat": 39.1306041,
+    "lon": -87.1902703
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 17353323,
+   "center": {
+    "lat": 39.946507,
+    "lon": -86.1397925
+   },
+   "tags": {
+    "name": "Belair Drive"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17356384,
+   "center": {
+    "lat": 39.0367246,
+    "lon": -87.168655
+   },
+   "tags": {
+    "name": "Northwest C Street"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17357502,
+   "center": {
+    "lat": 38.1899385,
+    "lon": -87.6474185
+   },
+   "tags": {
+    "name": "County Road 425 West"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17361701,
+   "center": {
+    "lat": 39.968778,
+    "lon": -86.0063784
+   },
+   "tags": {
+    "name": "Windsor Drive"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17366074,
+   "center": {
+    "lat": 40.0468585,
+    "lon": -86.117227
+   },
+   "tags": {
+    "name": "Amberwood Court"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17368409,
+   "center": {
+    "lat": 39.9224975,
+    "lon": -85.3582555
+   },
+   "tags": {
+    "name": "South 22nd Street"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17369040,
+   "center": {
+    "lat": 40.0050763,
+    "lon": -85.9507292
+   },
+   "tags": {
+    "name": "Marilyn Road"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17369342,
+   "center": {
+    "lat": 39.7605365,
+    "lon": -86.5459715
+   },
+   "tags": {
+    "name": "West Main Street"
+   }
+  },
+  {
+   "type": "way",
+   "id": 17377962,
+   "center": {
+    "lat": 38.861118,
+    "lon": -86.1539255
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 19092525,
+   "center": {
+    "lat": 39.1160409,
+    "lon": -82.5849945
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 1179808080,
+   "center": {
+    "lat": 8.9467102,
+    "lon": 105.2159023
+   },
+   "tags": {}
+  },
+  {
+   "type": "way",
+   "id": 1182219451,
+   "center": {
+    "lat": 20.1352807,
+    "lon": 107.7235517
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn biển Bạch Long Vĩ",
+    "name:en": "Bach Long Vi Marine Protected Area"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1222438335,
+   "center": {
+    "lat": 10.5358495,
+    "lon": 106.1449979
+   },
+   "tags": {
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn sinh thái Đồng Tháp Mười"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1238122735,
+   "center": {
+    "lat": 15.9372653,
+    "lon": 108.4790137
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Cù Lao Chàm",
+    "name:en": "Cu Lao Cham Nature Reserve"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1371053456,
+   "center": {
+    "lat": 21.0795634,
+    "lon": 107.5991247
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Bái Tử Long",
+    "name:en": "Bai Tu Long National Park",
+    "wikidata": "Q3895700"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1375825874,
+   "center": {
+    "lat": 20.3420096,
+    "lon": 106.6393824
+   },
+   "tags": {
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên đất ngập nước Tiền Hải",
+    "name:en": "Tien Hai Wetlands Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1383780581,
+   "center": {
+    "lat": 20.5891316,
+    "lon": 106.6200587
+   },
+   "tags": {
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên đất ngập nước Thái Thụy",
+    "name:en": "Thai Thuy Wetlands Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 4424412,
+   "center": {
+    "lat": 11.2940633,
+    "lon": 107.0949731
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên - văn hóa Đồng Nai",
+    "name:en": "Dong Nai Culture and Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7039289,
+   "center": {
+    "lat": 17.555193,
+    "lon": 106.0859584
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Phong Nha - Kẻ Bàng",
+    "name:en": "Phong Nha - Ke Bang National Park",
+    "name:vi": "Vườn quốc gia Phong Nha - Kẻ Bàng",
+    "wikidata": "Q23513"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7055216,
+   "center": {
+    "lat": 16.1257063,
+    "lon": 108.279626
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Rừng đặc dụng Sơn Trà",
+    "name:en": "Son Tra special-use forest"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7090891,
+   "center": {
+    "lat": 11.5755021,
+    "lon": 107.3606482
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Cát Tiên",
+    "name:en": "Cat Tien National Park",
+    "name:vi": "Vườn quốc gia Cát Tiên",
+    "wikidata": "Q1421202"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7110785,
+   "center": {
+    "lat": 22.4156286,
+    "lon": 105.6230961
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Ba Bể",
+    "name:en": "Ba Be National Park",
+    "name:vi": "Vườn quốc gia Ba Bể",
+    "wikidata": "Q1968747"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7122565,
+   "center": {
+    "lat": 16.1326866,
+    "lon": 107.7663946
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Bạch Mã",
+    "name:en": "Bach Ma National Park",
+    "name:vi": "Vườn quốc gia Bạch Mã",
+    "wikidata": "Q649680"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7128004,
+   "center": {
+    "lat": 20.2279052,
+    "lon": 106.5337157
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Xuân Thủy",
+    "name:en": "Xuan Thuy National Park",
+    "wikidata": "Q1583627"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7138178,
+   "center": {
+    "lat": 9.5917658,
+    "lon": 105.092318
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia U Minh Thượng",
+    "name:en": "U Minh Thuong National Park",
+    "name:vi": "Vườn quốc gia U Minh Thượng",
+    "wikidata": "Q1536917"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7139210,
+   "center": {
+    "lat": 8.6973996,
+    "lon": 104.8107995
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Mũi Cà Mau",
+    "name:en": "Mui Ca Mau National Park",
+    "wikidata": "Q125333"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7143215,
+   "center": {
+    "lat": 18.9497551,
+    "lon": 104.6908942
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Pù Mát",
+    "name:en": "Pu Mat National Park",
+    "name:vi": "Vườn quốc gia Pù Mát",
+    "wikidata": "Q2610809"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7143312,
+   "center": {
+    "lat": 12.1515935,
+    "lon": 108.5339077
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Bidoup - Núi Bà",
+    "name:en": "Bidoup - Nui Ba National Park",
+    "name:vi": "Vườn quốc gia Bidoup Núi Bà",
+    "wikidata": "Q3895701"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7143899,
+   "center": {
+    "lat": 12.3769317,
+    "lon": 108.4296435
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Chư Yang Sin",
+    "name:en": "Chu Yang Sin National Park",
+    "name:vi": "Vườn quốc gia Chư Yang Sin",
+    "wikidata": "Q1320437"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7144054,
+   "center": {
+    "lat": 8.703807,
+    "lon": 106.6400687
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Côn Đảo",
+    "name:en": "Con Dao National Park",
+    "wikidata": "Q1258339"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7144302,
+   "center": {
+    "lat": 22.2486713,
+    "lon": 103.8721805
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Hoàng Liên",
+    "name:en": "Hoang Lien National Park",
+    "name:vi": "Vườn quốc gia Hoàng Liên",
+    "wikidata": "Q1137913"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7144438,
+   "center": {
+    "lat": 14.3257191,
+    "lon": 108.3588616
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Kon Ka Kinh",
+    "name:en": "Kon Ka Kinh National Park",
+    "wikidata": "Q1749839"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7145523,
+   "center": {
+    "lat": 11.6378447,
+    "lon": 105.9557252
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Lò Gò - Xa Mát",
+    "name:en": "Lo Go - Xa Mat National Park",
+    "wikidata": "Q377998"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7145765,
+   "center": {
+    "lat": 11.7016919,
+    "lon": 109.1493763
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Núi Chúa",
+    "name:en": "Nui Chua National Park",
+    "name:vi": "Vườn quốc gia Núi Chúa",
+    "wikidata": "Q1320113"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7145864,
+   "center": {
+    "lat": 12.0702983,
+    "lon": 108.7413176
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Phước Bình",
+    "name:en": "Phuoc Binh National Park",
+    "wikidata": "Q692472"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 7146562,
+   "center": {
+    "lat": 10.7271848,
+    "lon": 105.536173
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Tràm Chim",
+    "name:en": "Tram Chim National Park",
+    "name:vi": "Vườn quốc gia Tràm Chim",
+    "wikidata": "Q586985"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 8369766,
+   "center": {
+    "lat": 21.5289385,
+    "lon": 105.5769351
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Tam Đảo",
+    "name:en": "Tam Dao National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 13129586,
+   "center": {
+    "lat": 16.0868357,
+    "lon": 107.9285462
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Rừng đặc dụng Bà Nà - Núi Chúa",
+    "name:en": "Ba Na - Nui Chua special-use forest",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 13552106,
+   "center": {
+    "lat": 20.3858198,
+    "lon": 105.8564481
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên đất ngập nước Vân Long",
+    "name:en": "Van Long Wetland Nature Reserve",
+    "protect_class": "4",
+    "wikidata": "Q105723502"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15678007,
+   "center": {
+    "lat": 10.5279774,
+    "lon": 106.9002728
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu dự trữ sinh quyển rừng ngập mặn Cần Giờ",
+    "name:en": "Can Gio Mangrove Biosphere Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15805643,
+   "center": {
+    "lat": 9.2484341,
+    "lon": 104.9470567
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia U Minh Hạ",
+    "name:en": "U Minh Ha National Park",
+    "wikidata": "Q3895714"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15835262,
+   "center": {
+    "lat": 12.1840197,
+    "lon": 107.1383357
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Bù Gia Mập",
+    "name:en": "Bu Gia Map National Park",
+    "wikidata": "Q3895703"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15835921,
+   "center": {
+    "lat": 10.3284812,
+    "lon": 103.9556056
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Phú Quốc",
+    "name:en": "Phu Quoc National Park",
+    "name:vi": "Vườn quốc gia Phú Quốc",
+    "wikidata": "Q1749599"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15882231,
+   "center": {
+    "lat": 12.9670529,
+    "lon": 107.6558786
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Yok Đôn",
+    "name:en": "Yok Don National Park",
+    "wikidata": "Q286546"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15882261,
+   "center": {
+    "lat": 20.3161795,
+    "lon": 105.6051037
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Cúc Phương",
+    "name:en": "Cuc Phuong National Park",
+    "name:vi": "Vườn quốc gia Cúc Phương",
+    "wikidata": "Q478280"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15884619,
+   "center": {
+    "lat": 11.889195,
+    "lon": 107.9910589
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Tà Đùng",
+    "name:en": "Ta Dung National Park",
+    "wikidata": "Q117835609"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15885367,
+   "center": {
+    "lat": 14.4728531,
+    "lon": 107.638326
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Chư Mom Ray",
+    "name:en": "Chu Mom Ray National Park",
+    "wikidata": "Q1934378"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15979700,
+   "center": {
+    "lat": 20.8066796,
+    "lon": 107.0330564
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Cát Bà",
+    "name:en": "Cat Ba National Park",
+    "wikidata": "Q1537215"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 15981082,
+   "center": {
+    "lat": 21.1158409,
+    "lon": 107.8883745
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn biển Cô Tô - Đảo Trần",
+    "name:en": "Co To - Dao Tran Marine Protected Area",
+    "name:vi": "Khu bảo tồn biển Cô Tô - Đảo Trần"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17086422,
+   "center": {
+    "lat": 11.0832462,
+    "lon": 107.7570304
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Núi Ông",
+    "name:en": "Nui Ong Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17140360,
+   "center": {
+    "lat": 15.4420461,
+    "lon": 107.5970473
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Sông Thanh",
+    "name:en": "Song Thanh National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17144213,
+   "center": {
+    "lat": 18.2846728,
+    "lon": 105.4223267
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Vũ Quang",
+    "name:en": "Vu Quang National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17146277,
+   "center": {
+    "lat": 19.5963043,
+    "lon": 105.4668414
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Bến En",
+    "name:en": "Ben En National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17148894,
+   "center": {
+    "lat": 21.0183779,
+    "lon": 105.4079905
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Ba Vì",
+    "name:en": "Ba Vi National Park",
+    "wikidata": "Q1134517"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17152249,
+   "center": {
+    "lat": 22.5955699,
+    "lon": 105.8802706
+   },
+   "tags": {
+    "alt_name": "Vườn quốc gia Phia Oắc - Phia Đén",
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Phja Oắc - Phja Đén",
+    "name:en": "Phja Oac - Phja Den National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17167371,
+   "center": {
+    "lat": 22.8993102,
+    "lon": 105.1495809
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Du Già - Cao nguyên đá Đồng Văn",
+    "name:en": "Du Gia - Dong Van Karst Plateau National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17167874,
+   "center": {
+    "lat": 21.1203437,
+    "lon": 104.9358648
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Xuân Sơn",
+    "name:en": "Xuan Son National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17189462,
+   "center": {
+    "lat": 10.7777507,
+    "lon": 107.9389867
+   },
+   "tags": {
+    "alt_name": "Khu dự trữ thiên nhiên Tà Cú",
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu dự trữ thiên nhiên Tà Kóu",
+    "name:en": "Ta Kou Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17189463,
+   "center": {
+    "lat": 10.5565474,
+    "lon": 107.4859855
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Bình Châu - Phước Bửu",
+    "name:en": "Binh Chau - Phuoc Buu Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17189464,
+   "center": {
+    "lat": 9.2412468,
+    "lon": 105.7160912
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Vườn chim Bạc Liêu",
+    "name:en": "Bac Lieu Bird Sanctuary",
+    "name:vi": "Vườn chim Bạc Liêu",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17189465,
+   "center": {
+    "lat": 9.720199,
+    "lon": 105.6929907
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Lung Ngọc Hoàng",
+    "name:en": "Lung Ngoc Hoang Nature Reserve",
+    "name:vi": "Khu bảo tồn thiên nhiên Lung Ngọc Hoàng",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17189466,
+   "center": {
+    "lat": 10.7674875,
+    "lon": 105.7148118
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn đất ngập nước Láng Sen",
+    "name:en": "Lang Sen Wetland Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17189873,
+   "center": {
+    "lat": 12.1177763,
+    "lon": 108.9705369
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Hòn Bà",
+    "name:en": "Hon Ba Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17323833,
+   "center": {
+    "lat": 12.2644082,
+    "lon": 107.7931424
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Nam Nung",
+    "name:en": "Nam Nung Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17326448,
+   "center": {
+    "lat": 12.9619755,
+    "lon": 108.5999608
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Ea Sô",
+    "name:en": "Ea So National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17330589,
+   "center": {
+    "lat": 14.5042558,
+    "lon": 108.5747577
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Kon Chư Răng",
+    "name:en": "Kon Chu Rang Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17331301,
+   "center": {
+    "lat": 15.1543457,
+    "lon": 107.8397879
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Ngọc Linh",
+    "name:en": "Ngoc Linh Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17341287,
+   "center": {
+    "lat": 16.4458142,
+    "lon": 107.1932733
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu dự trữ thiên nhiên Phong Điền",
+    "name:en": "Phong Dien Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17344722,
+   "center": {
+    "lat": 16.5405231,
+    "lon": 107.0045799
+   },
+   "tags": {
+    "alt_name": "Khu bảo tồn thiên nhiên Đa Krông",
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Đakrông",
+    "name:en": "Dakrong Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17347904,
+   "center": {
+    "lat": 16.8610114,
+    "lon": 106.6528198
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Bắc Hướng Hóa",
+    "name:en": "Bac Huong Hoa Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17348220,
+   "center": {
+    "lat": 16.9988689,
+    "lon": 106.6793825
+   },
+   "tags": {
+    "alt_name": "Khu bảo tồn thiên nhiên Động Châu - Khe Nước Trong",
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu dự trữ thiên nhiên Động Châu - Khe Nước Trong",
+    "name:en": "Dong Chau - Khe Nuoc Trong Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17351494,
+   "center": {
+    "lat": 16.0860461,
+    "lon": 107.5269269
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn Sao la Huế",
+    "name:en": "Hue Saola Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17353323,
+   "center": {
+    "lat": 19.930357,
+    "lon": 105.1402807
+   },
+   "tags": {
+    "boundary": "national_park",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Xuân Liên",
+    "name:en": "Xuan Lien National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17356384,
+   "center": {
+    "lat": 22.2212235,
+    "lon": 102.3532891
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Vườn quốc gia Mường Nhé",
+    "name:en": "Muong Nhe National Park"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17357502,
+   "center": {
+    "lat": 21.251579,
+    "lon": 106.8197475
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Tây Yên Tử",
+    "name:en": "Tay Yen Tu Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17361701,
+   "center": {
+    "lat": 18.1134925,
+    "lon": 105.9626278
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Kẻ Gỗ",
+    "name:en": "Ke Go Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17366074,
+   "center": {
+    "lat": 19.7417519,
+    "lon": 104.8193295
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Pù Hoạt",
+    "name:en": "Pu Hoat Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17368409,
+   "center": {
+    "lat": 19.3606255,
+    "lon": 104.8810994
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Pù Huống",
+    "name:en": "Pu Huong Nature Reserve",
+    "protect_class": "4"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17369040,
+   "center": {
+    "lat": 20.4833163,
+    "lon": 105.1498676
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Pù Luông",
+    "name:en": "Pu Luong Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17369342,
+   "center": {
+    "lat": 20.4942403,
+    "lon": 104.8905703
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn thiên nhiên Pù Hu",
+    "name:en": "Pu Hu Nature Reserve"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 17377962,
+   "center": {
+    "lat": 10.7435681,
+    "lon": 106.0855145
+   },
+   "tags": {
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn dược liệu Đồng Tháp Mười"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 19092525,
+   "center": {
+    "lat": 8.847282,
+    "lon": 104.6591514
+   },
+   "tags": {
+    "boundary": "protected_area",
+    "leisure": "nature_reserve",
+    "name": "Khu bảo tồn biển tỉnh Cà Mau",
+    "name:en": "Ca Mau Province Marine Protection Area",
+    "name:vi": "Khu bảo tồn biển tỉnh Cà Mau"
+   }
+  }
+ ]
+}

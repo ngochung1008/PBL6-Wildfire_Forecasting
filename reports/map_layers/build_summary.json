@@ -1,0 +1,230 @@
+{
+ "built_at": "2026-12-26",
+ "provinces": {
+  "bytes": 322519,
+  "gzip": 97803,
+  "osm_named_islands_added": 11,
+  "min_island_km2": 0.1,
+  "osm_km2_with_sea": 517687,
+  "offshore_parts": 7,
+  "offshore_km2": 22982,
+  "islands_after_simplify": [
+   {
+    "island": "Phú Quốc",
+    "province": "An Giang",
+    "km2": 561.2,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Thổ Chu",
+    "province": "An Giang",
+    "km2": 13.02,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Côn Đảo",
+    "province": "Hồ Chí Minh",
+    "km2": 72.12,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Phú Quý",
+    "province": "Lâm Đồng",
+    "km2": 17.61,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Lý Sơn",
+    "province": "Quảng Ngãi",
+    "km2": 9.86,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cù Lao Chàm",
+    "province": "Đà Nẵng",
+    "km2": 14.69,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cồn Cỏ",
+    "province": "Quảng Trị",
+    "km2": 1.81,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cát Bà",
+    "province": "Hải Phòng",
+    "km2": 268.7,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Bạch Long Vĩ",
+    "province": "Hải Phòng",
+    "km2": 2.21,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cô Tô",
+    "province": "Quảng Ninh",
+    "km2": 19.54,
+    "distance_deg": 0.0
+   }
+  ]
+ },
+ "protected": {
+  "n": 72,
+  "national_park": 35,
+  "reserve": 37,
+  "named": 71,
+  "abroad_removed": [
+   [
+    6953544,
+    696
+   ],
+   [
+    20122779,
+    3004
+   ],
+   [
+    6952168,
+    879
+   ],
+   [
+    1470646902,
+    61
+   ],
+   [
+    978069193,
+    94
+   ]
+  ],
+  "small_removed": [
+   [
+    90080614,
+    0.001
+   ],
+   [
+    17275931,
+    0.524
+   ],
+   [
+    1362964177,
+    0.429
+   ]
+  ],
+  "flagged": [
+   {
+    "osm_id": 17356384,
+    "name": "Vườn quốc gia Mường Nhé",
+    "flags": [
+     "loại trong shapefile khác với tên"
+    ]
+   },
+   {
+    "osm_id": 17326448,
+    "name": "Vườn quốc gia Ea Sô",
+    "flags": [
+     "loại trong shapefile khác với tên"
+    ]
+   },
+   {
+    "osm_id": 1179808080,
+    "name": "Chưa rõ tên (OSM 1179808080)",
+    "flags": [
+     "chưa có tên trên OSM"
+    ]
+   }
+  ],
+  "bytes": 144256,
+  "gzip": 41093
+ },
+ "forest": {
+  "tree_km2": 219784,
+  "drawn_km2": 231154,
+  "bytes": 1312297,
+  "gzip": 300827,
+  "largest": [
+   {
+    "slug": "son-la",
+    "gzip": 25555
+   },
+   {
+    "slug": "gia-lai",
+    "gzip": 23142
+   },
+   {
+    "slug": "lam-dong",
+    "gzip": 22725
+   }
+  ]
+ },
+ "check": {
+  "land_km2": 330171,
+  "drawn_km2": 330175,
+  "islands": [
+   {
+    "island": "Phú Quốc",
+    "province": "An Giang",
+    "km2": 561.15,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Thổ Chu",
+    "province": "An Giang",
+    "km2": 13.03,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Côn Đảo",
+    "province": "Hồ Chí Minh",
+    "km2": 72.11,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Phú Quý",
+    "province": "Lâm Đồng",
+    "km2": 17.61,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Lý Sơn",
+    "province": "Quảng Ngãi",
+    "km2": 9.87,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cù Lao Chàm",
+    "province": "Đà Nẵng",
+    "km2": 14.7,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cồn Cỏ",
+    "province": "Quảng Trị",
+    "km2": 1.81,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cát Bà",
+    "province": "Hải Phòng",
+    "km2": 268.72,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Bạch Long Vĩ",
+    "province": "Hải Phòng",
+    "km2": 2.21,
+    "distance_deg": 0.0
+   },
+   {
+    "island": "Cô Tô",
+    "province": "Quảng Ninh",
+    "km2": 19.54,
+    "distance_deg": 0.0
+   }
+  ],
+  "files": 37,
+  "bytes": 1785390,
+  "gzip": 441721
+ }
+}

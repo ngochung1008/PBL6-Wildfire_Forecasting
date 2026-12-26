@@ -283,17 +283,17 @@ export const TacticalMapTab: React.FC<TacticalMapTabProps> = ({
 
     const hoangSaIcon = L.divIcon({
       className: '',
-      html: '<div class="sovereignty-label">Quần đảo Hoàng Sa (Việt Nam)</div>',
-      iconSize: [200, 26],
-      iconAnchor: [100, 13],
+      html: '<div class="sovereignty-label">Quần đảo Hoàng Sa<small>TP. Đà Nẵng, Việt Nam</small></div>',
+      iconSize: [200, 40],
+      iconAnchor: [100, 20],
     })
     L.marker([16.5, 112.0], { icon: hoangSaIcon, interactive: false }).addTo(map)
 
     const truongSaIcon = L.divIcon({
       className: '',
-      html: '<div class="sovereignty-label">Quần đảo Trường Sa (Việt Nam)</div>',
-      iconSize: [205, 26],
-      iconAnchor: [102, 13],
+      html: '<div class="sovereignty-label">Quần đảo Trường Sa<small>tỉnh Khánh Hòa, Việt Nam</small></div>',
+      iconSize: [205, 40],
+      iconAnchor: [102, 20],
     })
     L.marker([10.5, 114.4], { icon: truongSaIcon, interactive: false }).addTo(map)
 
