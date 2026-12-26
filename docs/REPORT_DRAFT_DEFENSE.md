@@ -302,7 +302,7 @@ Khi chỉ còn một vệ tinh, Giao nhỉnh hơn từ 0,3 đến 1,3 điểm % 
 3. **`L2` hơn `v5.0 + NWP`, nhưng chưa rõ vì đâu.** Mức chênh gộp chung đặc trưng bổ sung, hai năm học thêm, nhãn LU và nguồn nhiễu khác nhau, nên không gọi là lợi thế kiến trúc.
 4. **Giai đoạn mất S-NPP, mọi mô hình đều thấp hơn và khoảng cách hẹp lại.** `v5U − L2` trên L0 giảm từ +0,054 [+0,036; +0,069] xuống +0,013 [−0,001; +0,022].
 5. **Không gộp hai mô hình thành một cảnh báo chung.** Khi báo cùng số ô, không phép so nào cho thấy Hợp, Giao hay Trộn tốt hơn hẳn `shared2` đứng một mình. Vì vậy web chỉ cho xem từng mô hình, không có cảnh báo Hợp, Giao hay Trộn.
-6. **`v5U` và `X5s` chưa chạy trực tiếp được sau 10/12/2026.** Gói `shared2` thiếu các script dựng đặc trưng hằng ngày (12_, 13_, 14_, 18_, 28_). Bản tin hằng ngày vẫn là `v5.0 + NWP`. Bộ chuyển đổi mô hình trên web đã làm xong ở nhánh `feat/model-switcher` nhưng chưa triển khai công khai; nó chỉ hiện `shared2` cho 79 ngày đã chấm.
+6. **`v5U` và `X5s` chưa chạy trực tiếp được sau 10/12/2026.** Gói `shared2` thiếu các script dựng đặc trưng hằng ngày (12_, 13_, 14_, 18_, 28_). Bản tin hằng ngày vẫn là `v5.0 + NWP`. Bộ chuyển đổi mô hình đã có trên web công khai từ 19:20 ngày 26/12/2026 (Mục 6.2), nhưng chỉ hiện `shared2` cho 79 ngày đã chấm. Ở trang *Dự báo 7 ngày*, lựa chọn `shared2` ghi rõ tạm ngừng cập nhật sau 10/12/2026 và web dùng `v5.0 + NWP`.
 
 **Giới hạn công bằng của phép đối chiếu:**
 - **Dữ liệu học khác nhau.** `shared2` là bản fold F5: học đến 31/12/2025, tinh chỉnh trên 01–07/2026, dùng nhãn LU. `v5.0` chỉ học đến 2023 trên nhãn L0.
@@ -464,9 +464,10 @@ Dịch vụ không tốn tiền khi không có người hỏi; mỗi lần máy 
 
 ### 6.2. Hướng phát triển
 - **Trợ lý hỏi đáp:** Giai đoạn 3 (chấm Base và QLoRA) và Giai đoạn 4 (GGUF, dịch vụ `vnfire-chat-api`, ngăn Hỏi đáp trên web) **đã xong**.
-  - **Trạng thái triển khai:** web chính đã triển khai lại lúc 17:16 ngày 26/12/2026 từ commit `14c39cff`, tại `https://phamngochung02122005--vnfire.us-east.modal.run`. Đã kiểm trên bản chạy thật ở khung 1366×607: *Tổng quan*, *Dự báo 7 ngày*, *So với Kiểm lâm*, *Xác minh đa nguồn* hiện đúng `v5.0 + NWP`; nút **Hỏi đáp** gọi được `vnfire-chat-api` và trả lời kèm `evidence_card`.
+  - **Trạng thái triển khai:** web chính đang chạy bản **v13** trên Modal, triển khai lúc 19:20 ngày 26/12/2026 từ commit `d4dbf8e9` (nhánh `feat/model-switcher`), tại `https://phamngochung02122005--vnfire.us-east.modal.run`. Bản này thay v12 (17:16 cùng ngày, commit `14c39cff`) và thêm bộ chuyển đổi giữa `shared2` và `v5.0 + NWP`, trang *Bản đồ đối chiếu 79 ngày* và trang *Đối chiếu shared2 & Kết hợp*.
+  - **Đã kiểm trên bản chạy thật ở khung 1366×607:** hai trang mới đổi mô hình đúng, không tràn, không lỗi JavaScript; *Tổng quan*, *Dự báo 7 ngày*, *So với Kiểm lâm*, *Xác minh đa nguồn* hiện đúng `v5.0 + NWP`; nút **Hỏi đáp** gọi được `vnfire-chat-api` và trả lời một câu thử trong 9,5 giây, kèm `evidence_card`.
 - **Việc còn mở của trợ lý:**
-  - Gộp nhánh `feat/vnfire-qlora-assistant` vào nhánh chính (mã nguồn hiện chỉ có ở máy, chưa đẩy lên kho chung).
+  - Gộp nhánh `feat/vnfire-qlora-assistant` và `feat/model-switcher` vào nhánh chính (mã nguồn hiện chỉ có ở máy, chưa đẩy lên kho chung).
   - Thành viên nhóm duyệt lại 20 câu mới và điểm sơ bộ, hoàn tất phiếu chấm mù 100 dòng.
   - Sửa 5 lỗi mà 20 câu mới phát hiện (Mục 5.4e), rồi đo lại bằng một bộ câu khác, không báo lại điểm trên chính 20 câu này.
 - **Trang Tra cứu (`lookup_routes.py`):** dọn và đối chiếu lại: trả thêm ngày đăng báo và ghi chú qua API, ghi rõ mô hình lõi ở những vụ có hai phân vị như `EV_2025_DAI_YEN`, và thống nhất thông báo về mốc dữ liệu vệ tinh.
